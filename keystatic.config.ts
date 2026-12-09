@@ -309,6 +309,13 @@ export default config({
           label: 'Didascalie (stesso ordine della gallery)',
           itemLabel: (props) => props.value || 'Didascalia',
         }),
+        disegni: fields.array(
+          fields.object({
+            src: fields.image({ label: 'Disegno', directory: 'public/img/progetti', publicPath: '/img/progetti/' }),
+            didascalia: fields.text({ label: 'Didascalia' }),
+          }),
+          { label: 'Disegni (piante, prospetti, sezioni)', itemLabel: (props) => props.fields.didascalia.value || 'Disegno' }
+        ),
         ordine: fields.integer({ label: 'Ordine', defaultValue: 99 }),
         body: fields.markdoc({ label: 'Note (corpo)' }),
       },

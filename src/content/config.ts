@@ -22,6 +22,7 @@ const progetti = defineCollection({
     cover: z.string().optional(),
     gallery: z.array(z.string()).default([]),
     didascalie: z.array(z.string()).default([]),
+    disegni: z.array(z.object({ src: z.string(), didascalia: z.string().default('') })).default([]),
     ordine: z.number().default(99),
   }),
 });
