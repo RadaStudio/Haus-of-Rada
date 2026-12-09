@@ -6,7 +6,7 @@ interface Props {
   titolo: string;
   categoria: 'residenziale' | 'horeca';
   luogo: string;
-  anno: string;
+  anno?: string | null;
   linea: string;
   ruolo?: string | null;
   tono?: 'warm' | 'green' | 'amber' | 'stone';
@@ -16,7 +16,7 @@ const { slug, titolo, categoria, luogo, anno, linea, ruolo, tono = 'stone', cove
 const CAT_LABEL = { residenziale: 'Residenziale', horeca: 'Horeca' };
 const hasCover = typeof cover === 'string' && cover.trim();
 ---
-<a class="card" href={`/progetti/${slug}`} data-cat={categoria} aria-label={`${titolo} — ${luogo}, ${anno}`}>
+<a class="card" href={`/progetti/${slug}`} data-cat={categoria} aria-label={`${titolo} — ${luogo}${anno ? `, ${anno}` : ''}`}>
   <div class:list={['thumb', !hasCover && `frame--${tono}`]}>
     <span class="cat">{CAT_LABEL[categoria]}</span>
     {hasCover
@@ -25,7 +25,7 @@ const hasCover = typeof cover === 'string' && cover.trim();
   </div>
   <div class="meta">
     <h3>{titolo}</h3>
-    <span class="place">{luogo} · {anno}</span>
+    <span class="place">{luogo}{anno && ` · ${anno}`}</span>
   </div>
   <p class="line">{linea}</p>
   {ruolo && <p class="ruolo"><span>Ruolo</span> {ruolo}</p>}

@@ -26,8 +26,8 @@ const heroClass = p.categoria === 'horeca' ? 'h-hor' : 'h-res';
         <h1>{p.titolo}</h1>
         <div class="facts">
           <div><b>Luogo</b>{p.luogo}</div>
-          <div><b>Anno</b>{p.anno}</div>
-          <div><b>Superficie</b>{p.mq}</div>
+          {p.anno && <div><b>Anno</b>{p.anno}</div>}
+          {p.mq && <div><b>Superficie</b>{p.mq}</div>}
           <div><b>Tipo</b>{p.tipo}</div>
           {p.ruolo && <div><b>Ruolo</b>{p.ruolo}</div>}
         </div>
@@ -61,8 +61,8 @@ const heroClass = p.categoria === 'horeca' ? 'h-hor' : 'h-res';
         ))}
       </div>
 
-      <h2 class="d-section-title">Immagini &amp; planimetrie</h2>
-      <Gallery tono={p.tono} />
+      <h2 class="d-section-title">Immagini del progetto</h2>
+      <Gallery tono={p.tono} immagini={p.gallery} didascalie={p.didascalie} titolo={p.titolo} />
 
       <div class="d-cta reveal">
         <h3>Hai uno spazio con un <i>problema simile?</i></h3>

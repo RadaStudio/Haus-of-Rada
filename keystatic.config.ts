@@ -305,6 +305,10 @@ export default config({
           }),
           { label: 'Gallery', itemLabel: (props) => props.value?.filename || 'Immagine' }
         ),
+        didascalie: fields.array(fields.text({ label: 'Didascalia' }), {
+          label: 'Didascalie (stesso ordine della gallery)',
+          itemLabel: (props) => props.value || 'Didascalia',
+        }),
         ordine: fields.integer({ label: 'Ordine', defaultValue: 99 }),
         body: fields.markdoc({ label: 'Note (corpo)' }),
       },

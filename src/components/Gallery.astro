@@ -1,12 +1,16 @@
 ---
-// Gallery immersiva del progetto: immagini + planimetrie/render.
-// Segnaposto finché mancano gli asset reali.
+// Gallery del progetto: le immagini reali (gallery) in una griglia editoriale.
+// Se mancano, mostra le cornici segnaposto.
 interface Props {
   tono?: 'warm' | 'green' | 'amber' | 'stone';
+  immagini?: string[];
+  didascalie?: string[];
+  titolo?: string;
 }
-const { tono = 'stone' } = Astro.props;
+const { tono = 'stone', immagini = [], didascalie = [], titolo = '' } = Astro.props;
 const toneClass = `frame--${tono}`;
-
+// ritmo: grande, alta, poi a coppie
+const ritmo = ['big', 'tall', 'wide', 'wide', '', '', ''];
 const cells = [
   { cls: 'big', label: 'fotografia principale', tone: true },
   { cls: 'tall', label: 'dettaglio', tone: true },
@@ -16,13 +20,24 @@ const cells = [
   { cls: '', label: 'scatto d’ambiente', tone: false },
 ];
 ---
-<div class="gallery">
-  {cells.map((c) => (
-    <div class:list={['g', c.cls, c.tone && toneClass]}>
-      <span>[ {c.label} ]</span>
-    </div>
-  ))}
-</div>
+{immagini.length > 0 ? (
+  <div class="gallery">
+    {immagini.map((src, i) => (
+      <figure class:list={['g', 'ph', ritmo[i] ?? '']}>
+        <img src={src} alt={didascalie[i] ?? `${titolo} — immagine ${i + 1}`} loading="lazy" decoding="async" />
+        {didascalie[i] && <figcaption>{didascalie[i]}</figcaption>}
+      </figure>
+    ))}
+  </div>
+) : (
+  <div class="gallery">
+    {cells.map((c) => (
+      <div class:list={['g', c.cls, c.tone && toneClass]}>
+        <span>[ {c.label} ]</span>
+      </div>
+    ))}
+  </div>
+)}
 
 <style>
   .gallery { display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(14px, 2vw, 24px); margin-top: 16px; }
@@ -33,6 +48,8 @@ const cells = [
     align-items: center;
     justify-content: center;
     min-height: 150px;
+    grid-column: span 2;
+    margin: 0;
   }
   .g span {
     font-size: 10px;
@@ -42,12 +59,18 @@ const cells = [
     text-align: center;
     padding: 0 10px;
   }
-  .g.big { grid-column: span 4; aspect-ratio: 16 / 10; }
-  .g.tall { grid-column: span 2; aspect-ratio: 2 / 3; }
-  .g.wide { grid-column: span 3; aspect-ratio: 4 / 3; }
+  .g.ph { display: block; border: none; min-height: 0; }
+  .g.ph img { display: block; width: 100%; height: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  .g.ph figcaption { font-size: 12px; letter-spacing: .04em; color: var(--ink-soft); margin-top: 8px; }
+  .g.big { grid-column: span 4; }
+  .g.big img { aspect-ratio: 4 / 3; }
+  .g.tall { grid-column: span 2; }
+  .g.tall img { aspect-ratio: auto; height: calc(100% - 26px); }
+  .g.wide { grid-column: span 3; }
 
   @media (max-width: 860px) {
     .gallery { grid-template-columns: repeat(2, 1fr); }
-    .g.big, .g.wide, .g.tall { grid-column: span 2; aspect-ratio: 4 / 3; }
+    .g, .g.big, .g.wide, .g.tall { grid-column: span 2; }
+    .g.tall img { aspect-ratio: 4 / 3; height: auto; }
   }
 </style>
