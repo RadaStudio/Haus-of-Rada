@@ -275,6 +275,7 @@ export default config({
         tipo: fields.text({ label: 'Tipo' }),
         mq: fields.text({ label: 'Superficie (mq)' }),
         ruolo: fields.text({ label: 'Ruolo (il mio ruolo nel progetto)' }),
+        stato: fields.text({ label: 'Stato (es. Realizzato, In costruzione, Concept)' }),
         linea: fields.text({ label: 'Linea (il concept in una frase)', multiline: true }),
         problema: fields.text({ label: 'Il problema (vincolo di partenza, 2–3 righe)', multiline: true }),
         concept: fields.array(fields.text({ label: 'Paragrafo', multiline: true }), {

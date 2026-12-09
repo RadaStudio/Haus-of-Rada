@@ -13,6 +13,7 @@ const progetti = defineCollection({
     tipo: z.string(),
     mq: z.string().optional(),
     ruolo: z.string().optional(),
+    stato: z.string().optional(),
     linea: z.string(),
     problema: z.string().optional(),
     concept: z.array(z.string()),
