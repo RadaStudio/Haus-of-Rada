@@ -12,7 +12,7 @@ const { data, titolo } = Astro.props;
     <div class="v3-zoom">
       <img class="v3-img v3-giorno" src={data.giorno} alt={`Spaccato 3D di ${titolo}, di giorno`} loading="lazy" decoding="async" />
       <img class="v3-img v3-sera" src={data.sera} alt={`Spaccato 3D di ${titolo}, di sera`} loading="lazy" decoding="async" />
-      {data.stanze.map((s, i) => (
+      {data.stanze.map((s, i) => s.inPianta !== false && (
         <button type="button" class="v3-pt" data-i={i} style={`left:${s.x}%;top:${s.y}%`} aria-label={`Entra: ${s.n}`}>
           <i></i><span>{s.n}</span>
         </button>
@@ -26,6 +26,11 @@ const { data, titolo } = Astro.props;
       <img class="v3-room-img" alt="" />
       <div class="v3-pano"></div>
       <span class="v3-hint">Trascina per guardarti intorno</span>
+      <div class="v3-sw" role="group" aria-label="Controlli della stanza">
+        <button type="button" data-sw="L" aria-pressed="false"><i>💡</i>Luci</button>
+        <button type="button" data-sw="T" aria-pressed="false"><i>▥</i>Tende</button>
+        <button type="button" data-sw="P" aria-pressed="false"><i>🚪</i>Porte</button>
+      </div>
       <div class="v3-room-cap">
         <span class="v3-room-num"></span>
         <b class="v3-room-n"></b>
@@ -46,12 +51,12 @@ const { data, titolo } = Astro.props;
     </div>
   </div>
   <ul class="v3-list">
-    {data.stanze.map((s, i) => <li><button type="button" data-i={i}>{s.n}</button></li>)}
+    {data.stanze.map((s, i) => s.inPianta !== false && <li><button type="button" data-i={i}>{s.n}</button></li>)}
   </ul>
 </section>
 
 <script>
-  type S = { n: string; p: string; x: number; y: number; img: string; film?: number; pano?: string; pos?: [number, number]; yaw0?: number; vicine?: number[] };
+  type S = { n: string; p: string; x: number; y: number; img: string; film?: number; pano?: string; pos?: [number, number]; yaw0?: number; vicine?: number[]; stati?: Record<string, string> };
   document.querySelectorAll<HTMLElement>('.v3').forEach((root) => {
     const R = JSON.parse(root.dataset.v3 || '[]') as S[];
     const q = <T extends Element>(s: string) => root.querySelector(s) as T;
@@ -60,7 +65,29 @@ const { data, titolo } = Astro.props;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let cur = -1;
     let mode: '360' | 'foto' = '360';
-    let viewer: { load: (u: string, y: number, l: any[]) => Promise<void>; dispose: () => void } | null = null;
+    let viewer: { load: (u: string, y: number, l: any[]) => Promise<void>; swap: (u: string) => Promise<void>; dispose: () => void } | null = null;
+    const sw = { L: false, T: false, P: false } as Record<string, boolean>;
+    const key = () => ['L', 'T', 'P'].filter((k) => sw[k]).join('');
+    // immagine per lo stato attuale: la combinazione esatta, altrimenti la più vicina disponibile
+    const urlFor = (s: S) => {
+      const st = s.stati || {}; const k = key();
+      if (!k) return s.pano!;
+      if (st[k]) return st[k];
+      const cand = Object.keys(st).filter((c) => [...c].every((ch) => k.includes(ch))).sort((a, b) => b.length - a.length);
+      return cand.length ? st[cand[0]] : s.pano!;
+    };
+    const LAB: Record<string, [string, string]> = { L: ['Accendi le luci', 'Spegni le luci'], T: ['Chiudi le tende', 'Apri le tende'], P: ['Chiudi le porte', 'Apri le porte'] };
+    const swLabel = () => root.querySelectorAll<HTMLButtonElement>('[data-sw]').forEach((b) => {
+      const k = b.dataset.sw!; b.lastChild!.textContent = LAB[k][sw[k] ? 1 : 0];
+    });
+    const syncSw = (s: S) => {
+      const st = s.stati || {};
+      root.querySelectorAll<HTMLButtonElement>('[data-sw]').forEach((b) => {
+        const k = b.dataset.sw!; const has = Object.keys(st).some((c) => c.includes(k));
+        b.hidden = !has; b.setAttribute('aria-pressed', String(sw[k] && has));
+      });
+      q<HTMLElement>('.v3-sw').hidden = !Object.keys(st).length; swLabel();
+    };
     const panoHost = q<HTMLElement>('.v3-pano');
     const yawTo = (a: S, b: S) => {
       const k = 0.8 / 110, dx = (b.pos![0] - a.pos![0]) * k, dn = -(b.pos![1] - a.pos![1]) * k;
@@ -75,7 +102,8 @@ const { data, titolo } = Astro.props;
       const links = (s.vicine || []).filter((j) => R[j]?.pano && R[j]?.pos).map((j) => ({
         label: R[j].n, yaw: yawTo(s, R[j]), pitch: -14, go: () => open(j),
       }));
-      await viewer.load(s.pano!, s.yaw0 ?? 0, links);
+      syncSw(s);
+      await viewer.load(urlFor(s), s.yaw0 ?? 0, links);
     };
     const fill = (i: number) => {
       const s = R[i];
@@ -105,6 +133,10 @@ const { data, titolo } = Astro.props;
     q('.v3-prev').addEventListener('click', () => open(cur - 1));
     q('.v3-next').addEventListener('click', () => open(cur + 1));
 
+    root.querySelectorAll<HTMLButtonElement>('[data-sw]').forEach((b) => b.addEventListener('click', () => {
+      const k = b.dataset.sw!; sw[k] = !sw[k]; b.setAttribute('aria-pressed', String(sw[k])); swLabel();
+      if (cur >= 0 && viewer && mode === '360') viewer.swap(urlFor(R[cur]));
+    }));
     root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => b.addEventListener('click', () => {
       mode = b.dataset.m as '360' | 'foto';
       root.querySelectorAll('[data-m]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -188,6 +220,12 @@ const { data, titolo } = Astro.props;
   @keyframes v3h { to { opacity: 0; } }
   .v3-room.is360 .v3-room-cap { bottom: clamp(70px, 9vw, 96px); pointer-events: none; }
   .v3-room.is360 .v3-room-p { display: none; }
+  .v3-sw { position: absolute; top: 14px; right: 14px; z-index: 2; display: none; gap: 6px; }
+  .v3-room.on.is360 .v3-sw:not([hidden]) { display: flex; }
+  .v3-sw button { font: inherit; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(245, 239, 226, .4); background: rgba(20, 19, 15, .45); color: var(--ivory); cursor: pointer; }
+  .v3-sw button i { font-style: normal; font-size: 13px; filter: grayscale(1); }
+  .v3-sw button[aria-pressed='true'] { background: #F4D9A0; color: #14130f; border-color: #F4D9A0; }
+  .v3-sw button[aria-pressed='true'] i { filter: none; }
   .v3-mode { display: flex; background: rgba(20, 19, 15, .35); border-radius: 999px; border: 1px solid rgba(245, 239, 226, .4); }
   .v3-mode button { border: 0 !important; background: none !important; }
   .v3-mode button[aria-pressed='true'] { background: var(--ivory) !important; color: #14130f !important; }

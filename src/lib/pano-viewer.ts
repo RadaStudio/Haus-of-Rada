@@ -89,6 +89,15 @@ export function createViewer(host: HTMLElement) {
         });
       });
     },
+    swap(url: string) {
+      return new Promise<void>((res) => {
+        loader.load(url, (t) => {
+          t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+          front = 1 - front; mats[front].map?.dispose(); mats[front].map = t; mats[front].needsUpdate = true;
+          meshes[front].renderOrder = 1; meshes[1 - front].renderOrder = 0; fade = 0; res();
+        });
+      });
+    },
     dispose() { alive = false; renderer.dispose(); geo.dispose(); mats.forEach((m) => { m.map?.dispose(); m.dispose(); }); host.innerHTML = ''; },
   };
 }

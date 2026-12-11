@@ -4,6 +4,8 @@
 export type Stanza = {
   n: string; p: string; x: number; y: number; img: string; film?: number;
   pano?: string; pos?: [number, number]; yaw0?: number; vicine?: number[];
+  // stati della stanza: chiave = lettere degli interruttori accesi (L = luci, T = tende chiuse, P = porte chiuse), es. 'LT'
+  stati?: Record<string, string>; inPianta?: boolean;
 };
 export type Vista3D = { giorno: string; sera: string; stanze: Stanza[] };
 
@@ -19,11 +21,13 @@ export const VISTA3D: Record<string, Vista3D> = {
       { n: 'Il soggiorno', p: 'Il divano Lennon, la boiserie in asse con lo USM Haller, il rovere a spina.', x: 61, y: 48, img: GL + 'esplora/c_giorno.jpg', film: 2,
         pano: P + 'soggiorno.jpg', pos: [1560, 640], yaw0: -75, vicine: [2, 0] },
       { n: 'Cucina e pranzo', p: 'Noce e Calacatta, il tavolo tondo sotto la PH5 arancio.', x: 54, y: 36, img: GL + 'vista3d/pranzo.jpg', film: 3,
-        pano: P + 'pranzo.jpg', pos: [1330, 470], yaw0: 110, vicine: [1, 0, 3, 4] },
+        pano: P + 'pranzo.jpg', pos: [1330, 470], yaw0: 110, vicine: [1, 0, 5] },
       { n: 'La camera', p: 'Testata in noce, la panca in velluto bordeaux, luce morbida da ovest.', x: 27, y: 22, img: GL + 'green-life-06.jpg',
-        /* pano: P + 'camera.jpg' (in arrivo) */ pos: [520, 500], yaw0: -90, vicine: [2, 4] },
+        /* pano: P + 'camera.jpg' (in arrivo) */ pos: [520, 500], yaw0: -90, vicine: [5, 4, 2] },
       { n: 'Il bagno', p: 'Calacatta a tutta altezza, mobile in noce, doccia a filo.', x: 37, y: 46, img: GL + 'green-life-07.jpg',
-        /* pano: P + 'bagno.jpg' (in arrivo) */ pos: [960, 1010], yaw0: 0, vicine: [3, 2] },
+        /* pano: P + 'bagno.jpg' (in arrivo) */ pos: [960, 1010], yaw0: 0, vicine: [5, 3, 2] },
+      { n: 'Il corridoio', p: 'Il disimpegno della zona notte, con l’armadio a muro in noce.', x: 33, y: 33, img: GL + 'vista3d/terrazzo.jpg', inPianta: false,
+        /* pano: P + 'corridoio.jpg' (in arrivo) */ pos: [740, 700], yaw0: -90, vicine: [2, 3, 4] },
     ],
   },
 };
