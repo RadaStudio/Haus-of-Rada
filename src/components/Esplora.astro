@@ -1,7 +1,7 @@
 ---
 import type { Esplora } from '../lib/esplora';
-interface Props { data: Esplora; titolo: string; cover?: string; }
-const { data, titolo, cover } = Astro.props;
+interface Props { data: Esplora; titolo: string; cover?: string; film?: string; }
+const { data, titolo, cover, film } = Astro.props;
 const first = data.viste[0];
 ---
 <section class="esplora reveal" data-esplora={JSON.stringify(data.viste)}>
@@ -54,11 +54,19 @@ const first = data.viste[0];
       <h3>Visita 3D</h3>
       <p>Cammini nelle stanze dal computer o dal telefono, cambi l’ora del giorno, accendi le lampade e apri le tende.</p>
     </article>
-    <article>
-      <div class="ex-thumb" style={`background-image:url(${data.viste[0]?.luci.at(-1)?.[1] ?? cover})`}><span>In arrivo</span></div>
-      <h3>Il film del progetto</h3>
-      <p>Un minuto e mezzo dal terrazzo all’ingresso, i dettagli dei pezzi e il passaggio dal giorno alla sera.</p>
-    </article>
+    {film ? (
+      <a class="ex-film" href="#film">
+        <div class="ex-thumb" style={`background-image:url(${film})`}><span>Guarda</span></div>
+        <h3>Il film del progetto</h3>
+        <p>Mezzo minuto in un’unica ripresa: dall’esterno al terrazzo, poi la sera su Milano.</p>
+      </a>
+    ) : (
+      <article>
+        <div class="ex-thumb" style={`background-image:url(${data.viste[0]?.luci.at(-1)?.[1] ?? cover})`}><span>In arrivo</span></div>
+        <h3>Il film del progetto</h3>
+        <p>Un minuto e mezzo dal terrazzo all’ingresso, i dettagli dei pezzi e il passaggio dal giorno alla sera.</p>
+      </article>
+    )}
   </div>
 </section>
 
@@ -141,7 +149,10 @@ const first = data.viste[0];
   .ex-list button[aria-pressed='true'] { border-color: var(--green); color: var(--green); }
   .ex-pt:focus-visible, .ex-list button:focus-visible, .ex-nav button:focus-visible, .ex-range input:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
   .ex-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; margin-top: 40px; }
-  .ex-more article { border-top: 1px solid var(--line); padding-top: 18px; }
+  .ex-more article, .ex-film { border-top: 1px solid var(--line); padding-top: 18px; }
+  .ex-film { display: block; color: inherit; text-decoration: none; }
+  .ex-film:hover .ex-thumb { filter: none; }
+  .ex-film .ex-thumb span { background: var(--amber); }
   .ex-thumb { aspect-ratio: 16 / 9; background: var(--ivory-2) center / cover; position: relative; margin-bottom: 14px; filter: saturate(.85); }
   .ex-thumb span { position: absolute; left: 12px; top: 12px; background: var(--green-deep); color: var(--ivory); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; padding: 5px 9px; }
   .ex-more h3 { font-family: var(--serif); font-weight: 400; font-size: 22px; margin: 0 0 6px; }
