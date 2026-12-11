@@ -1,6 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Gallery from '../../components/Gallery.astro';
+import Esplora from '../../components/Esplora.astro';
+import { ESPLORA } from '../../lib/esplora';
 import { getCollection } from 'astro:content';
 
 export async function getStaticPaths() {
@@ -64,6 +66,8 @@ const heroClass = p.categoria === 'horeca' ? 'h-hor' : 'h-res';
 
       <h2 class="d-section-title">Immagini del progetto</h2>
       <Gallery tono={p.tono} immagini={p.gallery} didascalie={p.didascalie} titolo={p.titolo} />
+
+      {ESPLORA[entry.id] && <Esplora data={ESPLORA[entry.id]} titolo={p.titolo} cover={p.cover} />}
 
       {p.disegni.length > 0 && (
         <>

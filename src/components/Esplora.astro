@@ -1,0 +1,152 @@
+---
+import type { Esplora } from '../lib/esplora';
+interface Props { data: Esplora; titolo: string; cover?: string; }
+const { data, titolo, cover } = Astro.props;
+const first = data.viste[0];
+---
+<section class="esplora reveal" data-esplora={JSON.stringify(data.viste)}>
+  <div class="ex-head">
+    <h2 class="ex-title">Esplora la casa</h2>
+    <p>Scegli un punto sulla pianta e cambia la luce: stessa inquadratura, dal giorno alla sera.</p>
+  </div>
+  <div class="ex-grid">
+    <div>
+      <div class="ex-stage" aria-live="polite">
+        {first.luci.map(([t, src], k) => (
+          <img src={src} alt={`${first.n} · ${t}`} class:list={['ex-img', k === 0 && 'on']} style={`opacity:${k === 0 ? 1 : 0}`} loading="lazy" decoding="async" />
+        ))}
+        <span class="ex-lab">{first.n}</span>
+      </div>
+      <div class="ex-ctl">
+        <div class="ex-light">
+          <label for="ex-luce">Luce</label>
+          <div class="ex-range">
+            <input id="ex-luce" type="range" min="0" max={first.luci.length - 1} step="0.01" value="0" aria-valuetext={first.luci[0][0]} />
+            <div class="ex-ticks">{first.luci.map(([t]) => <span>{t}</span>)}</div>
+          </div>
+        </div>
+        <div class="ex-nav">
+          <button type="button" class="ex-prev" aria-label="Vista precedente">←</button>
+          <button type="button" class="ex-next" aria-label="Vista successiva">→</button>
+        </div>
+      </div>
+    </div>
+    <aside class="ex-map">
+      <p class="eyebrow">Dove sei</p>
+      <div class="ex-plan">
+        <img src={data.pianta} alt={`Pianta arredata di ${titolo}`} loading="lazy" />
+        {data.viste.map((v, i) => (
+          <button type="button" class="ex-pt" data-i={i} style={`left:${v.x}%;top:${v.y}%`} aria-label={v.n} aria-pressed={i === 0 ? 'true' : 'false'}>
+            <b style={`transform:rotate(${v.a}deg)`}></b><i></i>
+          </button>
+        ))}
+      </div>
+      <ul class="ex-list">
+        {data.viste.map((v, i) => (
+          <li><button type="button" data-i={i} aria-pressed={i === 0 ? 'true' : 'false'}>{v.n}</button></li>
+        ))}
+      </ul>
+    </aside>
+  </div>
+  <div class="ex-more">
+    <article>
+      <div class="ex-thumb" style={`background-image:url(${data.viste[1]?.luci.at(-1)?.[1] ?? cover})`}><span>In arrivo</span></div>
+      <h3>Visita 3D</h3>
+      <p>Cammini nelle stanze dal computer o dal telefono, cambi l’ora del giorno, accendi le lampade e apri le tende.</p>
+    </article>
+    <article>
+      <div class="ex-thumb" style={`background-image:url(${data.viste[0]?.luci.at(-1)?.[1] ?? cover})`}><span>In arrivo</span></div>
+      <h3>Il film del progetto</h3>
+      <p>Un minuto e mezzo dal terrazzo all’ingresso, i dettagli dei pezzi e il passaggio dal giorno alla sera.</p>
+    </article>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.esplora').forEach((root) => {
+    const V = JSON.parse(root.dataset.esplora || '[]') as { n: string; luci: [string, string][] }[];
+    const stage = root.querySelector('.ex-stage') as HTMLElement;
+    const lab = root.querySelector('.ex-lab') as HTMLElement;
+    const rng = root.querySelector('#ex-luce') as HTMLInputElement;
+    const ticks = root.querySelector('.ex-ticks') as HTMLElement;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let cur = 0;
+    let layers = Array.from(stage.querySelectorAll<HTMLImageElement>('.ex-img'));
+    const mix = () => {
+      const v = +rng.value;
+      layers.forEach((im, k) => (im.style.opacity = String(Math.max(0, 1 - Math.abs(v - k)))));
+      rng.setAttribute('aria-valuetext', V[cur].luci[Math.round(v)][0]);
+    };
+    const mark = () => root.querySelectorAll<HTMLElement>('[data-i]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.i! === cur)));
+    const go = (i: number) => {
+      i = (i + V.length) % V.length;
+      if (i === cur) return;
+      cur = i;
+      const v = V[i];
+      const old = layers;
+      layers = v.luci.map(([t, src]) => {
+        const im = new Image(); im.src = src; im.alt = `${v.n} · ${t}`; im.className = 'ex-img'; im.decoding = 'async';
+        im.style.opacity = '0'; stage.insertBefore(im, lab); return im;
+      });
+      rng.max = String(v.luci.length - 1); rng.value = '0';
+      ticks.innerHTML = ''; v.luci.forEach(([t]) => { const s = document.createElement('span'); s.textContent = t; ticks.appendChild(s); });
+      lab.textContent = v.n; mark();
+      if (reduce) { old.forEach((im) => im.remove()); mix(); return; }
+      layers.forEach((im) => { im.style.transition = 'none'; im.style.transform = 'scale(0.93)'; });
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        layers.forEach((im) => { im.style.transition = 'opacity .9s ease, transform 1.1s cubic-bezier(.2,.7,.2,1)'; im.style.transform = 'scale(1)'; });
+        mix();
+      }));
+      old.forEach((im) => {
+        im.style.transition = 'opacity .9s ease, transform 1.1s cubic-bezier(.4,0,.6,1)'; im.style.transform = 'scale(1.22)'; im.style.opacity = '0';
+        setTimeout(() => im.remove(), 1200);
+      });
+    };
+    rng.addEventListener('input', mix);
+    root.querySelector('.ex-prev')!.addEventListener('click', () => go(cur - 1));
+    root.querySelector('.ex-next')!.addEventListener('click', () => go(cur + 1));
+    root.querySelectorAll<HTMLElement>('[data-i]').forEach((b) => b.addEventListener('click', () => go(+b.dataset.i!)));
+  });
+</script>
+
+<style>
+  .esplora { margin: clamp(50px, 8vh, 90px) 0 0; }
+  .ex-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 40px; margin-bottom: 26px; }
+  .ex-title { font-family: var(--serif); font-weight: 400; font-size: clamp(22px, 2.6vw, 32px); letter-spacing: -.01em; margin: 0; }
+  .ex-head p { margin: 0; max-width: 46ch; color: var(--ink-soft); font-size: 15px; }
+  .ex-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 26px; align-items: start; }
+  .ex-stage { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: var(--ivory-2); }
+  .ex-stage :global(.ex-img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 55%; will-change: opacity, transform; }
+  .ex-lab { position: absolute; left: 14px; bottom: 12px; background: rgba(245, 239, 226, .92); color: var(--ink); font-size: 12.5px; letter-spacing: .04em; padding: 6px 10px; }
+  .ex-ctl { display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: center; margin-top: 14px; }
+  .ex-light { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 260px; }
+  .ex-light label { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--amber); }
+  .ex-range { flex: 1; }
+  .ex-range input { width: 100%; height: 44px; margin: 0; accent-color: var(--green); }
+  .ex-ticks { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink-soft); margin-top: -6px; }
+  .ex-nav { display: flex; gap: 8px; }
+  .ex-nav button, .ex-list button { font: inherit; min-height: 44px; background: transparent; color: var(--ink); border: 1px solid var(--line); cursor: pointer; }
+  .ex-nav button { width: 48px; font-size: 18px; border-radius: 999px; }
+  .ex-nav button:hover, .ex-list button:hover { border-color: var(--ink); }
+  .ex-map .eyebrow { color: var(--amber); margin-bottom: 10px; }
+  .ex-plan { position: relative; background: #F7F3EC; border: 1px solid var(--line); padding: 10px; }
+  .ex-plan img { width: 100%; display: block; }
+  .ex-pt { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .ex-pt i { position: absolute; left: 12px; top: 12px; width: 16px; height: 16px; border-radius: 50%; background: var(--ivory); border: 3px solid var(--green); }
+  .ex-pt b { position: absolute; left: 20px; top: 18px; width: 26px; height: 4px; background: var(--green); transform-origin: 0 50%; opacity: .5; border-radius: 2px; }
+  .ex-pt[aria-pressed='true'] i { background: var(--green); }
+  .ex-pt[aria-pressed='true'] b { opacity: 1; }
+  .ex-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+  .ex-list button { width: 100%; text-align: left; padding: 0 14px; font-size: 14px; }
+  .ex-list button[aria-pressed='true'] { border-color: var(--green); color: var(--green); }
+  .ex-pt:focus-visible, .ex-list button:focus-visible, .ex-nav button:focus-visible, .ex-range input:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  .ex-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; margin-top: 40px; }
+  .ex-more article { border-top: 1px solid var(--line); padding-top: 18px; }
+  .ex-thumb { aspect-ratio: 16 / 9; background: var(--ivory-2) center / cover; position: relative; margin-bottom: 14px; filter: saturate(.85); }
+  .ex-thumb span { position: absolute; left: 12px; top: 12px; background: var(--green-deep); color: var(--ivory); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; padding: 5px 9px; }
+  .ex-more h3 { font-family: var(--serif); font-weight: 400; font-size: 22px; margin: 0 0 6px; }
+  .ex-more p { margin: 0; color: var(--ink-soft); font-size: 15px; }
+  @media (max-width: 900px) { .ex-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 700px) { .ex-more { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { .ex-stage :global(.ex-img) { transition: none !important; } }
+</style>
