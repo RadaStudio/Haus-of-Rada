@@ -1,0 +1,231 @@
+---
+// Esperienza fotorealistica: l'edificio vero con l'appartamento evidenziato, il volo dentro casa,
+// poi il 360° a tutto schermo con barra delle stanze, luce giorno/sera, tende, porte e pianta.
+import type { Vista3D } from '../lib/vista3d';
+interface Props { data: Vista3D; titolo: string; }
+const { data, titolo } = Astro.props;
+const E = data.esterno!;
+const pts = E.unita.map(([x, y]) => `${x},${y}`).join(' ');
+const cx = E.unita.reduce((a, p) => a + p[0], 0) / E.unita.length;
+const top = Math.min(...E.unita.map((p) => p[1]));
+const ordine = data.ordine ?? data.stanze.map((_, i) => i);
+const PL = data.pianta;
+const dot = (s: { pos?: [number, number] }) => PL && s.pos
+  ? `left:${((s.pos[0] - PL.ox) * PL.k / PL.w * 100).toFixed(2)}%;top:${((s.pos[1] - PL.oy) * PL.k / PL.h * 100).toFixed(2)}%` : '';
+---
+<section class="ex reveal" id="vista-3d" data-ex={JSON.stringify({ stanze: data.stanze, volo: data.volo })}>
+  <div class="ex-stage">
+    <div class="ex-canvas" data-w={E.w} data-h={E.h} data-fx={E.fuoco} style={`--fx:${(E.fuoco * 100).toFixed(1)}%`}>
+      <img class="ex-img" src={E.img} alt={`${titolo}: la facciata sud dell'edificio`} decoding="async" />
+      <svg class="ex-svg" viewBox={`0 0 ${E.w} ${E.h}`} preserveAspectRatio="none" aria-hidden="true">
+        <polygon class="ex-unit" points={pts} />
+      </svg>
+      <button type="button" class="ex-tag" style={`left:${(cx / E.w * 100).toFixed(2)}%;top:${(top / E.h * 100).toFixed(2)}%`}>
+        <span class="ex-tag-n">{E.nome}</span>
+        <span class="ex-tag-s">{E.sotto}</span>
+        <span class="ex-tag-go">Entra <b aria-hidden="true">→</b></span>
+      </button>
+    </div>
+    <div class="ex-shade" aria-hidden="true"></div>
+    <div class="ex-cap">
+      <span class="ex-kick">Esplora · 360°</span>
+      <h2 class="ex-title">Entra in casa</h2>
+      <p>Tocca l’appartamento illuminato: si vola dentro dal terrazzo e si gira stanza per stanza.</p>
+    </div>
+  </div>
+
+  <div class="ex-full" aria-hidden="true" role="dialog" aria-label={`${titolo}: visita a 360°`}>
+    <video class="ex-fly" muted playsinline preload="none"></video>
+    <div class="ex-pano"></div>
+    <div class="ex-top">
+      <div class="ex-where"><span>{titolo}</span><b class="ex-room-n"></b></div>
+      <div class="ex-top-r">
+        {PL && <button type="button" class="ex-btn ex-plan-btn" aria-pressed="false">Pianta</button>}
+        <button type="button" class="ex-btn ex-close" aria-label="Esci dalla visita">Esci ✕</button>
+      </div>
+    </div>
+    {PL && (
+      <div class="ex-plan" hidden>
+        <div class="ex-plan-in">
+          <img src={PL.img} alt="Pianta dell'appartamento" />
+          {data.stanze.map((s, i) => s.pano && s.pos && <button type="button" class="ex-dot" data-go={i} style={dot(s)} aria-label={s.n}><i></i></button>)}
+        </div>
+      </div>
+    )}
+    <div class="ex-bottom">
+      <div class="ex-ctl">
+        <div class="ex-light" role="group" aria-label="Luce">
+          <button type="button" data-luce="" aria-pressed="true">Giorno</button>
+          <button type="button" data-luce="L" aria-pressed="false">Sera</button>
+        </div>
+        <button type="button" class="ex-btn ex-sw" data-sw="T" aria-pressed="false" hidden>Tende</button>
+        <button type="button" class="ex-btn ex-sw" data-sw="P" aria-pressed="false" hidden>Porte chiuse</button>
+      </div>
+      <nav class="ex-rooms" aria-label="Stanze">
+        {ordine.map((i) => data.stanze[i]?.pano && <button type="button" data-go={i}>{(t => t[0].toUpperCase() + t.slice(1))(data.stanze[i].n.replace(/^(Il|La|L’|Lo) /, ''))}</button>)}
+      </nav>
+    </div>
+    <span class="ex-hint">Trascina per guardarti intorno</span>
+  </div>
+</section>
+
+<script>
+  type S = { n: string; pano?: string; pos?: [number, number]; yaw0?: number; vicine?: number[]; stati?: Record<string, string> };
+  document.querySelectorAll<HTMLElement>('.ex').forEach((root) => {
+    const D = JSON.parse(root.dataset.ex || '{}') as { stanze: S[]; volo?: { src: string; fine: number; stanza: number } };
+    const R = D.stanze;
+    const q = <T extends Element>(s: string) => root.querySelector(s) as T;
+    // l'immagine copre il riquadro; se va tagliata, resta centrata sull'appartamento
+    const stage = q<HTMLElement>('.ex-stage'), canvas = q<HTMLElement>('.ex-canvas');
+    const iw = +canvas.dataset.w!, ih = +canvas.dataset.h!, fx = +canvas.dataset.fx!;
+    const fit = () => {
+      const W = stage.clientWidth, H = stage.clientHeight, k = Math.max(W / iw, H / ih), cw = iw * k, ch = ih * k;
+      const left = Math.min(0, Math.max(W - cw, W / 2 - fx * cw));
+      Object.assign(canvas.style, { width: cw + 'px', height: ch + 'px', left: left + 'px', top: (H - ch) / 2 + 'px' });
+    };
+    new ResizeObserver(fit).observe(stage); fit();
+    const full = q<HTMLElement>('.ex-full'), fly = q<HTMLVideoElement>('.ex-fly'), host = q<HTMLElement>('.ex-pano');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const sw: Record<string, boolean> = { L: false, T: false, P: false };
+    let cur = -1, viewer: any = null;
+    const key = () => ['L', 'T', 'P'].filter((k) => sw[k]).join('');
+    const urlFor = (s: S) => {
+      const st = s.stati || {}, k = key();
+      if (!k) return s.pano!;
+      if (st[k]) return st[k];
+      const c = Object.keys(st).filter((x) => [...x].every((ch) => k.includes(ch))).sort((a, b) => b.length - a.length);
+      return c.length ? st[c[0]] : s.pano!;
+    };
+    const yawTo = (a: S, b: S) => (Math.atan2((b.pos![0] - a.pos![0]), -(b.pos![1] - a.pos![1])) * 180) / Math.PI;
+    const sync = (s: S) => {
+      const st = Object.keys(s.stati || {});
+      root.querySelectorAll<HTMLButtonElement>('.ex-sw').forEach((b) => {
+        const k = b.dataset.sw!; b.hidden = !st.some((c) => c.includes(k)); b.setAttribute('aria-pressed', String(sw[k]));
+      });
+      const hasL = st.some((c) => c.includes('L'));
+      root.querySelectorAll<HTMLButtonElement>('[data-luce]').forEach((b) => {
+        b.disabled = !hasL && b.dataset.luce === 'L';
+        b.setAttribute('aria-pressed', String((b.dataset.luce === 'L') === sw.L));
+      });
+      root.querySelectorAll<HTMLElement>('[data-go]').forEach((b) => b.classList.toggle('on', +b.dataset.go! === cur));
+      q<HTMLElement>('.ex-room-n').textContent = s.n;
+      root.querySelector<HTMLElement>(`.ex-rooms [data-go="${cur}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    };
+    const go = async (i: number) => {
+      const s = R[i]; if (!s?.pano) return;
+      cur = i;
+      if (!viewer) { const m = await import('../lib/pano-viewer'); viewer = m.createViewer(host); }
+      const links = (s.vicine || []).filter((j) => R[j]?.pano && R[j]?.pos).map((j) => ({ label: R[j].n, yaw: yawTo(s, R[j]), pitch: -14, go: () => go(j) }));
+      sync(s);
+      await viewer.load(urlFor(s), s.yaw0 ?? 0, links);
+    };
+    const lock = (on: boolean) => { document.documentElement.style.overflow = on ? 'hidden' : ''; };
+    const enter = async () => {
+      full.classList.add('on'); full.setAttribute('aria-hidden', 'false'); lock(true);
+      const v = D.volo;
+      if (v && !reduce) {
+        full.classList.add('flying');
+        fly.src = v.src; fly.currentTime = 0;
+        const done = () => { fly.removeEventListener('timeupdate', tick); full.classList.remove('flying'); setTimeout(() => fly.pause(), 700); };
+        const tick = () => { if (fly.currentTime >= v.fine) done(); };
+        fly.addEventListener('timeupdate', tick);
+        go(v.stanza);  // il 360° si carica mentre si vola
+        try { await fly.play(); } catch { done(); }
+        fly.addEventListener('ended', done, { once: true });
+      } else go(v?.stanza ?? 0);
+      (q<HTMLElement>('.ex-close')).focus({ preventScroll: true });
+    };
+    const exit = () => {
+      full.classList.remove('on', 'flying'); full.setAttribute('aria-hidden', 'true'); lock(false); fly.pause();
+      q<HTMLElement>('.ex-tag').focus({ preventScroll: true });
+    };
+    q('.ex-tag').addEventListener('click', enter);
+    q('.ex-unit').addEventListener('click', enter);
+    q('.ex-close').addEventListener('click', exit);
+    root.querySelectorAll<HTMLElement>('[data-go]').forEach((b) => b.addEventListener('click', () => { go(+b.dataset.go!); planShow(false); }));
+    root.querySelectorAll<HTMLButtonElement>('[data-luce]').forEach((b) => b.addEventListener('click', () => {
+      sw.L = b.dataset.luce === 'L'; full.classList.toggle('sera', sw.L);
+      if (cur >= 0) { sync(R[cur]); viewer?.swap(urlFor(R[cur])); }
+    }));
+    root.querySelectorAll<HTMLButtonElement>('.ex-sw').forEach((b) => b.addEventListener('click', () => {
+      const k = b.dataset.sw!; sw[k] = !sw[k];
+      if (cur >= 0) { sync(R[cur]); viewer?.swap(urlFor(R[cur])); }
+    }));
+    const plan = root.querySelector<HTMLElement>('.ex-plan'), pbtn = root.querySelector<HTMLButtonElement>('.ex-plan-btn');
+    const planShow = (on: boolean) => { if (!plan || !pbtn) return; plan.hidden = !on; pbtn.setAttribute('aria-pressed', String(on)); };
+    pbtn?.addEventListener('click', () => planShow(plan!.hidden));
+    full.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { if (plan && !plan.hidden) planShow(false); else exit(); }
+    });
+  });
+</script>
+
+<style>
+  .ex { margin: clamp(50px, 8vh, 90px) 0 0; scroll-margin-top: 90px; }
+  .ex-stage { position: relative; overflow: hidden; height: clamp(460px, 78vh, 820px); background: #1d1c18; user-select: none; -webkit-user-select: none; }
+  .ex-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .ex-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: exk 30s ease-in-out infinite alternate; transform-origin: var(--fx) 40%; }
+  @keyframes exk { from { transform: scale(1); } to { transform: scale(1.06); } }
+  .ex-svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: exk 30s ease-in-out infinite alternate; transform-origin: var(--fx) 40%; }
+  .ex-unit { fill: rgba(244, 217, 160, .14); stroke: #F4D9A0; stroke-width: 2.2; vector-effect: non-scaling-stroke; cursor: pointer; filter: drop-shadow(0 0 6px rgba(244, 217, 160, .9)); animation: exu 2.8s ease-in-out infinite; transition: fill .3s; }
+  .ex-unit:hover { fill: rgba(244, 217, 160, .3); }
+  @keyframes exu { 50% { stroke-opacity: .45; fill: rgba(244, 217, 160, .05); } }
+  .ex-tag { position: absolute; transform: translate(-50%, calc(-100% - 14px)); display: grid; gap: 2px; text-align: left; border: 0; cursor: pointer; padding: 12px 16px 12px; background: rgba(20, 19, 15, .72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #F5EFE2; border-radius: 4px; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); min-width: 200px; }
+  .ex-tag::after { content: ''; position: absolute; left: 50%; bottom: -14px; width: 1px; height: 14px; background: #F4D9A0; }
+  .ex-tag-n { font-family: var(--serif); font-size: 19px; line-height: 1.1; }
+  .ex-tag-s { font-size: 12px; color: rgba(245, 239, 226, .75); }
+  .ex-tag-go { margin-top: 8px; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: #F4D9A0; }
+  .ex-tag-go b { display: inline-block; transition: transform .3s; }
+  .ex-tag:hover .ex-tag-go b { transform: translateX(5px); }
+  .ex-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(14, 12, 9, .72) 0%, rgba(14, 12, 9, 0) 42%); }
+  .ex-cap { position: absolute; left: clamp(18px, 4vw, 48px); bottom: clamp(18px, 4vw, 44px); right: 18px; color: #F5EFE2; pointer-events: none; }
+  .ex-kick { font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: #F4D9A0; }
+  .ex-title { font-family: var(--serif); font-weight: 300; font-size: clamp(32px, 5vw, 64px); line-height: 1; margin: 8px 0 10px; color: #F5EFE2; }
+  .ex-cap p { margin: 0; max-width: 46ch; font-size: 15px; color: rgba(245, 239, 226, .85); }
+
+  .ex-full { position: fixed; inset: 0; z-index: 1000; background: #0f0e0b; opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility 0s .6s; }
+  .ex-full.on { opacity: 1; visibility: visible; transition: opacity .6s ease; }
+  .ex-fly { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 3; opacity: 0; pointer-events: none; transition: opacity .7s ease; }
+  .ex-full.flying .ex-fly { opacity: 1; }
+  .ex-pano { position: absolute; inset: 0; }
+  .ex-pano :global(.pv-canvas) { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  .ex-pano :global(.pv-canvas:active) { cursor: grabbing; }
+  .ex-pano :global(.pv-marks) { position: absolute; inset: 0; pointer-events: none; }
+  .ex-pano :global(.pv-link) { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px; cursor: pointer; }
+  .ex-pano :global(.pv-link i) { width: 16px; height: 16px; border-radius: 50%; background: rgba(245, 239, 226, .95); box-shadow: 0 0 0 6px rgba(245, 239, 226, .22); }
+  .ex-pano :global(.pv-link span) { background: rgba(20, 19, 15, .55); backdrop-filter: blur(6px); color: #F5EFE2; font-size: 12px; letter-spacing: .04em; padding: 6px 10px; white-space: nowrap; border-radius: 3px; }
+  .ex-full::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1; background: linear-gradient(180deg, rgba(14, 12, 9, .5) 0%, rgba(14, 12, 9, 0) 16%, rgba(14, 12, 9, 0) 70%, rgba(14, 12, 9, .7) 100%); }
+  .ex-top, .ex-bottom, .ex-plan, .ex-hint { z-index: 2; transition: opacity .5s; }
+  .ex-full.flying .ex-top, .ex-full.flying .ex-bottom, .ex-full.flying .ex-hint, .ex-full.flying .ex-plan { opacity: 0; pointer-events: none; }
+  .ex-top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: max(14px, env(safe-area-inset-top)) clamp(14px, 3vw, 28px) 0; color: #F5EFE2; }
+  .ex-where { display: grid; line-height: 1.15; }
+  .ex-where span { font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; color: #F4D9A0; }
+  .ex-where b { font-family: var(--serif); font-weight: 400; font-size: clamp(20px, 2.4vw, 28px); }
+  .ex-top-r { display: flex; gap: 8px; }
+  .ex-btn { font: inherit; font-size: 13px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(245, 239, 226, .35); background: rgba(20, 19, 15, .4); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #F5EFE2; cursor: pointer; }
+  .ex-btn[aria-pressed='true'] { background: #F4D9A0; color: #14130f; border-color: #F4D9A0; }
+  .ex-btn[hidden] { display: none; }
+  .ex-bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 clamp(14px, 3vw, 28px) max(14px, env(safe-area-inset-bottom)); display: grid; gap: 12px; }
+  .ex-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+  .ex-light { display: flex; padding: 3px; border-radius: 999px; background: rgba(20, 19, 15, .45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(245, 239, 226, .3); }
+  .ex-light button { font: inherit; font-size: 13px; min-height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: #F5EFE2; cursor: pointer; }
+  .ex-light button[aria-pressed='true'] { background: #F5EFE2; color: #14130f; }
+  .ex-full.sera .ex-light button[aria-pressed='true'] { background: #F4D9A0; }
+  .ex-light button:disabled { opacity: .35; cursor: default; }
+  .ex-rooms { display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; justify-content: safe center; padding: 4px 2px 6px; border-top: 1px solid rgba(245, 239, 226, .2); }
+  .ex-rooms::-webkit-scrollbar { display: none; }
+  .ex-rooms button { flex: none; font: inherit; font-size: 13px; letter-spacing: .04em; color: rgba(245, 239, 226, .62); background: none; border: 0; padding: 10px 0 6px; cursor: pointer; border-bottom: 1px solid transparent; min-height: 40px; }
+  .ex-rooms button.on, .ex-rooms button:hover { color: #F5EFE2; border-bottom-color: #F4D9A0; }
+  .ex-plan { position: absolute; right: clamp(14px, 3vw, 28px); top: 70px; width: min(420px, calc(100% - 28px)); background: rgba(245, 239, 226, .94); padding: 10px; border-radius: 6px; box-shadow: 0 10px 40px rgba(0, 0, 0, .35); }
+  .ex-plan-in { position: relative; }
+  .ex-plan img { display: block; width: 100%; height: auto; }
+  .ex-dot { position: absolute; transform: translate(-50%, -50%); width: 28px; height: 28px; border: 0; padding: 0; background: none; cursor: pointer; }
+  .ex-dot i { position: absolute; inset: 8px; border-radius: 50%; background: #2f3a2c; box-shadow: 0 0 0 3px rgba(245, 239, 226, .9); }
+  .ex-dot.on i { background: #C0862F; box-shadow: 0 0 0 3px #fff, 0 0 0 9px rgba(192, 134, 47, .35); }
+  .ex-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; color: #F5EFE2; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; background: rgba(20, 19, 15, .45); padding: 8px 14px; border-radius: 999px; opacity: 0; }
+  .ex-full.on:not(.flying) .ex-hint { animation: exh 3.6s ease .4s; }
+  @keyframes exh { 10%, 75% { opacity: 1; } 100% { opacity: 0; } }
+  .ex button:focus-visible { outline: 2px solid #F4D9A0; outline-offset: 2px; }
+  @media (max-width: 700px) { .ex-tag { min-width: 0; padding: 10px 12px; } .ex-tag-s { display: none; } .ex-cap p { font-size: 14px; } }
+  @media (prefers-reduced-motion: reduce) { .ex-img, .ex-svg, .ex-unit { animation: none; } }
+</style>

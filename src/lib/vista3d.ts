@@ -7,7 +7,14 @@ export type Stanza = {
   // stati della stanza: chiave = lettere degli interruttori accesi (L = luci, T = tende chiuse, P = porte chiuse), es. 'LT'
   stati?: Record<string, string>; inPianta?: boolean;
 };
-export type Vista3D = { giorno: string; sera: string; stanze: Stanza[] };
+export type Vista3D = {
+  giorno: string; sera: string; stanze: Stanza[];
+  // esperienza fotorealistica: esterno con l'unità evidenziata (poligono in px dell'immagine), volo d'ingresso, pianta
+  esterno?: { img: string; w: number; h: number; unita: [number, number][]; nome: string; sotto: string; fuoco: number };
+  volo?: { src: string; fine: number; stanza: number };
+  pianta?: { img: string; ox: number; oy: number; k: number; w: number; h: number };
+  ordine?: number[];
+};
 
 const GL = '/img/progetti/green-life/';
 const P = GL + 'vista3d/360/';
@@ -15,6 +22,12 @@ export const VISTA3D: Record<string, Vista3D> = {
   'green-life': {
     giorno: GL + 'vista3d/spaccato-giorno.webp',
     sera: GL + 'vista3d/spaccato-sera.webp',
+    esterno: { img: GL + 'vista3d/esterno.jpg', w: 1280, h: 720, fuoco: 0.69,
+      unita: [[688, 252], [760, 246], [900, 244], [1084, 246], [1090, 300], [1086, 346], [900, 340], [760, 338], [688, 340]],
+      nome: 'C-4-A · Green Life', sotto: '4° piano · tre locali · terrazzo di 34 m² a sud' },
+    volo: { src: '/video/green-life/film.mp4', fine: 5.6, stanza: 0 },
+    pianta: { img: GL + 'green-life-pianta.webp', ox: 105, oy: 250, k: 0.896, w: 2000, h: 1091 },
+    ordine: [0, 1, 2, 3, 6, 4, 7, 5],
     stanze: [
       { n: 'Il terrazzo', p: '34 m² coperti rivolti a sud, il tavolo da sei e la vista su Milano.', x: 57, y: 74, img: GL + 'vista3d/terrazzo.jpg', film: 1,
         pano: P + 'terrazzo.jpg', stati: { L: P + 'terrazzo_L.jpg' }, pos: [1330, 1180], yaw0: 160, vicine: [1, 2] },
