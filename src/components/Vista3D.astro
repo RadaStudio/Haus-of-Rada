@@ -27,9 +27,9 @@ const { data, titolo } = Astro.props;
       <div class="v3-pano"></div>
       <span class="v3-hint">Trascina per guardarti intorno</span>
       <div class="v3-sw" role="group" aria-label="Controlli della stanza">
-        <button type="button" data-sw="L" aria-pressed="false"><i>💡</i>Luci</button>
-        <button type="button" data-sw="T" aria-pressed="false"><i>▥</i>Tende</button>
-        <button type="button" data-sw="P" aria-pressed="false"><i>🚪</i>Porte</button>
+        <button type="button" data-sw="L" aria-pressed="false">Accendi le luci</button>
+        <button type="button" data-sw="T" aria-pressed="false">Chiudi le tende</button>
+        <button type="button" data-sw="P" aria-pressed="false">Chiudi le porte</button>
       </div>
       <div class="v3-room-cap">
         <span class="v3-room-num"></span>
@@ -222,10 +222,9 @@ const { data, titolo } = Astro.props;
   .v3-room.is360 .v3-room-p { display: none; }
   .v3-sw { position: absolute; top: 14px; right: 14px; z-index: 2; display: none; gap: 6px; }
   .v3-room.on.is360 .v3-sw:not([hidden]) { display: flex; }
+  .v3-sw button[hidden] { display: none; }
   .v3-sw button { font: inherit; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(245, 239, 226, .4); background: rgba(20, 19, 15, .45); color: var(--ivory); cursor: pointer; }
-  .v3-sw button i { font-style: normal; font-size: 13px; filter: grayscale(1); }
   .v3-sw button[aria-pressed='true'] { background: #F4D9A0; color: #14130f; border-color: #F4D9A0; }
-  .v3-sw button[aria-pressed='true'] i { filter: none; }
   .v3-mode { display: flex; background: rgba(20, 19, 15, .35); border-radius: 999px; border: 1px solid rgba(245, 239, 226, .4); }
   .v3-mode button { border: 0 !important; background: none !important; }
   .v3-mode button[aria-pressed='true'] { background: var(--ivory) !important; color: #14130f !important; }

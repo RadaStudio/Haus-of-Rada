@@ -17,7 +17,7 @@ export const VISTA3D: Record<string, Vista3D> = {
     sera: GL + 'vista3d/spaccato-sera.webp',
     stanze: [
       { n: 'Il terrazzo', p: '34 m² coperti rivolti a sud, il tavolo da sei e la vista su Milano.', x: 57, y: 74, img: GL + 'vista3d/terrazzo.jpg', film: 1,
-        pano: P + 'terrazzo.jpg', stati: { L: P + 'terrazzo_L.jpg' }, pos: [1330, 1180], yaw0: 160, vicine: [1, 2] },
+        pano: P + 'terrazzo.jpg', pos: [1330, 1180], yaw0: 160, vicine: [1, 2] },
       { n: 'Il soggiorno', p: 'Il divano Lennon, la boiserie in asse con lo USM Haller, il rovere a spina.', x: 61, y: 48, img: GL + 'esplora/c_giorno.jpg', film: 2,
         pano: P + 'soggiorno.jpg', stati: { T: P + 'soggiorno_T.jpg' }, pos: [1560, 640], yaw0: -75, vicine: [2, 0] },
       { n: 'Cucina e pranzo', p: 'Noce e Calacatta, il tavolo tondo sotto la PH5 arancio.', x: 54, y: 36, img: GL + 'vista3d/pranzo.jpg', film: 3,
