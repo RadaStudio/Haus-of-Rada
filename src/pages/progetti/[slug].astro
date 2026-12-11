@@ -7,6 +7,7 @@ import Film from '../../components/Film.astro';
 import { FILM } from '../../lib/film';
 import Vista3D from '../../components/Vista3D.astro';
 import { VISTA3D } from '../../lib/vista3d';
+import { PROCESSO } from '../../lib/processo';
 import { getCollection } from 'astro:content';
 
 export async function getStaticPaths() {
@@ -18,15 +19,26 @@ const { entry } = Astro.props;
 const p = entry.data;
 const CAT_LABEL = { residenziale: 'Residenziale', horeca: 'Horeca' };
 const heroClass = p.categoria === 'horeca' ? 'h-hor' : 'h-res';
+const film = FILM[entry.id];
+const cine = !!film;  // pagina cinematografica: film in testa, sezioni organizzate sotto
+const passi = PROCESSO[entry.id] ?? [];
 ---
 <BaseLayout title={`${p.titolo} — Haus of Rada`} description={p.linea} activeNav="Portfolio">
   <article class="detail">
     <header
-      class:list={['d-hero', heroClass, p.cover && 'has-photo']}
+      class:list={['d-hero', heroClass, p.cover && 'has-photo', cine && 'has-video']}
       style={p.cover
         ? `background-image: linear-gradient(180deg, rgba(20,20,16,.3), rgba(20,20,16,.72)), url(${p.cover}); background-size: cover; background-position: center;`
         : undefined}
     >
+      {cine && (
+        <>
+          <video class="d-hero-video" src={film!.src.replace('film.mp4', 'hero.mp4')} poster={film!.poster} autoplay muted loop playsinline preload="auto" aria-label={`Film di ${p.titolo}`}></video>
+          <div class="d-hero-shade" aria-hidden="true"></div>
+          <button type="button" class="d-hero-pause" aria-label="Metti in pausa il video" aria-pressed="false">❚❚</button>
+          <a class="d-hero-down" href="#progetto" aria-label="Scorri al progetto"><span>Scopri il progetto</span><i aria-hidden="true"></i></a>
+        </>
+      )}
       <div class="d-hero-inner">
         <p class="eyebrow">{CAT_LABEL[p.categoria]} · {p.tipo}</p>
         <h1>{p.titolo}</h1>
@@ -38,18 +50,27 @@ const heroClass = p.categoria === 'horeca' ? 'h-hor' : 'h-res';
           {p.ruolo && <div><b>Ruolo</b>{p.ruolo}</div>}
           {p.stato && <div><b>Stato</b>{p.stato}</div>}
         </div>
-        {FILM[entry.id] && <a class="d-play" href="#film"><span aria-hidden="true">▶</span> Guarda il film</a>}
+        {cine && <a class="d-play" href="#film"><span aria-hidden="true">▶</span> Stanza per stanza</a>}
       </div>
     </header>
 
     <div class="backbar">
       <a class="backbtn" href="/progetti"><span aria-hidden="true">←</span> Tutti i progetti</a>
+      {cine && (
+        <nav class="d-nav" aria-label="Sezioni del progetto">
+          <a href="#progetto">Il progetto</a>
+          {VISTA3D[entry.id] && <a href="#vista-3d">Dall’alto · 360°</a>}
+          {ESPLORA[entry.id] && <a href="#luce">La luce</a>}
+          <a href="#render">Render</a>
+          <a href="#film">Il film</a>
+          <a href="#processo">Il processo</a>
+          {p.disegni.length > 0 && <a href="#disegni">Disegni</a>}
+        </nav>
+      )}
     </div>
 
     <div class="d-body">
-      {FILM[entry.id] && <Film data={FILM[entry.id]} titolo={p.titolo} />}
-
-      <div class="d-intro reveal">
+      <div class="d-intro reveal" id="progetto">
         <div><p class="eyebrow">Il progetto</p><h2>{p.linea}</h2></div>
         <div>{p.concept.map((c) => <p>{c}</p>)}</div>
       </div>
@@ -61,26 +82,54 @@ const heroClass = p.categoria === 'horeca' ? 'h-hor' : 'h-res';
         </div>
       )}
 
-      <h2 class="d-section-title">La natura del progetto</h2>
-      <div class="natura">
-        {p.natura.map((n) => (
-          <div class="n reveal">
-            <div class="k">{n.k}</div>
-            <p>{n.t}</p>
+      {cine ? (
+        <>
+          {VISTA3D[entry.id] && <Vista3D data={VISTA3D[entry.id]} titolo={p.titolo} />}
+          {ESPLORA[entry.id] && <div id="luce" class="d-anchor"><Esplora data={ESPLORA[entry.id]} titolo={p.titolo} cover={p.cover} film={film?.poster} vista3d={VISTA3D[entry.id]?.giorno} /></div>}
+          <h2 class="d-section-title" id="render">Immagini del progetto</h2>
+          <Gallery tono={p.tono} immagini={p.gallery} didascalie={p.didascalie} titolo={p.titolo} />
+          <Film data={film!} titolo={p.titolo} />
+          <h2 class="d-section-title" id="processo">Il processo</h2>
+          {passi.length > 0 && (
+            <ol class="passi">
+              {passi.map((s, i) => (
+                <li class="reveal"><span class="pn">{String(i + 1).padStart(2, '0')}</span><div class="k">{s.k}</div><p>{s.t}</p></li>
+              ))}
+            </ol>
+          )}
+          <div class="natura natura--sub">
+            {p.natura.map((n) => (
+              <div class="n reveal">
+                <div class="k">{n.k}</div>
+                <p>{n.t}</p>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </>
+      ) : (
+        <>
+          <h2 class="d-section-title">La natura del progetto</h2>
+          <div class="natura">
+            {p.natura.map((n) => (
+              <div class="n reveal">
+                <div class="k">{n.k}</div>
+                <p>{n.t}</p>
+              </div>
+            ))}
+          </div>
 
-      <h2 class="d-section-title">Immagini del progetto</h2>
-      <Gallery tono={p.tono} immagini={p.gallery} didascalie={p.didascalie} titolo={p.titolo} />
+          <h2 class="d-section-title">Immagini del progetto</h2>
+          <Gallery tono={p.tono} immagini={p.gallery} didascalie={p.didascalie} titolo={p.titolo} />
 
-      {VISTA3D[entry.id] && <Vista3D data={VISTA3D[entry.id]} titolo={p.titolo} />}
+          {VISTA3D[entry.id] && <Vista3D data={VISTA3D[entry.id]} titolo={p.titolo} />}
 
-      {ESPLORA[entry.id] && <Esplora data={ESPLORA[entry.id]} titolo={p.titolo} cover={p.cover} film={FILM[entry.id]?.poster} vista3d={VISTA3D[entry.id]?.giorno} />}
+          {ESPLORA[entry.id] && <Esplora data={ESPLORA[entry.id]} titolo={p.titolo} cover={p.cover} film={film?.poster} vista3d={VISTA3D[entry.id]?.giorno} />}
+        </>
+      )}
 
       {p.disegni.length > 0 && (
         <>
-          <h2 class="d-section-title">Disegni di progetto</h2>
+          <h2 class="d-section-title" id="disegni">Disegni di progetto</h2>
           <div class="disegni">
             {p.disegni.map((d, i) => (
               <figure class={`disegno reveal${p.disegni.length % 2 === 1 && i === p.disegni.length - 1 ? ' wide' : ''}`}>
@@ -99,6 +148,20 @@ const heroClass = p.categoria === 'horeca' ? 'h-hor' : 'h-res';
     </div>
   </article>
 </BaseLayout>
+
+<script>
+  const hv = document.querySelector<HTMLVideoElement>('.d-hero-video');
+  const hb = document.querySelector<HTMLButtonElement>('.d-hero-pause');
+  if (hv && hb) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { hv.pause(); hv.removeAttribute('autoplay'); hb.setAttribute('aria-pressed', 'true'); hb.textContent = '▶'; }
+    hb.addEventListener('click', () => {
+      if (hv.paused) { hv.play(); hb.textContent = '❚❚'; hb.setAttribute('aria-pressed', 'false'); hb.setAttribute('aria-label', 'Metti in pausa il video'); }
+      else { hv.pause(); hb.textContent = '▶'; hb.setAttribute('aria-pressed', 'true'); hb.setAttribute('aria-label', 'Riproduci il video'); }
+    });
+    // il video gira solo quando la copertina è visibile
+    new IntersectionObserver(([e]) => { if (hb.getAttribute('aria-pressed') === 'true') return; e.isIntersecting ? hv.play().catch(() => {}) : hv.pause(); }).observe(hv);
+  }
+</script>
 
 <style>
   .disegni { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin-bottom: 72px; }
@@ -121,6 +184,16 @@ const heroClass = p.categoria === 'horeca' ? 'h-hor' : 'h-res';
     overflow: hidden;
   }
   .d-hero.has-photo::before { content: none; }
+  .d-hero.has-video { min-height: 100svh; background: #14130f !important; }
+  .d-hero-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+  .d-hero-shade { position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(20,20,16,.45) 0%, rgba(20,20,16,0) 55%), linear-gradient(180deg, rgba(20,20,16,.28) 0%, rgba(20,20,16,0) 30%, rgba(20,20,16,0) 45%, rgba(20,20,16,.78) 100%); }
+  .d-hero-pause { position: absolute; z-index: 3; right: var(--pad); bottom: clamp(24px, 5vh, 48px); width: 42px; height: 42px; border-radius: 999px; border: 1px solid rgba(245,239,226,.45); background: rgba(20,19,15,.35); color: var(--ivory); font-size: 12px; cursor: pointer; }
+  .d-hero-down { position: absolute; z-index: 3; left: 50%; bottom: clamp(18px, 4vh, 36px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; color: rgba(245,239,226,.8); font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; text-decoration: none; }
+  .d-hero-down i { width: 1px; height: 34px; background: linear-gradient(var(--glow), transparent); animation: dh 2s infinite; }
+  @keyframes dh { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+  .d-hero.has-video .d-hero-inner { padding-bottom: clamp(90px, 14vh, 140px); }
+  @media (max-width: 700px) { .d-hero-down { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .d-hero-down i { animation: none; } }
   .d-hero::before {
     content: "[ fotografia a tutto schermo del progetto ]";
     position: absolute;
@@ -164,6 +237,22 @@ const heroClass = p.categoria === 'horeca' ? 'h-hor' : 'h-res';
     text-transform: uppercase;
     margin-bottom: 4px;
   }
+
+  /* ---------- navigazione sezioni ---------- */
+  .backbar { display: flex; align-items: center; gap: 24px; }
+  .d-nav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-left: auto; }
+  .d-nav::-webkit-scrollbar { display: none; }
+  .d-nav a { white-space: nowrap; font-size: 12px; letter-spacing: .06em; color: var(--ink-soft); text-decoration: none; padding: 7px 12px; border-radius: 999px; border: 1px solid transparent; }
+  .d-nav a:hover { border-color: var(--line); color: var(--ink); }
+  .d-anchor, #render, #processo, #disegni, #progetto { scroll-margin-top: calc(var(--nav-h) + 60px); }
+  .passi { list-style: none; margin: 0 0 36px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(18px, 2.4vw, 36px); counter-reset: none; }
+  .passi li { border-top: 1px solid var(--ink); padding-top: 18px; position: relative; }
+  .passi .pn { font-family: var(--serif); font-weight: 300; font-size: 34px; color: var(--amber); display: block; line-height: 1; margin-bottom: 14px; }
+  .passi .k { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink); margin-bottom: 10px; }
+  .passi p { color: var(--ink-soft); font-size: 15px; margin: 0; }
+  .natura--sub { margin-top: 10px; }
+  @media (max-width: 900px) { .passi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .passi { grid-template-columns: 1fr; } .backbar { gap: 12px; } .backbtn { font-size: 0; gap: 0; } .backbtn span { font-size: 16px; } }
 
   /* ---------- back bar sticky ---------- */
   .backbar {
