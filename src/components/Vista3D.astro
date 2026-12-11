@@ -24,6 +24,8 @@ const { data, titolo } = Astro.props;
     </div>
     <div class="v3-room" aria-hidden="true">
       <img class="v3-room-img" alt="" />
+      <div class="v3-pano"></div>
+      <span class="v3-hint">Trascina per guardarti intorno</span>
       <div class="v3-room-cap">
         <span class="v3-room-num"></span>
         <b class="v3-room-n"></b>
@@ -32,6 +34,11 @@ const { data, titolo } = Astro.props;
       <div class="v3-room-ctl">
         <button type="button" class="v3-back">← Pianta</button>
         <button type="button" class="v3-film">▶ Guarda nel film</button>
+        <span class="v3-mode" role="group" aria-label="Vista">
+          <button type="button" data-m="360" aria-pressed="true">360°</button>
+          <button type="button" data-m="foto" aria-pressed="false">Foto</button>
+        </span>
+        <button type="button" class="v3-fs" aria-label="Schermo intero" title="Schermo intero">⤢</button>
         <span class="v3-arrows">
           <button type="button" class="v3-prev" aria-label="Stanza precedente">‹</button>
           <button type="button" class="v3-next" aria-label="Stanza successiva">›</button>
@@ -45,7 +52,7 @@ const { data, titolo } = Astro.props;
 </section>
 
 <script>
-  type S = { n: string; p: string; x: number; y: number; img: string; film?: number };
+  type S = { n: string; p: string; x: number; y: number; img: string; film?: number; pano?: string; pos?: [number, number]; yaw0?: number; vicine?: number[] };
   document.querySelectorAll<HTMLElement>('.v3').forEach((root) => {
     const R = JSON.parse(root.dataset.v3 || '[]') as S[];
     const q = <T extends Element>(s: string) => root.querySelector(s) as T;
@@ -54,9 +61,29 @@ const { data, titolo } = Astro.props;
     const btnFilm = q<HTMLButtonElement>('.v3-film');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let cur = -1;
+    let mode: '360' | 'foto' = '360';
+    let viewer: { load: (u: string, y: number, l: any[]) => Promise<void>; dispose: () => void } | null = null;
+    const panoHost = q<HTMLElement>('.v3-pano');
+    const yawTo = (a: S, b: S) => {
+      const k = 0.8 / 110, dx = (b.pos![0] - a.pos![0]) * k, dn = -(b.pos![1] - a.pos![1]) * k;
+      return (Math.atan2(dx, dn) * 180) / Math.PI;
+    };
+    const showPano = async (i: number) => {
+      const s = R[i];
+      const on = mode === '360' && !!s.pano;
+      room.classList.toggle('is360', on);
+      if (!on) return;
+      if (!viewer) { const m = await import('../lib/pano-viewer'); viewer = m.createViewer(panoHost); }
+      const links = (s.vicine || []).filter((j) => R[j]?.pano && R[j]?.pos).map((j) => ({
+        label: R[j].n, yaw: yawTo(s, R[j]), pitch: -14, go: () => open(j),
+      }));
+      await viewer.load(s.pano!, s.yaw0 ?? 0, links);
+    };
     const fill = (i: number) => {
       const s = R[i];
       img.src = s.img; img.alt = s.n;
+      root.querySelectorAll('[data-m]').forEach((b) => ((b as HTMLElement).hidden = !s.pano));
+      showPano(i);
       num.textContent = `${String(i + 1).padStart(2, '0')} / ${String(R.length).padStart(2, '0')}`;
       nm.textContent = s.n; pp.textContent = s.p;
       btnFilm.hidden = s.film === undefined;
@@ -84,6 +111,19 @@ const { data, titolo } = Astro.props;
       const f = R[cur]?.film; if (f === undefined) return;
       document.dispatchEvent(new CustomEvent('film:capitolo', { detail: f }));
     });
+    root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => b.addEventListener('click', () => {
+      mode = b.dataset.m as '360' | 'foto';
+      root.querySelectorAll('[data-m]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      if (cur >= 0) showPano(cur);
+    }));
+    const stage = q<HTMLElement>('.v3-stage');
+    const fsOn = () => document.fullscreenElement === stage || stage.classList.contains('v3-pseudo');
+    q('.v3-fs').addEventListener('click', () => {
+      if (fsOn()) { if (stage.classList.contains('v3-pseudo')) stage.classList.remove('v3-pseudo'); else document.exitFullscreen?.(); document.documentElement.style.overflow = ''; return; }
+      const pseudo = () => { stage.classList.add('v3-pseudo'); document.documentElement.style.overflow = 'hidden'; };
+      const req = stage.requestFullscreen || (stage as any).webkitRequestFullscreen;
+      if (req) { try { const r = req.call(stage); if (r?.catch) r.catch(pseudo); } catch { pseudo(); } } else pseudo();
+    });
     root.querySelectorAll<HTMLButtonElement>('[data-l]').forEach((b) => b.addEventListener('click', () => {
       const sera = b.dataset.l === 'sera';
       root.classList.toggle('v3-notte', sera);
@@ -91,7 +131,7 @@ const { data, titolo } = Astro.props;
     }));
     root.addEventListener('keydown', (e) => {
       if (cur < 0) return;
-      if (e.key === 'Escape') close();
+      if (e.key === 'Escape') { if (stage.classList.contains('v3-pseudo')) { stage.classList.remove('v3-pseudo'); document.documentElement.style.overflow = ''; } else close(); }
       if (e.key === 'ArrowRight') open(cur + 1);
       if (e.key === 'ArrowLeft') open(cur - 1);
     });
@@ -103,7 +143,7 @@ const { data, titolo } = Astro.props;
   .v3-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 40px; margin-bottom: 26px; }
   .v3-title { font-family: var(--serif); font-weight: 400; font-size: clamp(22px, 2.6vw, 32px); letter-spacing: -.01em; margin: 0; }
   .v3-head p { margin: 0; max-width: 50ch; color: var(--ink-soft); font-size: 15px; }
-  .v3-stage { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: radial-gradient(90% 80% at 50% 45%, #FBF8F2 0%, #EFE8DA 100%); transition: background .8s ease; }
+  .v3-stage { user-select: none; -webkit-user-select: none; position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: radial-gradient(90% 80% at 50% 45%, #FBF8F2 0%, #EFE8DA 100%); transition: background .8s ease; }
   .v3.v3-notte .v3-stage { background: radial-gradient(90% 80% at 50% 45%, #2a2f38 0%, #161a20 100%); }
   .v3-zoom { position: absolute; inset: 0; transition: transform 1s cubic-bezier(.6, 0, .2, 1), filter 1s ease; }
   .v3.v3-in .v3-zoom { transform: scale(2.6); filter: blur(2px); }
@@ -139,6 +179,27 @@ const { data, titolo } = Astro.props;
   .v3-film { background: #F4D9A0 !important; color: #14130f !important; border-color: #F4D9A0 !important; }
   .v3-arrows { margin-left: auto; display: flex; gap: 8px; }
   .v3-arrows button { width: 40px; padding: 0; font-size: 20px; }
+  .v3-pano { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .5s; }
+  .v3-room.is360 .v3-pano { opacity: 1; pointer-events: auto; }
+  .v3-room.is360 .v3-room-img { opacity: 0; }
+  .v3-room.is360::after { background: linear-gradient(0deg, rgba(14, 12, 9, .55) 0%, rgba(14, 12, 9, 0) 30%); }
+  .v3-pano :global(.pv-canvas) { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  .v3-pano :global(.pv-canvas:active) { cursor: grabbing; }
+  .v3-pano :global(.pv-marks) { position: absolute; inset: 0; pointer-events: none; }
+  .v3-pano :global(.pv-link) { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px; cursor: pointer; transition: opacity .3s; }
+  .v3-pano :global(.pv-link i) { width: 18px; height: 18px; border-radius: 50%; background: rgba(245, 239, 226, .95); border: 3px solid var(--green-deep); box-shadow: 0 0 0 6px rgba(245, 239, 226, .25); }
+  .v3-pano :global(.pv-link span) { background: rgba(20, 19, 15, .7); color: var(--ivory); font-size: 12.5px; padding: 6px 10px; white-space: nowrap; }
+  .v3-pano :global(.pv-link:hover span) { background: var(--green-deep); }
+  .v3-hint { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 1; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--ivory); background: rgba(20, 19, 15, .5); padding: 7px 12px; pointer-events: none; opacity: 0; transition: opacity .5s; }
+  .v3-room.on.is360 .v3-hint { opacity: 1; animation: v3h 1s ease 4s forwards; }
+  @keyframes v3h { to { opacity: 0; } }
+  .v3-room.is360 .v3-room-cap { bottom: clamp(70px, 9vw, 96px); pointer-events: none; }
+  .v3-room.is360 .v3-room-p { display: none; }
+  .v3-mode { display: flex; background: rgba(20, 19, 15, .35); border-radius: 999px; border: 1px solid rgba(245, 239, 226, .4); }
+  .v3-mode button { border: 0 !important; background: none !important; }
+  .v3-mode button[aria-pressed='true'] { background: var(--ivory) !important; color: #14130f !important; }
+  .v3-fs { width: 40px; padding: 0 !important; font-size: 16px !important; }
+  .v3-stage:fullscreen, .v3-stage.v3-pseudo { position: fixed; inset: 0; z-index: 1000; aspect-ratio: auto; width: 100%; height: 100%; }
   .v3-list { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; }
   .v3-list button { font: inherit; font-size: 14px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; border-radius: 999px; }
   .v3-list button:hover { border-color: var(--ink); }

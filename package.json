@@ -18,10 +18,12 @@
     "@keystatic/core": "^0.6.0",
     "astro": "^5.13.0",
     "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "react-dom": "^19.1.1",
+    "three": "^0.160.0"
   },
   "devDependencies": {
     "@types/react": "^19.1.8",
-    "@types/react-dom": "^19.1.6"
+    "@types/react-dom": "^19.1.6",
+    "@types/three": "^0.160.0"
   }
 }

@@ -1,19 +1,29 @@
 // Vista 3D: lo spaccato dell'appartamento visto dall'alto, con le stanze cliccabili.
 // x, y = posizione del punto sullo spaccato (in % dell'immagine); film = capitolo del film da cui ripartire
-export type Stanza = { n: string; p: string; x: number; y: number; img: string; film?: number };
+// pano = panorama 360° della stanza; pos = punto di ripresa sulla pianta di progetto (px), yaw0 = direzione iniziale (0 = nord)
+export type Stanza = {
+  n: string; p: string; x: number; y: number; img: string; film?: number;
+  pano?: string; pos?: [number, number]; yaw0?: number; vicine?: number[];
+};
 export type Vista3D = { giorno: string; sera: string; stanze: Stanza[] };
 
 const GL = '/img/progetti/green-life/';
+const P = GL + 'vista3d/360/';
 export const VISTA3D: Record<string, Vista3D> = {
   'green-life': {
     giorno: GL + 'vista3d/spaccato-giorno.webp',
     sera: GL + 'vista3d/spaccato-sera.webp',
     stanze: [
-      { n: 'Il terrazzo', p: '34 m² coperti rivolti a sud, il tavolo da sei e la vista su Milano.', x: 57, y: 74, img: GL + 'vista3d/terrazzo.jpg', film: 1 },
-      { n: 'Il soggiorno', p: 'Il divano Lennon, la boiserie in asse con lo USM Haller, il rovere a spina.', x: 61, y: 48, img: GL + 'esplora/c_giorno.jpg', film: 2 },
-      { n: 'Cucina e pranzo', p: 'Noce e Calacatta, il tavolo tondo sotto la PH5 arancio.', x: 54, y: 36, img: GL + 'vista3d/pranzo.jpg', film: 3 },
-      { n: 'La camera', p: 'Testata in noce, la panca in velluto bordeaux, luce morbida da ovest.', x: 27, y: 22, img: GL + 'green-life-06.jpg' },
-      { n: 'Il bagno', p: 'Calacatta a tutta altezza, mobile in noce, doccia a filo.', x: 37, y: 46, img: GL + 'green-life-07.jpg' },
+      { n: 'Il terrazzo', p: '34 m² coperti rivolti a sud, il tavolo da sei e la vista su Milano.', x: 57, y: 74, img: GL + 'vista3d/terrazzo.jpg', film: 1,
+        /* pano: P + 'terrazzo.jpg' (in arrivo) */ pos: [1330, 1180], yaw0: 160, vicine: [1, 2] },
+      { n: 'Il soggiorno', p: 'Il divano Lennon, la boiserie in asse con lo USM Haller, il rovere a spina.', x: 61, y: 48, img: GL + 'esplora/c_giorno.jpg', film: 2,
+        pano: P + 'soggiorno.jpg', pos: [1560, 640], yaw0: -75, vicine: [2, 0] },
+      { n: 'Cucina e pranzo', p: 'Noce e Calacatta, il tavolo tondo sotto la PH5 arancio.', x: 54, y: 36, img: GL + 'vista3d/pranzo.jpg', film: 3,
+        pano: P + 'pranzo.jpg', pos: [1330, 470], yaw0: 110, vicine: [1, 0, 3, 4] },
+      { n: 'La camera', p: 'Testata in noce, la panca in velluto bordeaux, luce morbida da ovest.', x: 27, y: 22, img: GL + 'green-life-06.jpg',
+        /* pano: P + 'camera.jpg' (in arrivo) */ pos: [520, 500], yaw0: -90, vicine: [2, 4] },
+      { n: 'Il bagno', p: 'Calacatta a tutta altezza, mobile in noce, doccia a filo.', x: 37, y: 46, img: GL + 'green-life-07.jpg',
+        /* pano: P + 'bagno.jpg' (in arrivo) */ pos: [960, 1010], yaw0: 0, vicine: [3, 2] },
     ],
   },
 };
