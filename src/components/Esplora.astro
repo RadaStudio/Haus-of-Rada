@@ -1,7 +1,7 @@
 ---
 import type { Esplora } from '../lib/esplora';
-interface Props { data: Esplora; titolo: string; cover?: string; film?: string; }
-const { data, titolo, cover, film } = Astro.props;
+interface Props { data: Esplora; titolo: string; cover?: string; film?: string; vista3d?: string; }
+const { data, titolo, cover, film, vista3d } = Astro.props;
 const first = data.viste[0];
 ---
 <section class="esplora reveal" data-esplora={JSON.stringify(data.viste)}>
@@ -49,11 +49,19 @@ const first = data.viste[0];
     </aside>
   </div>
   <div class="ex-more">
-    <article>
-      <div class="ex-thumb" style={`background-image:url(${data.viste[1]?.luci.at(-1)?.[1] ?? cover})`}><span>In arrivo</span></div>
-      <h3>Visita 3D</h3>
-      <p>Cammini nelle stanze dal computer o dal telefono, cambi l’ora del giorno, accendi le lampade e apri le tende.</p>
-    </article>
+    {vista3d ? (
+      <a class="ex-film" href="#vista-3d">
+        <div class="ex-thumb" style={`background-image:url(${vista3d}); background-color:#EFE8DA; background-size:contain; background-repeat:no-repeat`}><span>Guarda</span></div>
+        <h3>La casa dall’alto</h3>
+        <p>Lo spaccato in 3D, di giorno e di sera: tocca una stanza ed entri.</p>
+      </a>
+    ) : (
+      <article>
+        <div class="ex-thumb" style={`background-image:url(${data.viste[1]?.luci.at(-1)?.[1] ?? cover})`}><span>In arrivo</span></div>
+        <h3>Visita 3D</h3>
+        <p>Cammini nelle stanze dal computer o dal telefono, cambi l’ora del giorno, accendi le lampade e apri le tende.</p>
+      </article>
+    )}
     {film ? (
       <a class="ex-film" href="#film">
         <div class="ex-thumb" style={`background-image:url(${film})`}><span>Guarda</span></div>

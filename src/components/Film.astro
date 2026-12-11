@@ -173,6 +173,14 @@ const first = data.capitoli[0];
       if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
       if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(stop - 1); }
     });
+    // richiamo da altre sezioni (es. vista 3D): entra nella stanza giocando l'ultimo tratto
+    document.addEventListener('film:capitolo', (e) => {
+      const i = Math.max(0, Math.min((e as CustomEvent).detail as number, d.f.length - 1));
+      root.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      v.preload = 'auto';
+      if (i === 0) { goTo(0); return; }
+      goTo(i - 1); v.addEventListener('seeked', () => setTimeout(next, 450), { once: true });
+    });
     // carica il film quando la sezione si avvicina
     new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { v.preload = 'auto'; o.disconnect(); } }, { rootMargin: '600px' }).observe(root);
     v.addEventListener('loadedmetadata', paint);
