@@ -6,7 +6,7 @@ const { data, titolo } = Astro.props;
 <section class="v3 reveal" id="vista-3d" data-v3={JSON.stringify(data.stanze)}>
   <div class="v3-head">
     <h2 class="v3-title">La casa dall’alto</h2>
-    <p>Lo spaccato in 3D dell’appartamento. Tocca una stanza per entrarci, poi torna alla pianta o prosegui nel film.</p>
+    <p>Lo spaccato in 3D dell’appartamento. Tocca una stanza per entrarci e guardarti intorno a 360°.</p>
   </div>
   <div class="v3-stage">
     <div class="v3-zoom">
@@ -33,7 +33,6 @@ const { data, titolo } = Astro.props;
       </div>
       <div class="v3-room-ctl">
         <button type="button" class="v3-back">← Pianta</button>
-        <button type="button" class="v3-film">▶ Guarda nel film</button>
         <span class="v3-mode" role="group" aria-label="Vista">
           <button type="button" data-m="360" aria-pressed="true">360°</button>
           <button type="button" data-m="foto" aria-pressed="false">Foto</button>
@@ -58,7 +57,6 @@ const { data, titolo } = Astro.props;
     const q = <T extends Element>(s: string) => root.querySelector(s) as T;
     const zoom = q<HTMLElement>('.v3-zoom'), room = q<HTMLElement>('.v3-room'), img = q<HTMLImageElement>('.v3-room-img');
     const num = q<HTMLElement>('.v3-room-num'), nm = q<HTMLElement>('.v3-room-n'), pp = q<HTMLElement>('.v3-room-p');
-    const btnFilm = q<HTMLButtonElement>('.v3-film');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let cur = -1;
     let mode: '360' | 'foto' = '360';
@@ -86,7 +84,6 @@ const { data, titolo } = Astro.props;
       showPano(i);
       num.textContent = `${String(i + 1).padStart(2, '0')} / ${String(R.length).padStart(2, '0')}`;
       nm.textContent = s.n; pp.textContent = s.p;
-      btnFilm.hidden = s.film === undefined;
     };
     const open = (i: number) => {
       i = (i + R.length) % R.length;
@@ -107,10 +104,7 @@ const { data, titolo } = Astro.props;
     q('.v3-back').addEventListener('click', close);
     q('.v3-prev').addEventListener('click', () => open(cur - 1));
     q('.v3-next').addEventListener('click', () => open(cur + 1));
-    btnFilm.addEventListener('click', () => {
-      const f = R[cur]?.film; if (f === undefined) return;
-      document.dispatchEvent(new CustomEvent('film:capitolo', { detail: f }));
-    });
+
     root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => b.addEventListener('click', () => {
       mode = b.dataset.m as '360' | 'foto';
       root.querySelectorAll('[data-m]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -176,7 +170,6 @@ const { data, titolo } = Astro.props;
   .v3-room-ctl { position: absolute; left: clamp(16px, 3vw, 34px); right: clamp(16px, 3vw, 34px); bottom: clamp(16px, 2.4vw, 28px); z-index: 1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .v3-room-ctl button { font: inherit; font-size: 13.5px; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(245, 239, 226, .4); background: rgba(20, 19, 15, .35); color: var(--ivory); cursor: pointer; }
   .v3-room-ctl button:hover { background: rgba(20, 19, 15, .7); }
-  .v3-film { background: #F4D9A0 !important; color: #14130f !important; border-color: #F4D9A0 !important; }
   .v3-arrows { margin-left: auto; display: flex; gap: 8px; }
   .v3-arrows button { width: 40px; padding: 0; font-size: 20px; }
   .v3-pano { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .5s; }
