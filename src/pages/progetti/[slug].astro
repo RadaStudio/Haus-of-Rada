@@ -36,6 +36,7 @@ const heroClass = p.categoria === 'horeca' ? 'h-hor' : 'h-res';
           {p.ruolo && <div><b>Ruolo</b>{p.ruolo}</div>}
           {p.stato && <div><b>Stato</b>{p.stato}</div>}
         </div>
+        {FILM[entry.id] && <a class="d-play" href="#film"><span aria-hidden="true">▶</span> Guarda il film</a>}
       </div>
     </header>
 
@@ -44,6 +45,8 @@ const heroClass = p.categoria === 'horeca' ? 'h-hor' : 'h-res';
     </div>
 
     <div class="d-body">
+      {FILM[entry.id] && <Film data={FILM[entry.id]} titolo={p.titolo} />}
+
       <div class="d-intro reveal">
         <div><p class="eyebrow">Il progetto</p><h2>{p.linea}</h2></div>
         <div>{p.concept.map((c) => <p>{c}</p>)}</div>
@@ -68,8 +71,6 @@ const heroClass = p.categoria === 'horeca' ? 'h-hor' : 'h-res';
 
       <h2 class="d-section-title">Immagini del progetto</h2>
       <Gallery tono={p.tono} immagini={p.gallery} didascalie={p.didascalie} titolo={p.titolo} />
-
-      {FILM[entry.id] && <Film data={FILM[entry.id]} titolo={p.titolo} />}
 
       {ESPLORA[entry.id] && <Esplora data={ESPLORA[entry.id]} titolo={p.titolo} cover={p.cover} film={FILM[entry.id]?.poster} />}
 
@@ -146,6 +147,9 @@ const heroClass = p.categoria === 'horeca' ? 'h-hor' : 'h-res';
     letter-spacing: -.02em;
     margin: .18em 0 .3em;
   }
+  .d-play { display: inline-flex; align-items: center; gap: 10px; margin-top: 26px; padding: 13px 22px; border-radius: 999px; background: #F4D9A0; color: #14130f; text-decoration: none; font-size: 14px; letter-spacing: .04em; transition: transform .2s ease, background .2s; }
+  .d-play:hover { background: var(--ivory); transform: translateY(-1px); }
+  .d-play span { font-size: 11px; }
   .d-hero .facts { display: flex; gap: 28px; flex-wrap: wrap; color: rgba(245, 239, 226, .82); font-size: 13.5px; letter-spacing: .04em; }
   .d-hero .facts b {
     display: block;

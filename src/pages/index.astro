@@ -60,11 +60,17 @@ const metodo = (home as any).metodo;
       ? `background-image: linear-gradient(180deg, rgba(20,26,21,.35), rgba(20,26,21,.72)), url(${(home as any).featuredImmagine}); background-size: cover; background-position: center;`
       : undefined}
   >
+    {(home as any).featuredVideo && (
+      <video class="featured-video" src={(home as any).featuredVideo} poster={(home as any).featuredImmagine} muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video>
+    )}
     <div class="featured-inner">
       <p class="eyebrow">{home.featuredEyebrow}</p>
       <h3>{home.featuredTitolo.split('\n').map((l, i) => (<>{i > 0 && <br />}{l}</>))}</h3>
       <p>{home.featuredTesto}</p>
-      <a class="btn" href={home.featuredHref}>{home.featuredCta}</a>
+      <div class="featured-cta">
+        {(home as any).featuredFilmCta && <a class="btn btn--glow" href={(home as any).featuredFilmHref}>{(home as any).featuredFilmCta}</a>}
+        <a class="btn" href={home.featuredHref}>{home.featuredCta}</a>
+      </div>
     </div>
   </section>
 
@@ -215,6 +221,11 @@ const metodo = (home as any).metodo;
   }
   .featured p { max-width: 44ch; color: rgba(245, 239, 226, .8); }
   .featured .btn { margin-top: 26px; }
+  .featured-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+  .featured:has(.featured-video)::after { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(20,26,21,.30), rgba(20,26,21,.72)); }
+  .featured-cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .featured .btn--glow { background: #F4D9A0; color: #14130f; border-color: #F4D9A0; }
+  @media (prefers-reduced-motion: reduce) { .featured-video { display: none; } }
 
   /* ---------- JOURNAL ---------- */
   .journal { padding: clamp(80px, 13vh, 150px) var(--pad); }

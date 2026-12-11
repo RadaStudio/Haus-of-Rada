@@ -10,7 +10,7 @@ const first = data.capitoli[0];
     <p>Un’unica ripresa dall’esterno al terrazzo. Clicca per avanzare di stanza in stanza, oppure guardalo tutto di seguito.</p>
   </div>
   <div class="fm-grid">
-    <div>
+    <div class="fm-player">
       <div class="fm-stage">
         <video class="fm-video" src={data.src} poster={data.poster} muted playsinline preload="metadata" aria-label={`Film del progetto ${titolo}`}></video>
         <button type="button" class="fm-hit" aria-label="Avanti alla stanza successiva"></button>
@@ -20,6 +20,7 @@ const first = data.capitoli[0];
           <span class="fm-p">{first.p}</span>
         </div>
         <span class="fm-cue">Clicca per entrare →</span>
+        <button type="button" class="fm-fsbtn" aria-label="Schermo intero" title="Schermo intero"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
       </div>
       <div class="fm-bar" role="presentation">
         <i class="fm-fill"></i>
@@ -35,6 +36,7 @@ const first = data.capitoli[0];
         <div class="fm-opt">
           <button type="button" class="fm-all" aria-pressed="false">Tutto di seguito</button>
           <button type="button" class="fm-audio" aria-pressed="false">Audio</button>
+          <button type="button" class="fm-fs" aria-pressed="false">Schermo intero</button>
         </div>
       </div>
     </div>
@@ -139,6 +141,38 @@ const first = data.capitoli[0];
       if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
       if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(stop - 1); }
     });
+    // schermo intero: API nativa dove c'è, altrimenti (iPhone) un riquadro fisso a tutto schermo
+    const player = q<HTMLElement>('.fm-player');
+    const btnFs = q<HTMLButtonElement>('.fm-fs');
+    const fsOn = () => document.fullscreenElement === player || (document as any).webkitFullscreenElement === player || player.classList.contains('fm-pseudo');
+    const fsSync = () => {
+      const on = fsOn();
+      root.classList.toggle('fm-isfs', on); btnFs.setAttribute('aria-pressed', String(on));
+      btnFs.textContent = on ? 'Esci' : 'Schermo intero';
+      document.documentElement.style.overflow = player.classList.contains('fm-pseudo') ? 'hidden' : '';
+    };
+    const fsToggle = () => {
+      if (fsOn()) {
+        if (player.classList.contains('fm-pseudo')) player.classList.remove('fm-pseudo');
+        else (document.exitFullscreen || (document as any).webkitExitFullscreen)?.call(document);
+        fsSync(); return;
+      }
+      const req = player.requestFullscreen || (player as any).webkitRequestFullscreen;
+      const pseudo = () => { player.classList.add('fm-pseudo'); fsSync(); };
+      if (req) { try { const r = req.call(player); if (r && r.catch) r.catch(pseudo); } catch { pseudo(); } } else pseudo();
+      if (v.paused && stop === 0 && target < 0) next();
+    };
+    btnFs.addEventListener('click', fsToggle);
+    q('.fm-fsbtn').addEventListener('click', fsToggle);
+    document.addEventListener('fullscreenchange', fsSync);
+    document.addEventListener('webkitfullscreenchange', fsSync);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && player.classList.contains('fm-pseudo')) { player.classList.remove('fm-pseudo'); fsSync(); } });
+    // in schermo intero le frecce funzionano ovunque
+    document.addEventListener('keydown', (e) => {
+      if (!fsOn()) return;
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(stop - 1); }
+    });
     // carica il film quando la sezione si avvicina
     new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { v.preload = 'auto'; o.disconnect(); } }, { rootMargin: '600px' }).observe(root);
     v.addEventListener('loadedmetadata', paint);
@@ -148,6 +182,7 @@ const first = data.capitoli[0];
 
 <style>
   .film { margin: clamp(50px, 8vh, 90px) 0 0; scroll-margin-top: 90px; }
+  .film:first-child { margin-top: clamp(10px, 3vh, 30px); margin-bottom: clamp(30px, 6vh, 70px); }
   .fm-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 40px; margin-bottom: 26px; }
   .fm-title { font-family: var(--serif); font-weight: 400; font-size: clamp(22px, 2.6vw, 32px); letter-spacing: -.01em; margin: 0; }
   .fm-head p { margin: 0; max-width: 50ch; color: var(--ink-soft); font-size: 15px; }
@@ -163,6 +198,21 @@ const first = data.capitoli[0];
   .fm-p { display: block; font-size: 14.5px; line-height: 1.45; color: rgba(245, 239, 226, .82); max-width: 46ch; }
   .fm-cue { position: absolute; right: 18px; bottom: 18px; z-index: 1; pointer-events: none; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--ivory); background: rgba(20, 19, 15, .55); padding: 8px 12px; transition: opacity .6s; }
   .film.fm-on .fm-cue { opacity: 0; }
+  .fm-fsbtn { position: absolute; top: 12px; right: 12px; z-index: 2; width: 40px; height: 40px; border: 0; border-radius: 999px; background: rgba(20, 19, 15, .5); color: var(--ivory); display: grid; place-items: center; cursor: pointer; padding: 0; }
+  .fm-fsbtn:hover { background: rgba(20, 19, 15, .75); }
+  .fm-player:fullscreen, .fm-player.fm-pseudo { position: fixed; inset: 0; z-index: 1000; background: #0f0d0a; display: flex; flex-direction: column; padding: 0 clamp(14px, 3vw, 36px) 16px; }
+  .fm-player:fullscreen .fm-stage, .fm-player.fm-pseudo .fm-stage { flex: 1; aspect-ratio: auto; margin: 0 calc(-1 * clamp(14px, 3vw, 36px)); }
+  .fm-player:fullscreen .fm-video, .fm-player.fm-pseudo .fm-video { object-fit: contain; }
+  .fm-player:fullscreen .fm-fsbtn, .fm-player.fm-pseudo .fm-fsbtn, .fm-player:fullscreen .fm-cue, .fm-player.fm-pseudo .fm-cue { display: none; }
+  .fm-player:fullscreen .fm-cap, .fm-player.fm-pseudo .fm-cap { bottom: clamp(20px, 5vh, 60px); }
+  .fm-player:fullscreen .fm-n, .fm-player.fm-pseudo .fm-n { font-size: clamp(30px, 4.4vw, 64px); }
+  .fm-player:fullscreen .fm-bar::before, .fm-player.fm-pseudo .fm-bar::before { background: rgba(245, 239, 226, .22); }
+  .fm-player:fullscreen .fm-fill, .fm-player.fm-pseudo .fm-fill { background: #F4D9A0; }
+  .fm-player:fullscreen .fm-tick, .fm-player.fm-pseudo .fm-tick { border-color: #F4D9A0; background: #0f0d0a; }
+  .fm-player:fullscreen .fm-tick.on, .fm-player.fm-pseudo .fm-tick.on { background: #F4D9A0; }
+  .fm-player:fullscreen .fm-ctl button, .fm-player.fm-pseudo .fm-ctl button { color: var(--ivory); border-color: rgba(245, 239, 226, .3); }
+  .fm-player:fullscreen .fm-next, .fm-player.fm-pseudo .fm-next { background: #F4D9A0 !important; color: #14130f !important; border-color: #F4D9A0 !important; }
+  .fm-player:fullscreen .fm-opt button[aria-pressed='true'], .fm-player.fm-pseudo .fm-opt button[aria-pressed='true'] { color: #F4D9A0; border-color: #F4D9A0; }
   .fm-bar { position: relative; height: 18px; margin-top: 8px; }
   .fm-bar::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: var(--line); }
   .fm-fill { position: absolute; left: 0; top: 8px; height: 2px; width: 0; background: var(--green); }
