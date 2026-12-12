@@ -132,7 +132,7 @@ export const OGGETTI: Oggetto[] = [
     fondo: '#E6E8DC',
     inchiostro: '#1E2416',
     img: '/img/progetti/green-life/pezzi/usm.webp',
-    seq: 60,
+    seq: 48,
     hero: '/img/oggetti/3d/usm-haller/var/verde-oliva-hero.webp',
     manifesto: { t: 'Una sfera, un tubo, un pannello: dal 1965, con tre pezzi si costruisce tutto, dagli uffici di una banca parigina al soggiorno di casa.', img: [] },
     varianti: [
