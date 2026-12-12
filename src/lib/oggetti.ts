@@ -20,7 +20,7 @@ export type Oggetto = {
   capitoli: { k: string; titolo: string; testo: string[] }[];
   citazione?: { t: string; chi: string; url: string };
   linea: { a: string; t: string }[];
-  anatomia: { titolo: string; testo: string; parti: string[] };
+  anatomia: { titolo: string; testo: string; parti: string[]; soglie?: number[] };
   doveLoTrovi: { k: string; t: string; url?: string }[];
   colori: [string, string][];  // nome, colore
   originale: Offerta[];
@@ -317,9 +317,21 @@ export const OGGETTI: Oggetto[] = [
     colore: '#A8743A',
     fondo: '#ECE6DC',
     inchiostro: '#141414',
-    seq: 48,
+    seq: 60,
     hero: '/img/oggetti/3d/atollo/var/nero-hero.webp',
     manifesto: { t: 'Un cilindro, un cono, una semisfera: tre solidi che, quando si accendono, diventano un’isola di luce.', img: [] },
+    foto: [
+      { src: '/img/oggetti/foto/atollo/accesa-nera.jpg', alt: 'Atollo nera accesa: la luce calda dentro la cupola bianca illumina il cono', credito: 'Immagine di repertorio' },
+      { src: '/img/oggetti/foto/atollo/tre-finiture.jpg', alt: 'Tre Atollo in vetro bianco, nero lucido e oro satinato su un piano di cemento', credito: 'Immagine di repertorio' },
+      { src: '/img/oggetti/foto/atollo/camino.jpg', alt: 'Tre Atollo in vetro bianco accese sul piano del camino, sotto una boiserie di legno chiaro', credito: 'Immagine di repertorio' },
+      { src: '/img/oggetti/foto/atollo/salotto-scuro.jpg', alt: 'Due Atollo nere su un tavolino in un salotto dai toni scuri', credito: 'Immagine di repertorio' },
+      { src: '/img/oggetti/foto/atollo/oro-divano.jpg', alt: 'Atollo oro satinato su un tavolino nero accanto a un divano in velluto ruggine', credito: 'Immagine di repertorio' },
+      { src: '/img/oggetti/foto/atollo/bianca-accesa.jpg', alt: 'Atollo in vetro opale accesa, vista dal basso: lo stelo e le due lampadine sotto la cupola', credito: 'Immagine di repertorio' },
+      { src: '/img/oggetti/foto/atollo/coppia-nera.jpg', alt: 'Due Atollo nere di misure diverse su un tavolo di metallo brunito', credito: 'Immagine di repertorio' },
+      { src: '/img/oggetti/foto/atollo/corpo-senza-cupola.jpg', alt: 'Il corpo nero senza cupola: stelo, portalampade e filetto in cima al cono', credito: 'Immagine di repertorio' },
+      { src: '/img/oggetti/foto/atollo/dentro-la-cupola.jpg', alt: 'Dentro la cupola: lo stelo bianco e le due lampadine E27', credito: 'Immagine di repertorio' },
+      { src: '/img/oggetti/foto/atollo/vista-da-sotto.jpg', alt: 'Atollo bianca vista da sotto: la cupola, i portalampade e il fondo in feltro', credito: 'Immagine di repertorio' },
+    ],
     varianti: [
       { n: 'Nero', hex: '#151515', img: '/img/oggetti/3d/atollo/var/nero.webp' },
       { n: 'Bianco', hex: '#EDEBE6', img: '/img/oggetti/3d/atollo/var/bianco.webp' },
@@ -328,7 +340,7 @@ export const OGGETTI: Oggetto[] = [
     ],
     inCasa: { img: G + 'atollo-in-green-life.jpg', didascalia: 'Nera lucida sullo USM verde, accanto alla TV', progetto: 'Green Life, Monza', url: GL },
     attacco: 'Un cilindro, un cono e una semisfera, messi uno sopra l’altro come in un esercizio di geometria. Vico Magistretti li ha montati nel 1977 e ha ridisegnato l’idea stessa di lampada da tavolo.',
-    scheda: [['Designer', 'Vico Magistretti'], ['Produttore', 'Oluce, Milano'], ['Anno', '1977'], ['Premio', 'Compasso d’Oro 1979'], ['Misure', '238: Ø 25 · H 35 cm'], ['Materiali', 'Alluminio verniciato']],
+    scheda: [['Designer', 'Vico Magistretti'], ['Produttore', 'Oluce, Milano'], ['Anno', '1977'], ['Premio', 'Compasso d’Oro 1979'], ['Misure', '238: Ø 25 · H 35 cm · 239: Ø 38 · H 50 cm · 233: Ø 50 · H 70 cm'], ['Luce', '2 lampadine E27 sotto la cupola'], ['Materiali', 'Alluminio verniciato']],
     capitoli: [
       { k: '01', titolo: 'Geometria pura', testo: [
         'L’Atollo nasce dall’accostamento di tre forme elementari. La semisfera sembra appoggiata sul cono quasi senza toccarlo: la luce esce da quella fessura, diretta verso il basso e riflessa sul corpo della lampada.' ] },
@@ -342,7 +354,7 @@ export const OGGETTI: Oggetto[] = [
       { a: '1979', t: 'Compasso d’Oro' },
       { a: 'oggi', t: 'Tre misure, metallo e vetro, nuove finiture' },
     ],
-    anatomia: { titolo: 'Cilindro, cono, semisfera', testo: 'Scorri: i tre solidi si separano e si ricompongono, poi la lampada si accende.', parti: ['Cupola a semisfera', 'Fessura di luce', 'Corpo a cono', 'Stelo a cilindro'] },
+    anatomia: { titolo: 'Come si monta', testo: 'Scorri: si svita il pomello, si alza la cupola, escono le lampadine e lo stelo, poi cono e cilindro. Alla fine si rimonta e si accende.', parti: ['Pomello di fissaggio', 'Cupola a semisfera, bianca dentro', 'Due lampadine E27', 'Portalampade, stelo e filetto', 'Cono', 'Cilindro e fondo in feltro'], soglie: [0.04, 0.12, 0.24, 0.32, 0.40, 0.46] },
     doveLoTrovi: [
       { k: 'Victoria and Albert Museum, Londra', t: 'L’Atollo 233 è nelle collezioni del museo.', url: 'https://collections.vam.ac.uk/item/O374083' },
       { k: 'Triennale di Milano', t: 'Collezione permanente del design italiano 1945–1990.', url: 'https://shop.mohd.it/it/atollo-238-lampada-da-tavolo.html' },
@@ -355,6 +367,7 @@ export const OGGETTI: Oggetto[] = [
     ],
     alternative: [
       { n: 'Atollo 238 nuova, fine serie', nota: 'stessa lampada da rivenditori professionali', prezzo: 'da circa 575 €', url: 'https://www.ebay.de/itm/264444928890', dove: 'eBay, venditore professionale' },
+      { n: 'Westwing Walter XL', nota: 'non è un’Atollo: lampada a fungo laccata, corpo arrotondato, H 55 cm, 2 × E27', prezzo: '169 €', url: 'https://www.westwing.it/en/large-retro-table-lamp-walter-en-24wes98562.html', dove: 'Westwing', img: '/img/oggetti/foto/atollo/alt-walter.webp' },
       { n: 'Atollo d’epoca', nota: 'prime edizioni anni ’70 e ’80, da verificare', prezzo: 'su richiesta', url: '/contatti', dove: 'Scouting Haus of Rada' },
     ],
     fonti: [

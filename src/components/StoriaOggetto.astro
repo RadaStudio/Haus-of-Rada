@@ -50,7 +50,7 @@ const anello = `${o.nome} · ${o.designer} · ${o.anno} · ${o.marchio} · `.toU
 
   <!-- 4 · anatomia -->
   {frames.length > 0 ? (
-    <section class="sq" aria-label={o.anatomia.titolo} data-frames={JSON.stringify(frames)}>
+    <section class="sq" aria-label={o.anatomia.titolo} data-frames={JSON.stringify(frames)} data-soglie={JSON.stringify(o.anatomia.soglie ?? [])}>
       <div class="sq-in">
         <svg class="sq-ring" viewBox="0 0 1000 1000" aria-hidden="true">
           <defs><path id={`r-${o.slug}`} d="M500,500 m-430,0 a430,430 0 1,1 860,0 a430,430 0 1,1 -860,0" /></defs>
@@ -175,7 +175,7 @@ const anello = `${o.nome} · ${o.designer} · ${o.anno} · ${o.marchio} · `.toU
     <div class="buy-head reveal">
       <p class="so-eyebrow">Portarlo a casa</p>
       <h2>Originale, varianti e alternative</h2>
-      <p>Prezzi indicativi rilevati a dicembre 2026 presso produttori e rivenditori autorizzati. Niente copie: le alternative sono originali in misure diverse, di seconda mano o d’epoca.</p>
+      <p>Prezzi indicativi rilevati a dicembre 2026 presso produttori e rivenditori autorizzati. Niente copie: le alternative sono originali in misure diverse, di seconda mano o d’epoca, oppure pezzi diversi nello stesso spirito.</p>
     </div>
     <div class="buy-cols">
       <div class="reveal">
@@ -190,7 +190,8 @@ const anello = `${o.nome} · ${o.designer} · ${o.anno} · ${o.marchio} · `.toU
       <div class="reveal">
         <h3>Spendere meno, senza copie</h3>
         {o.alternative.map((x) => (
-          <a class="offer" href={x.url} target={ext(x.url) ? '_blank' : undefined} rel={ext(x.url) ? 'sponsored nofollow noopener' : undefined}>
+          <a class:list={['offer', { 'has-img': x.img }]} href={x.url} target={ext(x.url) ? '_blank' : undefined} rel={ext(x.url) ? 'sponsored nofollow noopener' : undefined}>
+            {x.img && <img class="of-img" src={x.img} alt={x.n} loading="lazy" />}
             <span class="of-n">{x.n}</span><span class="of-nota">{x.nota}</span>
             <span class="of-p">{x.prezzo}</span><span class="of-d">{x.dove} {ext(x.url) ? '↗' : '→'}</span>
           </a>
@@ -262,7 +263,8 @@ const anello = `${o.nome} · ${o.designer} · ${o.anno} · ${o.marchio} · `.toU
       ups.push(() => {
         const r = sq.getBoundingClientRect(); if (r.bottom < -vh() || r.top > vh() * 2) return;
         draw(); const p = prog(sq);
-        const n = items.length; const a = Math.min(n - 1, Math.floor(clamp((p - 0.06) / 0.62) * n));
+        const n = items.length; const so2: number[] = JSON.parse(sq.dataset.soglie || '[]');
+        const a = so2.length === n ? Math.max(0, so2.filter((x) => p >= x).length - 1) : Math.min(n - 1, Math.floor(clamp((p - 0.06) / 0.62) * n));
         items.forEach((li, k) => { li.classList.toggle('on', p > 0.05 && k <= a); li.classList.toggle('cur', p > 0.05 && k === a); });
         count.textContent = String(a + 1).padStart(2, '0'); bar.style.transform = `scaleX(${p})`;
         ring.style.transform = `rotate(${p * 140}deg)`;
@@ -431,6 +433,12 @@ const anello = `${o.nome} · ${o.designer} · ${o.anno} · ${o.marchio} · `.toU
   .buy-head p:last-child { max-width: 64ch; opacity: .75; }
   .buy-cols { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 70px); }
   .buy-cols h3 { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; margin: 0 0 14px; font-weight: 500; }
+  .offer.has-img { grid-template-columns: 76px minmax(0, 1fr) auto; }
+  .offer.has-img .of-img { grid-row: span 2; width: 76px; height: 76px; object-fit: contain; align-self: center; }
+  .offer.has-img .of-n { grid-column: 2; grid-row: 1; }
+  .offer.has-img .of-nota { grid-column: 2; grid-row: 2; }
+  .offer.has-img .of-p { grid-column: 3; }
+  .offer.has-img .of-d { grid-column: 3; }
   .offer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 20px; padding: 16px 0; border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); color: inherit; text-decoration: none; transition: padding .3s; }
   .offer:hover { padding-left: 8px; }
   .of-n { font-family: var(--serif); font-size: 20px; }
@@ -474,6 +482,9 @@ const anello = `${o.nome} · ${o.designer} · ${o.anno} · ${o.marchio} · `.toU
     .gl-badge { width: 110px; right: -6px; }
     .so-next { justify-self: start; text-align: left; }
     .offer { grid-template-columns: 1fr; }
+    .offer.has-img { grid-template-columns: 64px 1fr; }
+    .offer.has-img .of-img { width: 64px; height: 64px; grid-row: span 4; }
+    .offer.has-img .of-n, .offer.has-img .of-nota, .offer.has-img .of-p, .offer.has-img .of-d { grid-column: 2; grid-row: auto; }
     .of-p, .of-d { grid-column: 1; grid-row: auto; text-align: left; }
     .of-p { margin-top: 4px; }
     .cv-row { grid-template-columns: repeat(3, 1fr); }
