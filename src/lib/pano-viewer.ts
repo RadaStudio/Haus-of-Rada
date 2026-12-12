@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 export type Link = { label: string; yaw: number; pitch: number; go: () => void };
 
-export function createViewer(host: HTMLElement) {
+export function createViewer(host: HTMLElement, opts: { onView?: (yaw: number) => void; spin?: number } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -55,7 +55,8 @@ export function createViewer(host: HTMLElement) {
   const tick = (now: number) => {
     if (!alive) return;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    idle += dt; if (idle > 4) yaw += dt * 2.2;            // dopo qualche secondo ruota piano da sola
+    idle += dt; if (idle > 4) yaw += dt * (opts.spin ?? 2.2);  // dopo qualche secondo ruota piano da sola
+    if (opts.onView) opts.onView(((yaw % 360) + 360) % 360);
     if (fade < 1) { fade = Math.min(1, fade + dt / 0.9); mats[front].opacity = fade; mats[1 - front].opacity = 1 - fade; }
     camera.fov += (fov - camera.fov) * 0.15; camera.updateProjectionMatrix();
     camera.lookAt(dir(yaw, pitch));
