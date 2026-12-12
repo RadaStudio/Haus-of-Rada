@@ -15,12 +15,6 @@ const D3 = `/img/oggetti/3d/${o.slug}/`;
 const frames = o.seq ? Array.from({ length: o.seq }, (_, k) => `${D3}${String(k).padStart(3, '0')}.webp`) : [];
 const hero = o.hero ?? o.img ?? o.inCasa.img;
 const heroCut = !!(o.hero || o.img);
-// manifesto: il testo contiene segnaposto [0], [1]… che diventano immagini dentro la frase
-const mf = (o.manifesto?.t ?? '').split(/(\[\d\])/).filter(Boolean).flatMap((p) => {
-  const m = p.match(/^\[(\d)\]$/);
-  if (m) return [{ img: o.manifesto!.img[+m[1]] }];
-  return p.split(/(\s+)/).filter((w) => w.trim()).map((w) => ({ w }));
-});
 const foto = o.foto ?? [];
 const fasce = [foto[0] ?? { src: o.inCasa.img, alt: o.inCasa.didascalia, credito: 'Render Haus of Rada · Green Life' }, foto[1]].filter(Boolean) as NonNullable<Oggetto['foto']>;
 const anello = `${o.nome} · ${o.designer} · ${o.anno} · ${o.marchio} · `.toUpperCase();
@@ -29,9 +23,6 @@ const anello = `${o.nome} · ${o.designer} · ${o.anno} · ${o.marchio} · `.toU
 
   <!-- 1 · apertura -->
   <header class="h">
-    <span class="h-deco d1" data-par="-0.25" aria-hidden="true"></span>
-    <span class="h-deco d2" data-par="0.18" aria-hidden="true"></span>
-    <span class="h-deco d3" data-par="-0.12" aria-hidden="true"></span>
     <div class="h-txt">
       <a class="so-back" href="/journal">← Journal · Storie di oggetti</a>
       <p class="h-kick">{o.anno} · {o.luogo}</p>
@@ -46,14 +37,8 @@ const anello = `${o.nome} · ${o.designer} · ${o.anno} · ${o.marchio} · `.toU
     <span class="h-scroll" aria-hidden="true">Scorri</span>
   </header>
 
-  <!-- 2 · manifesto con immagini dentro la frase -->
-  {mf.length > 0 && (
-    <section class="mf" aria-label="In una frase">
-      <p class="mf-t">
-        {mf.map((t) => t.img ? <span class="mf-i"><img src={t.img} alt="" loading="lazy" /></span> : <span class="w">{t.w} </span>)}
-      </p>
-    </section>
-  )}
+  <!-- 2 · in una frase -->
+  {o.manifesto && <p class="mf reveal">{o.manifesto.t.replace(/\s*\[\d\]/g, '').replace(/\s+([,:.])/g, '$1')}</p>}
 
   <!-- 3 · attacco e scheda -->
   <section class="so-open">
@@ -245,17 +230,6 @@ const anello = `${o.nome} · ${o.designer} · ${o.anno} · ${o.marchio} · `.toU
     const par = [...so.querySelectorAll<HTMLElement>('.h [data-par]')];
     ups.push(() => { if (reduce) return; const y = scrollY; par.forEach((p) => (p.style.translate = `0 ${y * +p.dataset.par!}px`)); });
 
-    // manifesto: le parole si accendono una a una, le immagini si aprono dentro la frase
-    const mf = so.querySelector<HTMLElement>('.mf');
-    if (mf) {
-      const toks = [...mf.querySelectorAll<HTMLElement>('.w, .mf-i')];
-      ups.push(() => {
-        const r = mf.getBoundingClientRect();
-        const p = reduce ? 1 : clamp((vh() * 0.85 - r.top) / (r.height * 0.9 + vh() * 0.25));
-        toks.forEach((t, k) => t.classList.toggle('on', p * toks.length > k));
-      });
-    }
-
     // anatomia 3D: sequenza di fotogrammi disegnata su canvas
     const sq = so.querySelector<HTMLElement>('.sq');
     if (sq) {
@@ -339,27 +313,15 @@ const anello = `${o.nome} · ${o.designer} · ${o.anno} · ${o.marchio} · `.toU
   @keyframes soin { from { opacity: 0; transform: translateY(50px) rotate(-6deg) scale(.94); } }
   @keyframes float { 50% { transform: translateY(-14px) rotate(1.2deg); } }
   @keyframes shadow { 50% { transform: scaleX(.86); opacity: .7; } }
-  /* forme scultoree sullo sfondo, come oggetti in studio */
-  .h-deco { position: absolute; z-index: 0; border-radius: 50%; will-change: translate; }
-  .h-deco.d1 { width: clamp(120px, 16vw, 250px); aspect-ratio: 1; right: 4%; top: 12%; background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--acc) 35%, white), var(--acc) 55%, color-mix(in srgb, var(--acc) 60%, black)); box-shadow: 0 40px 60px -20px color-mix(in srgb, var(--acc) 50%, transparent); }
-  .h-deco.d2 { width: clamp(90px, 10vw, 160px); height: clamp(220px, 30vw, 420px); border-radius: 999px; left: 44%; bottom: -12%; background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 80%, black), color-mix(in srgb, var(--bg) 96%, white) 45%, color-mix(in srgb, var(--bg) 85%, black)); transform: rotate(-24deg); opacity: .9; }
-  .h-deco.d3 { width: clamp(60px, 6vw, 96px); aspect-ratio: 1; left: 6%; bottom: 14%; background: radial-gradient(circle at 35% 30%, #fff, color-mix(in srgb, var(--ink) 30%, var(--bg)) 70%); }
   .h-scroll { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); font-size: 10px; letter-spacing: .3em; text-transform: uppercase; opacity: .55; z-index: 2; }
   .h-scroll::after { content: ''; display: block; width: 1px; height: 34px; background: currentColor; margin: 8px auto 0; animation: sodrop 2s ease-in-out infinite; transform-origin: top; }
   @keyframes sodrop { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
 
-  /* 2 · manifesto */
-  .mf { padding: clamp(90px, 18vh, 200px) var(--pad2); max-width: 1320px; margin: 0 auto; }
-  .mf-t { font-family: var(--serif); font-weight: 300; font-size: clamp(34px, 5.6vw, 84px); line-height: 1.08; letter-spacing: -.015em; text-align: center; margin: 0; }
-  .mf-t .w { opacity: .14; transition: opacity .5s ease; }
-  .mf-t .w.on { opacity: 1; }
-  .mf-i { display: inline-block; vertical-align: middle; width: 0; height: .92em; margin: -.12em 0; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--acc) 18%, var(--paper, #F5EFE2)); transition: width .9s cubic-bezier(.2, .8, .2, 1), margin .9s; }
-  .mf-i.on { width: 1.9em; margin: -.12em .18em; }
-  .mf-i img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.4); transition: transform 1.2s cubic-bezier(.2, .8, .2, 1); }
-  .mf-i.on img { transform: scale(1); }
+  /* 2 · in una frase */
+  .mf { max-width: 1100px; margin: 0 auto; padding: clamp(80px, 14vh, 150px) var(--pad2) clamp(40px, 7vh, 80px); font-family: var(--serif); font-weight: 300; font-size: clamp(28px, 3.8vw, 52px); line-height: 1.14; letter-spacing: -.01em; text-align: center; }
 
   /* 3 · attacco */
-  .so-open { max-width: 1240px; margin: 0 auto; padding: 0 var(--pad2) clamp(60px, 12vh, 140px); display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(30px, 6vw, 90px); align-items: start; }
+  .so-open { max-width: 1240px; margin: 0 auto; padding: clamp(30px, 5vh, 60px) var(--pad2) clamp(60px, 12vh, 140px); display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(30px, 6vw, 90px); align-items: start; }
   .so-lead { font-family: var(--serif); font-size: clamp(22px, 2.4vw, 33px); line-height: 1.32; margin: 0; }
   .so-card { margin: 0; border-top: 2px solid var(--acc); }
   .so-card div { display: grid; grid-template-columns: 110px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
@@ -497,7 +459,6 @@ const anello = `${o.nome} · ${o.designer} · ${o.anno} · ${o.marchio} · `.toU
     .h-obj { max-height: 44svh; }
     .h-kick { margin-top: 10px; }
     .h-scroll { display: none; }
-    .h-deco.d2 { left: 70%; bottom: -20%; }
     .so-open, .gl, .buy-cols, .so-foot, .cv-head { grid-template-columns: 1fr; }
     .sq-in { grid-template-columns: 1fr; align-content: start; align-items: start; padding-top: calc(var(--nav-h, 70px) + 10px); }
     .sq-lede { display: none; }
