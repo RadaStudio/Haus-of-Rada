@@ -63,11 +63,11 @@ const passi = PROCESSO[entry.id] ?? [];
         <nav class="d-nav" aria-label="Sezioni del progetto">
           <a href="#progetto">Il progetto</a>
           <a href="#render">Render</a>
-          {PEZZI[entry.id] && <a href="#pezzi">Dettagli</a>}
           {VISTA3D[entry.id] && <a href="#vista-3d">Entra in casa</a>}
-          {ESPLORA[entry.id] && <a href="#luce">La luce</a>}
           <a href="#film">Il film</a>
           <a href="#processo">Il processo</a>
+          {PEZZI[entry.id] && <a href="#oggetti">Oggetti</a>}
+          {p.disegni.length > 0 && <a href="#disegni">Disegni</a>}
         </nav>
       )}
     </div>
@@ -95,11 +95,20 @@ const passi = PROCESSO[entry.id] ?? [];
               </div>
             ))}
           </div>
-          <h2 class="d-section-title" id="render">I render</h2>
-          <Gallery tono={p.tono} immagini={p.gallery} didascalie={p.didascalie} titolo={p.titolo} vetrina />
-          {PEZZI[entry.id] && <Pezzi data={PEZZI[entry.id]} />}
+          <div class="r-head" id="render">
+            <h2 class="d-section-title">I render</h2>
+            {ESPLORA[entry.id] && (
+              <div class="r-mode" role="tablist" aria-label="Come guardare i render">
+                <button type="button" role="tab" aria-selected="true" data-mode="hq">Alta qualità</button>
+                <button type="button" role="tab" aria-selected="false" data-mode="luce">La luce, dal giorno alla sera</button>
+              </div>
+            )}
+          </div>
+          <div class="r-pane" data-pane="hq">
+            <Gallery tono={p.tono} immagini={p.gallery} didascalie={p.didascalie} titolo={p.titolo} vetrina />
+          </div>
+          {ESPLORA[entry.id] && <div class="r-pane" data-pane="luce" hidden><Esplora data={ESPLORA[entry.id]} titolo={p.titolo} cover={p.cover} senzaAltro /></div>}
           {VISTA3D[entry.id] && (VISTA3D[entry.id].casa ? <Esperienza data={VISTA3D[entry.id]} titolo={p.titolo} /> : <Vista3D data={VISTA3D[entry.id]} titolo={p.titolo} />)}
-          {ESPLORA[entry.id] && <div id="luce" class="d-anchor"><Esplora data={ESPLORA[entry.id]} titolo={p.titolo} cover={p.cover} senzaAltro /></div>}
           <Film data={film!} titolo={p.titolo} />
           <h2 class="d-section-title" id="processo">Il processo</h2>
           {passi.length > 0 && (
@@ -109,6 +118,7 @@ const passi = PROCESSO[entry.id] ?? [];
               ))}
             </ol>
           )}
+          {PEZZI[entry.id] && <Pezzi data={PEZZI[entry.id]} />}
         </>
       ) : (
         <>
@@ -132,17 +142,24 @@ const passi = PROCESSO[entry.id] ?? [];
       )}
 
       {p.disegni.length > 0 && (
-        <>
-          <h2 class="d-section-title" id="disegni">Disegni di progetto</h2>
-          <div class="disegni">
+        <section class="ds" id="disegni" aria-label="Disegni di progetto">
+          <div class="ds-head">
+            <h2 class="d-section-title">Disegni di progetto</h2>
+            <div class="ds-ctl">
+              <span class="ds-n"><b>01</b> / {String(p.disegni.length).padStart(2, '0')}</span>
+              <button type="button" class="ds-prev" aria-label="Disegno precedente">←</button>
+              <button type="button" class="ds-next" aria-label="Disegno successivo">→</button>
+            </div>
+          </div>
+          <div class="ds-track" tabindex="0">
             {p.disegni.map((d, i) => (
-              <figure class={`disegno reveal${p.disegni.length % 2 === 1 && i === p.disegni.length - 1 ? ' wide' : ''}`}>
-                <div class="foglio"><img src={d.src} alt={d.didascalia || `Disegno di ${p.titolo}`} loading="lazy" /></div>
+              <figure class="ds-slide">
+                <div class="ds-sheet"><img src={d.src} alt={d.didascalia || `Disegno di ${p.titolo}`} loading="lazy" /></div>
                 {d.didascalia && <figcaption><span>{String(i + 1).padStart(2, '0')}</span> {d.didascalia}</figcaption>}
               </figure>
             ))}
           </div>
-        </>
+        </section>
       )}
 
       <div class="d-cta reveal">
@@ -154,6 +171,24 @@ const passi = PROCESSO[entry.id] ?? [];
 </BaseLayout>
 
 <script>
+  // render: alta qualità di base, la luce dal giorno alla sera solo se scelta
+  document.querySelectorAll<HTMLButtonElement>('.r-mode button').forEach((b, _, all) => b.addEventListener('click', () => {
+    all.forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    document.querySelectorAll<HTMLElement>('.r-pane').forEach((p) => (p.hidden = p.dataset.pane !== b.dataset.mode));
+    if (b.dataset.mode === 'luce') dispatchEvent(new Event('resize'));
+  }));
+  // disegni: slideshow
+  const ds = document.querySelector<HTMLElement>('.ds');
+  if (ds) {
+    const tr = ds.querySelector<HTMLElement>('.ds-track')!; const sl = [...tr.children] as HTMLElement[];
+    const n = ds.querySelector<HTMLElement>('.ds-n b')!;
+    const cur = () => Math.round(tr.scrollLeft / Math.max(1, sl[0].offsetWidth + 24));
+    const go = (d: number) => { const k = Math.max(0, Math.min(sl.length - 1, cur() + d)); tr.scrollTo({ left: sl[k].offsetLeft - sl[0].offsetLeft, behavior: 'smooth' }); };
+    ds.querySelector('.ds-prev')!.addEventListener('click', () => go(-1));
+    ds.querySelector('.ds-next')!.addEventListener('click', () => go(1));
+    tr.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); });
+    tr.addEventListener('scroll', () => { n.textContent = String(cur() + 1).padStart(2, '0'); }, { passive: true });
+  }
   const hv = document.querySelector<HTMLVideoElement>('.d-hero-video');
   const hb = document.querySelector<HTMLButtonElement>('.d-hero-pause');
   if (hv && hb) {
@@ -168,6 +203,30 @@ const passi = PROCESSO[entry.id] ?? [];
 </script>
 
 <style>
+  .r-head { display: flex; align-items: end; justify-content: space-between; gap: 14px 30px; flex-wrap: wrap; scroll-margin-top: 110px; }
+  .r-head .d-section-title { margin-bottom: 0; }
+  .r-mode { display: inline-flex; padding: 4px; border: 1px solid var(--line); border-radius: 999px; margin-bottom: 6px; }
+  .r-mode button { font: inherit; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; border: 0; background: none; color: var(--ink-soft); padding: 10px 16px; border-radius: 999px; cursor: pointer; }
+  .r-mode button[aria-selected='true'] { background: var(--ink); color: var(--ivory); }
+  .r-pane { margin-top: 26px; }
+  .r-pane :global(.ex-head h2) { display: none; }
+  .r-pane :global(.esplora) { margin-top: 0; }
+  .ds { margin: clamp(70px, 10vh, 120px) 0 72px; scroll-margin-top: 100px; }
+  .ds-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
+  .ds-head .d-section-title { margin-bottom: 0; }
+  .ds-ctl { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .ds-n { white-space: nowrap; font-size: 12px; letter-spacing: .18em; color: var(--ink-soft); margin-right: 8px; }
+  .ds-n b { font-family: var(--serif); font-weight: 400; font-size: 22px; color: var(--ink); letter-spacing: 0; }
+  .ds-ctl button { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: none; font: inherit; font-size: 18px; color: var(--ink); cursor: pointer; }
+  .ds-ctl button:hover { background: var(--ink); color: var(--ivory); }
+  .ds-track { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; gap: 24px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-top: 24px; outline: none; }
+  .ds-track::-webkit-scrollbar { display: none; }
+  .ds-slide { margin: 0; scroll-snap-align: start; display: flex; flex-direction: column; gap: 12px; }
+  .ds-sheet { height: min(72svh, 640px); display: grid; place-items: center; }
+  .ds-sheet img { max-width: 100%; max-height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+  .ds-slide figcaption { font-size: 14px; color: var(--ink-soft); }
+  .ds-slide figcaption span { font-family: var(--serif); color: var(--amber); margin-right: 6px; }
+  @media (max-width: 700px) { .ds-sheet { height: 52svh; } .ds-ctl button { width: 40px; height: 40px; } }
   .disegni { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin-bottom: 72px; }
   .disegno { margin: 0; display: flex; flex-direction: column; gap: 10px; }
   .disegno.wide { grid-column: 1 / -1; }

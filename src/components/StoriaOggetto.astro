@@ -1,31 +1,61 @@
 ---
-// Storia di un oggetto di design: apertura a tutto schermo, anatomia animata allo scorrimento,
-// capitoli, linea del tempo, dove compare, l'oggetto in un nostro progetto, acquisto e fonti.
+// Storia di un oggetto di design (Journal, serie Oggetti).
+// Apertura con l'oggetto che fluttua, manifesto con immagini nel testo, anatomia 3D che si scompone
+// allo scorrimento, capitoli con foto a tutta pagina, galleria orizzontale, varianti di colore,
+// l'oggetto nei nostri progetti, acquisto e fonti.
 import type { Oggetto } from '../lib/oggetti';
 import { OGGETTI } from '../lib/oggetti';
+import AnatomiaSvg from './AnatomiaSvg.astro';
 interface Props { o: Oggetto; }
 const { o } = Astro.props;
 const i = OGGETTI.findIndex((x) => x.slug === o.slug);
 const next = OGGETTI[(i + 1) % OGGETTI.length];
 const ext = (u: string) => /^https?:/.test(u);
+const D3 = `/img/oggetti/3d/${o.slug}/`;
+const frames = o.seq ? Array.from({ length: o.seq }, (_, k) => `${D3}${String(k).padStart(3, '0')}.webp`) : [];
+const hero = o.hero ?? o.img ?? o.inCasa.img;
+const heroCut = !!(o.hero || o.img);
+// manifesto: il testo contiene segnaposto [0], [1]… che diventano immagini dentro la frase
+const mf = (o.manifesto?.t ?? '').split(/(\[\d\])/).filter(Boolean).flatMap((p) => {
+  const m = p.match(/^\[(\d)\]$/);
+  if (m) return [{ img: o.manifesto!.img[+m[1]] }];
+  return p.split(/(\s+)/).filter((w) => w.trim()).map((w) => ({ w }));
+});
+const foto = o.foto ?? [];
+const fasce = [foto[0] ?? { src: o.inCasa.img, alt: o.inCasa.didascalia, credito: 'Render Haus of Rada · Green Life' }, foto[1]].filter(Boolean) as NonNullable<Oggetto['foto']>;
+const anello = `${o.nome} · ${o.designer} · ${o.anno} · ${o.marchio} · `.toUpperCase();
 ---
 <article class="so" style={`--acc:${o.colore};--bg:${o.fondo};--ink:${o.inchiostro}`} data-obj={o.slug}>
-  <!-- apertura -->
-  <header class="so-hero">
-    <div class="so-hero-txt">
+
+  <!-- 1 · apertura -->
+  <header class="h">
+    <span class="h-deco d1" data-par="-0.25" aria-hidden="true"></span>
+    <span class="h-deco d2" data-par="0.18" aria-hidden="true"></span>
+    <span class="h-deco d3" data-par="-0.12" aria-hidden="true"></span>
+    <div class="h-txt">
       <a class="so-back" href="/journal">← Journal · Storie di oggetti</a>
-      <p class="so-kick">{o.anno} · {o.luogo}</p>
+      <p class="h-kick">{o.anno} · {o.luogo}</p>
       <h1>{o.nome}</h1>
-      <p class="so-sub">{o.sottotitolo}</p>
-      <p class="so-by">{o.designer} <span>per</span> {o.marchio}</p>
+      <p class="h-sub">{o.sottotitolo}</p>
+      <p class="h-by">{o.designer} <span>per</span> {o.marchio}</p>
     </div>
-    <div class="so-hero-obj">
-      {o.img ? <img src={o.img} alt={o.nome} class="so-hero-img" /> : <img src={o.inCasa.img} alt={o.nome} class="so-hero-photo" />}
+    <div class="h-stage" data-par="0.10">
+      <img src={hero} alt={o.nome} class:list={['h-obj', { cut: heroCut }]} fetchpriority="high" />
+      {heroCut && <span class="h-shadow" aria-hidden="true"></span>}
     </div>
-    <span class="so-scroll" aria-hidden="true">Scorri</span>
+    <span class="h-scroll" aria-hidden="true">Scorri</span>
   </header>
 
-  <!-- attacco + scheda -->
+  <!-- 2 · manifesto con immagini dentro la frase -->
+  {mf.length > 0 && (
+    <section class="mf" aria-label="In una frase">
+      <p class="mf-t">
+        {mf.map((t) => t.img ? <span class="mf-i"><img src={t.img} alt="" loading="lazy" /></span> : <span class="w">{t.w} </span>)}
+      </p>
+    </section>
+  )}
+
+  <!-- 3 · attacco e scheda -->
   <section class="so-open">
     <p class="so-lead reveal">{o.attacco}</p>
     <dl class="so-card reveal">
@@ -33,138 +63,121 @@ const ext = (u: string) => /^https?:/.test(u);
     </dl>
   </section>
 
-  <!-- anatomia: si scompone con lo scorrimento -->
-  <section class="anat" aria-label={o.anatomia.titolo}>
-    <div class="anat-in">
-      <div class="anat-txt">
-        <p class="so-eyebrow">Anatomia</p>
-        <h2>{o.anatomia.titolo}</h2>
-        <p>{o.anatomia.testo}</p>
-        <ol class="anat-list">{o.anatomia.parti.map((p, k) => <li data-i={k}><b>{String(k + 1).padStart(2, '0')}</b>{p}</li>)}</ol>
+  <!-- 4 · anatomia -->
+  {frames.length > 0 ? (
+    <section class="sq" aria-label={o.anatomia.titolo} data-frames={JSON.stringify(frames)}>
+      <div class="sq-in">
+        <svg class="sq-ring" viewBox="0 0 1000 1000" aria-hidden="true">
+          <defs><path id={`r-${o.slug}`} d="M500,500 m-430,0 a430,430 0 1,1 860,0 a430,430 0 1,1 -860,0" /></defs>
+          <text><textPath href={`#r-${o.slug}`}>{anello.repeat(2)}</textPath></text>
+        </svg>
+        <canvas class="sq-cv" aria-hidden="true"></canvas>
+        <img class="sq-first" src={frames[0]} alt={o.nome} />
+        <div class="sq-txt">
+          <p class="so-eyebrow">Anatomia</p>
+          <h2>{o.anatomia.titolo}</h2>
+          <p class="sq-lede">{o.anatomia.testo}</p>
+          <ol class="anat-list">{o.anatomia.parti.map((p, k) => <li><b>{String(k + 1).padStart(2, '0')}</b>{p}</li>)}</ol>
+        </div>
+        <p class="sq-count" aria-hidden="true"><b>01</b> / {String(o.anatomia.parti.length).padStart(2, '0')}<span></span></p>
+        <p class="sq-note">Modello 3D Haus of Rada</p>
       </div>
-      <div class="anat-fig">
-        {o.slug === 'ph-5' && (
-          <svg viewBox="0 0 600 600" role="img" aria-label="La PH 5 scomposta">
-            <defs>
-              <linearGradient id="sh1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#E9773A"/><stop offset="1" stop-color="#B9461F"/></linearGradient>
-              <linearGradient id="sh2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F3A35C"/><stop offset="1" stop-color="#D2652C"/></linearGradient>
-              <linearGradient id="sh3" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F7CF7E"/><stop offset="1" stop-color="#E2A24B"/></linearGradient>
-              <radialGradient id="glow"><stop offset="0" stop-color="#FFF4D8" stop-opacity=".95"/><stop offset="1" stop-color="#FFE0A0" stop-opacity="0"/></radialGradient>
-            </defs>
-            <line x1="300" y1="0" x2="300" y2="200" stroke="#2a2a2a" stroke-width="2"/>
-            <g class="ray" data-ray>
-              <path d="M300 300 L170 285 L120 470 M300 300 L430 285 L480 470 M300 300 L240 345 L215 560 M300 300 L360 345 L385 560" fill="none" stroke="#F6C46A" stroke-width="1.6" stroke-dasharray="5 7" opacity=".9"/>
-            </g>
-            <g data-dy="0"><circle cx="300" cy="300" r="60" fill="url(#glow)" class="bulb-glow"/><ellipse cx="300" cy="300" rx="15" ry="19" fill="#FFF7E2" stroke="#d8c7a0"/></g>
-            <g data-dy="-150" data-i="0"><rect x="290" y="196" width="20" height="26" rx="3" fill="#B9461F"/><path d="M228 252 Q300 196 372 252 L366 258 Q300 210 234 258Z" fill="url(#sh1)"/></g>
-            <g data-dy="-70" data-i="1"><path d="M110 300 Q300 218 490 300 L482 310 Q300 236 118 310Z" fill="url(#sh2)"/></g>
-            <g data-dy="70" data-i="2"><path d="M196 352 Q300 304 404 352 L398 360 Q300 318 202 360Z" fill="url(#sh3)"/></g>
-            <g data-dy="20" data-dx="0" data-i="3"><path d="M250 282 Q300 262 350 282" fill="none" stroke="#F2E6D2" stroke-width="5"/><path d="M262 326 Q300 312 338 326" fill="none" stroke="#F2E6D2" stroke-width="5"/></g>
-            <g data-dy="150" data-i="4"><ellipse cx="300" cy="374" rx="34" ry="7" fill="#3E64A8"/></g>
-          </svg>
-        )}
-        {o.slug === 'usm-haller' && (
-          <svg viewBox="0 0 600 600" role="img" aria-label="Lo USM Haller scomposto">
-            <defs>
-              <radialGradient id="ball" cx=".35" cy=".35"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c9cdd0"/><stop offset="1" stop-color="#6b7075"/></radialGradient>
-              <linearGradient id="tube" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f4f5f6"/><stop offset=".5" stop-color="#9aa0a5"/><stop offset="1" stop-color="#dfe2e4"/></linearGradient>
-              <linearGradient id="tubeV" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#f4f5f6"/><stop offset=".5" stop-color="#9aa0a5"/><stop offset="1" stop-color="#dfe2e4"/></linearGradient>
-            </defs>
-            <!-- pannelli -->
-            {[0, 1, 2].map((c) => (
-              <g data-dy={110} data-dx={(c - 1) * 30} data-i="2"><rect x={64 + c * 160} y={268} width="152" height="104" fill="#5B6B3F"/><circle cx={140 + c * 160} cy={290} r="6" fill="#c9cdd0" stroke="#7c8186"/></g>
-            ))}
-            <!-- tubi -->
-            {[0, 1, 2].map((c) => [0, 1].map((r) => (
-              <g data-dy={r ? 40 : -40} data-i="1"><rect x={66 + c * 160} y={256 + r * 128} width="148" height="9" fill="url(#tube)"/></g>
-            )))}
-            {[0, 1, 2, 3].map((c) => (
-              <g data-dx={(c - 1.5) * 26} data-i="1"><rect x={56 + c * 160} y="268" width="9" height="116" fill="url(#tubeV)"/></g>
-            ))}
-            <!-- sfere -->
-            {[0, 1, 2, 3].map((c) => [0, 1].map((r) => (
-              <g data-dx={(c - 1.5) * 26} data-dy={r ? 40 : -40} data-i="0"><circle cx={60 + c * 160} cy={260 + r * 128} r="11" fill="url(#ball)"/></g>
-            )))}
-            <!-- piedini -->
-            {[0, 1, 2, 3].map((c) => (<g data-dx={(c - 1.5) * 26} data-dy="70" data-i="4"><rect x={55 + c * 160} y="399" width="10" height="12" fill="#3a3a3a"/></g>))}
-            <!-- dettaglio della sfera -->
-            <g class="zoom" data-ray>
-              <circle cx="470" cy="150" r="70" fill="url(#ball)"/>
-              {[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([x, y]) => <circle cx={470 + x * 40} cy={150 + y * 40} r="9" fill="#3b3f43"/>)}
-              <circle cx="470" cy="150" r="11" fill="#3b3f43"/>
-              <path d="M60 260 L405 175" stroke="#9aa0a5" stroke-dasharray="4 5" fill="none"/>
-              <text x="470" y="245" text-anchor="middle" class="svg-note">la sfera: sei fori filettati</text>
-            </g>
-          </svg>
-        )}
-        {o.slug === 'tucroma' && (
-          <svg viewBox="0 0 600 600" role="img" aria-label="La Tucroma scomposta">
-            <defs>
-              <linearGradient id="chr" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#a7a9ab"/><stop offset=".7" stop-color="#eef0f1"/><stop offset="1" stop-color="#6c6f72"/></linearGradient>
-              <linearGradient id="lea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3b3a39"/><stop offset="1" stop-color="#0d0d0d"/></linearGradient>
-            </defs>
-            <path data-draw d="M150 470 L470 470 Q490 470 488 450 L470 300 Q466 280 446 280 L210 280 Q190 280 186 260 L176 150" fill="none" stroke="url(#chr)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
-            <path data-draw d="M150 470 Q130 470 134 450 L160 330 Q164 312 182 312 L430 312" fill="none" stroke="url(#chr)" stroke-width="16" stroke-linecap="round" pathLength="1"/>
-            <g data-dy="-60" data-dx="-50" data-i="1"><rect x="150" y="128" width="58" height="150" rx="26" fill="url(#lea)"/><path d="M164 150 h30 M164 200 h30" stroke="#4a4847" stroke-width="2"/></g>
-            <g data-dy="-40" data-dx="-50" data-i="2"><rect x="168" y="200" width="30" height="92" rx="5" fill="#1a1918"/><circle cx="183" cy="222" r="4" fill="#c9c9c9"/><circle cx="183" cy="270" r="4" fill="#c9c9c9"/></g>
-            <g data-dy="-90" data-i="3"><rect x="196" y="250" width="260" height="56" rx="24" fill="url(#lea)"/><circle cx="270" cy="276" r="3" fill="#4a4847"/><circle cx="330" cy="276" r="3" fill="#4a4847"/><circle cx="390" cy="276" r="3" fill="#4a4847"/></g>
-          </svg>
-        )}
-        {o.slug === 'wassily' && (
-          <svg viewBox="0 0 600 600" role="img" aria-label="La Wassily disegnata">
-            <defs><linearGradient id="chw" x1="0" x2="1"><stop offset="0" stop-color="#f4f4f2"/><stop offset=".5" stop-color="#8d8f91"/><stop offset="1" stop-color="#e6e7e8"/></linearGradient></defs>
-            <g fill="none" stroke="url(#chw)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
-              <path data-draw pathLength="1" d="M120 470 L470 470 Q490 470 490 450 L490 300 L180 300 Q160 300 160 280 L160 210"/>
-              <path data-draw pathLength="1" d="M150 440 L440 440 Q456 440 454 424 L420 250 L230 120 Q216 112 206 126 L160 210"/>
-              <path data-draw pathLength="1" d="M230 470 L270 345 L450 345 Q470 345 472 365 L490 450"/>
-              <path data-draw pathLength="1" d="M270 345 L210 190"/>
-            </g>
-            <g fill="#2a2622" stroke="rgba(239,233,223,.55)" stroke-width="1.5">
-              <g data-dx="-60" data-dy="-40" data-i="1"><path d="M214 200 L262 330 L282 324 L234 192Z"/></g>
-              <g data-dy="-70" data-i="2"><path d="M270 330 L452 330 L446 352 L276 352Z"/></g>
-              <g data-dx="40" data-dy="-80" data-i="3"><rect x="300" y="282" width="180" height="20" rx="2"/></g>
-            </g>
-          </svg>
-        )}
-        {o.slug === 'atollo' && (
-          <svg viewBox="0 0 600 600" role="img" aria-label="L’Atollo scomposta">
-            <defs>
-              <linearGradient id="bk" x1="0" x2="1"><stop offset="0" stop-color="#2b2b2b"/><stop offset=".35" stop-color="#5c5c5c"/><stop offset=".55" stop-color="#121212"/><stop offset="1" stop-color="#050505"/></linearGradient>
-              <radialGradient id="aglow" cx=".5" cy=".2"><stop offset="0" stop-color="#FFE9B8" stop-opacity=".95"/><stop offset="1" stop-color="#FFE9B8" stop-opacity="0"/></radialGradient>
-            </defs>
-            <ellipse cx="300" cy="420" rx="180" ry="80" fill="url(#aglow)" class="lamp-on"/>
-            <g data-dy="40" data-i="3"><rect x="270" y="400" width="60" height="150" fill="url(#bk)"/><ellipse cx="300" cy="550" rx="30" ry="6" fill="#050505"/></g>
-            <g data-dy="-20" data-i="2"><path d="M270 402 L300 292 L330 402Z" fill="url(#bk)"/></g>
-            <g data-dy="-60" data-i="1"><rect x="286" y="286" width="28" height="5" fill="#FFE3A3" class="lamp-slit"/></g>
-            <g data-dy="-110" data-i="0"><path d="M180 290 A120 120 0 0 1 420 290 Z" fill="url(#bk)"/><path d="M180 290 L420 290" stroke="#f3f0e8" stroke-width="2"/></g>
-          </svg>
-        )}
+    </section>
+  ) : (
+    <section class="anat" aria-label={o.anatomia.titolo}>
+      <div class="anat-in">
+        <div class="anat-txt">
+          <p class="so-eyebrow">Anatomia</p>
+          <h2>{o.anatomia.titolo}</h2>
+          <p>{o.anatomia.testo}</p>
+          <ol class="anat-list">{o.anatomia.parti.map((p, k) => <li><b>{String(k + 1).padStart(2, '0')}</b>{p}</li>)}</ol>
+        </div>
+        <div class="anat-fig"><AnatomiaSvg slug={o.slug} /></div>
       </div>
-    </div>
-  </section>
+    </section>
+  )}
 
-  <!-- capitoli -->
+  <!-- 5 · capitoli, con fasce fotografiche -->
   <section class="so-chap">
-    {o.capitoli.map((c) => (
-      <div class="ch reveal">
-        <span class="ch-k">{c.k}</span>
-        <div><h3>{c.titolo}</h3>{c.testo.map((t) => <p>{t}</p>)}</div>
-      </div>
+    {o.capitoli.map((c, k) => (
+      <>
+        <div class="ch reveal">
+          <span class="ch-k">{c.k}</span>
+          <div><h3>{c.titolo}</h3>{c.testo.map((t) => <p>{t}</p>)}</div>
+        </div>
+        {(k === 1 || k === 3) && fasce[k === 1 ? 0 : 1] && (() => { const f = fasce[k === 1 ? 0 : 1]; return (
+          <figure class="band">
+            <div class="band-in"><img src={f.src} alt={f.alt} loading="lazy" /></div>
+            <figcaption>{f.alt}{f.credito && <span> · {f.url ? <a href={f.url} target="_blank" rel="noopener">{f.credito}</a> : f.credito}{f.licenza && `, ${f.licenza}`}</span>}</figcaption>
+          </figure>
+        ); })()}
+      </>
     ))}
     {o.citazione && (
-      <blockquote class="so-quote reveal"><p>{o.citazione.t}</p><cite><a href={o.citazione.url} target="_blank" rel="noopener">{o.citazione.chi}</a></cite></blockquote>
+      <blockquote class="so-quote reveal"><p>“{o.citazione.t}”</p><cite><a href={o.citazione.url} target="_blank" rel="noopener">{o.citazione.chi}</a></cite></blockquote>
     )}
   </section>
 
-  <!-- linea del tempo -->
+  <!-- 6 · linea del tempo -->
   <section class="so-time reveal" aria-label="Linea del tempo">
     {o.linea.map((l) => <div class="tm"><b>{l.a}</b><span>{l.t}</span></div>)}
   </section>
 
-  <!-- in casa nostra -->
-  <section class="so-home">
-    <figure class="reveal"><img src={o.inCasa.img} alt={o.inCasa.didascalia} loading="lazy" /></figure>
-    <div class="reveal">
+  <!-- 7 · galleria orizzontale: dove lo trovi -->
+  <section class="gx" aria-label="Dove lo trovi">
+    <div class="gx-in">
+      <div class="gx-track">
+        <div class="gx-head">
+          <p class="so-eyebrow">Dove lo trovi</p>
+          <h2>Musei, case e luoghi dove vive</h2>
+          <p>Scorri: si va di lato.</p>
+        </div>
+        {foto.slice(2).map((f) => (
+          <figure class="gx-ph"><img src={f.src} alt={f.alt} loading="lazy" /><figcaption>{f.alt}{f.credito && <span>{f.url ? <a href={f.url} target="_blank" rel="noopener">{f.credito}</a> : f.credito}{f.licenza && `, ${f.licenza}`}</span>}</figcaption></figure>
+        ))}
+        {o.doveLoTrovi.map((d, k) => (
+          <div class="gx-card">
+            <span class="gx-n">{String(k + 1).padStart(2, '0')}</span>
+            <h3>{d.k}</h3><p>{d.t}</p>
+            {d.url && <a href={d.url} target="_blank" rel="noopener">Vai alla fonte ↗</a>}
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · varianti di colore -->
+  <section class="cv" aria-label="Colori e finiture">
+    <div class="cv-head reveal">
+      <p class="so-eyebrow">Colori e finiture</p>
+      <h2>Lo stesso oggetto, un’altra casa</h2>
+      {o.varianti ? <p>Passa sopra un colore per vederlo. Render Haus of Rada dal nostro modello 3D: i colori sono indicativi, chiedi sempre il campione.</p> : <p>Le finiture disponibili presso il produttore. I colori a schermo sono indicativi.</p>}
+    </div>
+    {o.varianti ? (
+      <div class="cv-row">
+        {o.varianti.map((v, k) => (
+          <button class:list={['cv-it', { on: k === 0 }]} style={`--c:${v.hex}`} type="button">
+            <span class="cv-blob" aria-hidden="true"></span>
+            <img src={v.img} alt={`${o.nome}, ${v.n}`} loading="lazy" />
+            <span class="cv-n">{v.n}</span>
+          </button>
+        ))}
+      </div>
+    ) : (
+      <ul class="sw reveal">{o.colori.map(([n, c]) => <li style={`--c:${c}`}><i></i>{n}</li>)}</ul>
+    )}
+  </section>
+
+  <!-- 9 · nei nostri progetti -->
+  <section class="gl">
+    <div class="gl-arch reveal">
+      <img src={o.inCasa.img} alt={o.inCasa.didascalia} loading="lazy" />
+      <svg class="gl-badge" viewBox="0 0 200 200" aria-hidden="true">
+        <defs><path id={`b-${o.slug}`} d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0" /></defs>
+        <text><textPath href={`#b-${o.slug}`}>HAUS OF RADA · NEI NOSTRI PROGETTI · </textPath></text>
+      </svg>
+    </div>
+    <div class="gl-txt reveal">
       <p class="so-eyebrow">Nei nostri progetti</p>
       <h2>{o.inCasa.progetto}</h2>
       <p>{o.inCasa.didascalia}.</p>
@@ -172,20 +185,7 @@ const ext = (u: string) => /^https?:/.test(u);
     </div>
   </section>
 
-  <!-- dove compare -->
-  <section class="so-where">
-    <p class="so-eyebrow reveal">Dove lo trovi</p>
-    <div class="wh-grid">
-      {o.doveLoTrovi.map((d) => (
-        <div class="wh reveal">
-          <h3>{d.k}</h3><p>{d.t}</p>
-          {d.url && <a href={d.url} target="_blank" rel="noopener">Fonte ↗</a>}
-        </div>
-      ))}
-    </div>
-  </section>
-
-  <!-- acquisto -->
+  <!-- 10 · acquisto -->
   <section class="so-buy" id="acquista">
     <div class="buy-head reveal">
       <p class="so-eyebrow">Portarlo a casa</p>
@@ -194,10 +194,6 @@ const ext = (u: string) => /^https?:/.test(u);
     </div>
     <div class="buy-cols">
       <div class="reveal">
-        <h3>Colori e finiture</h3>
-        <ul class="sw">{o.colori.map(([n, c]) => <li><i style={`background:${c}`}></i>{n}</li>)}</ul>
-      </div>
-      <div class="reveal">
         <h3>L’originale</h3>
         {o.originale.map((x) => (
           <a class="offer" href={x.url} target={ext(x.url) ? '_blank' : undefined} rel={ext(x.url) ? 'sponsored nofollow noopener' : undefined}>
@@ -205,7 +201,9 @@ const ext = (u: string) => /^https?:/.test(u);
             <span class="of-p">{x.prezzo}</span><span class="of-d">{x.dove} {ext(x.url) ? '↗' : '→'}</span>
           </a>
         ))}
-        <h3 class="mt">Spendere meno, senza copie</h3>
+      </div>
+      <div class="reveal">
+        <h3>Spendere meno, senza copie</h3>
         {o.alternative.map((x) => (
           <a class="offer" href={x.url} target={ext(x.url) ? '_blank' : undefined} rel={ext(x.url) ? 'sponsored nofollow noopener' : undefined}>
             <span class="of-n">{x.n}</span><span class="of-nota">{x.nota}</span>
@@ -228,137 +226,249 @@ const ext = (u: string) => /^https?:/.test(u);
     <div class="src reveal">
       <p class="so-eyebrow">Fonti</p>
       <ul>{o.fonti.map((f) => <li><a href={f.url} target="_blank" rel="noopener">{f.label} ↗</a></li>)}</ul>
+      {foto.length > 0 && <p class="src-ph">Foto: {foto.map((f, k) => <>{k > 0 && ' · '}{f.url ? <a href={f.url} target="_blank" rel="noopener">{f.credito}</a> : f.credito}{f.licenza && ` (${f.licenza})`}</>)}</p>}
     </div>
     <a class="so-next reveal" href={`/journal/${next.slug}`}><span>Prossima storia</span><b>{next.nome}</b><em>{next.designer} · {next.anno}</em></a>
   </footer>
 </article>
 
 <script>
+  const clamp = (x: number) => Math.max(0, Math.min(1, x));
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   document.querySelectorAll<HTMLElement>('.so').forEach((so) => {
-    const anat = so.querySelector<HTMLElement>('.anat')!;
-    const parts = [...anat.querySelectorAll<SVGGElement>('[data-dx],[data-dy]')];
-    const draws = [...anat.querySelectorAll<SVGPathElement>('[data-draw]')];
-    const rays = [...anat.querySelectorAll<SVGElement>('[data-ray]')];
-    const items = [...anat.querySelectorAll<HTMLElement>('.anat-list li')];
-    const on = [...anat.querySelectorAll<SVGElement>('.lamp-on, .bulb-glow')];
-    const slug = so.dataset.obj;
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const heroImg = so.querySelector<HTMLElement>('.so-hero-obj');
-    const clamp = (x: number) => Math.max(0, Math.min(1, x));
-    const ease = (x: number) => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
-    let raf = 0;
-    const frame = () => {
-      raf = 0;
-      const r = anat.getBoundingClientRect(), vh = innerHeight;
-      const p = reduce ? 1 : clamp(-r.top / Math.max(1, r.height - vh));
-      // l'Atollo si scompone a metà corsa e si ricompone accesa; gli altri restano aperti
-      const e = slug === 'atollo' ? Math.sin(Math.PI * clamp(p * 1.15)) : ease(clamp(p * 1.4 - .1));
-      parts.forEach((g) => {
-        const dx = +(g.dataset.dx || 0), dy = +(g.dataset.dy || 0);
-        g.style.transform = `translate(${dx * e}px, ${dy * e}px)`;
+    const vh = () => innerHeight;
+    const prog = (el: Element) => { const r = el.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - vh())); };
+    const ups: (() => void)[] = [];
+
+    // apertura: parallasse delle forme e dell'oggetto
+    const par = [...so.querySelectorAll<HTMLElement>('.h [data-par]')];
+    ups.push(() => { if (reduce) return; const y = scrollY; par.forEach((p) => (p.style.translate = `0 ${y * +p.dataset.par!}px`)); });
+
+    // manifesto: le parole si accendono una a una, le immagini si aprono dentro la frase
+    const mf = so.querySelector<HTMLElement>('.mf');
+    if (mf) {
+      const toks = [...mf.querySelectorAll<HTMLElement>('.w, .mf-i')];
+      ups.push(() => {
+        const r = mf.getBoundingClientRect();
+        const p = reduce ? 1 : clamp((vh() * 0.85 - r.top) / (r.height * 0.9 + vh() * 0.25));
+        toks.forEach((t, k) => t.classList.toggle('on', p * toks.length > k));
       });
-      draws.forEach((d, k) => { d.style.strokeDasharray = '1'; d.style.strokeDashoffset = String(1 - clamp(p * 2.2 - k * .15)); });
-      rays.forEach((x) => (x.style.opacity = String(clamp((p - .35) * 3))));
-      on.forEach((x) => (x.style.opacity = String(slug === 'atollo' ? clamp((p - .7) * 4) : .35 + .65 * clamp(p * 2))));
-      items.forEach((li, k) => li.classList.toggle('on', p > .08 + k * (.75 / items.length)));
-      if (heroImg && !reduce) { const t = clamp(scrollY / vh); heroImg.style.transform = `translateY(${t * 60}px) scale(${1 + t * .06})`; }
-    };
-    const req = () => { if (!raf) raf = requestAnimationFrame(frame); };
-    addEventListener('scroll', req, { passive: true }); addEventListener('resize', req); frame();
+    }
+
+    // anatomia 3D: sequenza di fotogrammi disegnata su canvas
+    const sq = so.querySelector<HTMLElement>('.sq');
+    if (sq) {
+      const urls: string[] = JSON.parse(sq.dataset.frames!);
+      const cv = sq.querySelector('canvas')!; const ctx = cv.getContext('2d')!;
+      const imgs: HTMLImageElement[] = []; let loaded = false; let last = -1;
+      const items = [...sq.querySelectorAll<HTMLElement>('.anat-list li')];
+      const count = sq.querySelector<HTMLElement>('.sq-count b')!;
+      const bar = sq.querySelector<HTMLElement>('.sq-count span')!;
+      const ring = sq.querySelector<SVGElement>('.sq-ring')!;
+      const load = () => {
+        if (loaded) return; loaded = true;
+        urls.forEach((u, k) => { const im = new Image(); im.decoding = 'async'; im.src = u; im.onload = () => { if (k === last || last < 0) draw(true); }; imgs[k] = im; });
+      };
+      const size = () => { const r = cv.getBoundingClientRect(); const d = Math.min(2, devicePixelRatio || 1); cv.width = r.width * d; cv.height = r.height * d; last = -1; };
+      const draw = (force = false) => {
+        const p = reduce ? 0.5 : prog(sq);
+        let k = Math.round(p * (urls.length - 1));
+        if (k === last && !force) return;
+        // se il fotogramma non è ancora arrivato, usa il più vicino già caricato
+        let j = k; for (let s = 0; s < urls.length; s++) { const a = imgs[k - s], b = imgs[k + s]; if (a?.complete && a.naturalWidth) { j = k - s; break; } if (b?.complete && b.naturalWidth) { j = k + s; break; } }
+        const im = imgs[j]; if (!im?.complete || !im.naturalWidth) return;
+        last = k; sq.classList.add('ready');
+        const s = Math.min(cv.width / im.naturalWidth, cv.height / im.naturalHeight);
+        const w = im.naturalWidth * s, h = im.naturalHeight * s;
+        ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(im, (cv.width - w) / 2, (cv.height - h) / 2, w, h);
+      };
+      new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && load(), { rootMargin: '150% 0px' }).observe(sq);
+      addEventListener('resize', () => { size(); draw(true); }); size();
+      ups.push(() => {
+        const r = sq.getBoundingClientRect(); if (r.bottom < -vh() || r.top > vh() * 2) return;
+        draw(); const p = prog(sq);
+        const n = items.length; const a = Math.min(n - 1, Math.floor(clamp((p - 0.06) / 0.62) * n));
+        items.forEach((li, k) => { li.classList.toggle('on', p > 0.05 && k <= a); li.classList.toggle('cur', p > 0.05 && k === a); });
+        count.textContent = String(a + 1).padStart(2, '0'); bar.style.transform = `scaleX(${p})`;
+        ring.style.transform = `rotate(${p * 140}deg)`;
+      });
+    }
+
+    // fasce fotografiche: leggero zoom all'indietro
+    const bands = [...so.querySelectorAll<HTMLElement>('.band-in img')];
+    ups.push(() => bands.forEach((b) => { const r = b.parentElement!.getBoundingClientRect(); const p = clamp((vh() - r.top) / (vh() + r.height)); b.style.transform = reduce ? '' : `scale(${1.18 - 0.18 * p}) translateY(${(p - 0.5) * -30}px)`; }));
+
+    // galleria orizzontale
+    const gx = so.querySelector<HTMLElement>('.gx'); const tr = gx?.querySelector<HTMLElement>('.gx-track');
+    if (gx && tr) {
+      const fit = () => { const extra = Math.max(0, tr.scrollWidth - innerWidth); gx.style.height = `${vh() + extra}px`; gx.dataset.extra = String(extra); };
+      addEventListener('resize', fit); fit(); addEventListener('load', fit);
+      ups.push(() => { const p = prog(gx); tr.style.transform = `translateX(${-p * +(gx.dataset.extra || 0)}px)`; });
+    }
+
+    // varianti di colore
+    const cvs = [...so.querySelectorAll<HTMLElement>('.cv-it')];
+    cvs.forEach((b) => { const on = () => cvs.forEach((x) => x.classList.toggle('on', x === b)); b.addEventListener('mouseenter', on); b.addEventListener('focus', on); b.addEventListener('click', on); });
+
+    let raf = 0; const tick = () => { raf = 0; ups.forEach((f) => f()); };
+    const req = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    addEventListener('scroll', req, { passive: true }); addEventListener('resize', req); tick();
   });
 </script>
 
 <style>
-  .so { --pad2: clamp(20px, 5vw, 72px); }
+  .so { --pad2: clamp(20px, 5vw, 72px); overflow-x: clip; }
   .so-eyebrow { font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--acc); margin: 0 0 10px; }
-  .so h2 { font-family: var(--serif); font-weight: 300; font-size: clamp(30px, 4.4vw, 56px); line-height: 1.02; margin: 0 0 14px; }
+  .so h2 { font-family: var(--serif); font-weight: 300; font-size: clamp(30px, 4.4vw, 58px); line-height: 1.02; margin: 0 0 14px; }
 
-  /* apertura */
-  .so-hero { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: clamp(20px, 4vw, 60px); padding: calc(var(--nav-h, 80px) + 4vh) var(--pad2) 8vh; background: var(--bg); color: var(--ink); overflow: hidden; }
+  /* 1 · apertura */
+  .h { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; gap: clamp(10px, 3vw, 40px); padding: calc(var(--nav-h, 80px) + 3vh) var(--pad2) 9vh; background: var(--bg); color: var(--ink); overflow: hidden; isolation: isolate; }
   .so-back { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: inherit; opacity: .65; text-decoration: none; }
   .so-back:hover { opacity: 1; }
-  .so-kick { margin: 34px 0 6px; font-size: 12px; letter-spacing: .26em; text-transform: uppercase; color: var(--acc); }
-  .so-hero h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(72px, 13vw, 200px); line-height: .86; letter-spacing: -.03em; margin: 0; color: inherit; }
-  .so-sub { font-family: var(--serif); font-style: italic; font-size: clamp(20px, 2.4vw, 30px); margin: 18px 0 22px; max-width: 18ch; line-height: 1.15; }
-  .so-by { font-size: 14px; letter-spacing: .06em; margin: 0; }
-  .so-by span { opacity: .55; margin: 0 4px; }
-  .so-hero-obj { display: grid; place-items: center; will-change: transform; }
-  .so-hero-img { width: min(100%, 720px); max-height: 70vh; object-fit: contain; filter: drop-shadow(0 40px 40px rgba(0, 0, 0, .22)); animation: soin 1.4s cubic-bezier(.2, .7, .2, 1) both; }
-  .so-hero-photo { width: 100%; max-height: 72vh; object-fit: cover; border-radius: 4px; animation: soin 1.4s cubic-bezier(.2, .7, .2, 1) both; }
-  @keyframes soin { from { opacity: 0; transform: translateY(40px) scale(.96); } }
-  .so-scroll { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); font-size: 10px; letter-spacing: .3em; text-transform: uppercase; opacity: .55; }
-  .so-scroll::after { content: ''; display: block; width: 1px; height: 34px; background: currentColor; margin: 8px auto 0; animation: sodrop 2s ease-in-out infinite; transform-origin: top; }
+  .h-kick { margin: 34px 0 6px; font-size: 12px; letter-spacing: .26em; text-transform: uppercase; color: var(--acc); }
+  .h h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(76px, 13.5vw, 214px); line-height: .84; letter-spacing: -.035em; margin: 0; color: inherit; }
+  .h-sub { font-family: var(--serif); font-style: italic; font-size: clamp(20px, 2.4vw, 31px); margin: 20px 0 22px; max-width: 17ch; line-height: 1.15; }
+  .h-by { font-size: 14px; letter-spacing: .06em; margin: 0; }
+  .h-by span { opacity: .55; margin: 0 4px; }
+  .h-txt { position: relative; z-index: 2; }
+  .h-stage { position: relative; display: grid; place-items: center; z-index: 1; }
+  .h-obj { width: min(100%, 760px); max-height: 76svh; object-fit: cover; border-radius: 4px; animation: soin 1.5s cubic-bezier(.2, .7, .2, 1) both; }
+  .h-obj.cut { object-fit: contain; border-radius: 0; animation: soin 1.5s cubic-bezier(.2, .7, .2, 1) both, float 7s ease-in-out 1.5s infinite; filter: drop-shadow(0 30px 30px rgba(0, 0, 0, .16)); }
+  .h-shadow { position: absolute; bottom: 2%; left: 25%; width: 50%; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .18), transparent); animation: shadow 7s ease-in-out 1.5s infinite; }
+  @keyframes soin { from { opacity: 0; transform: translateY(50px) rotate(-6deg) scale(.94); } }
+  @keyframes float { 50% { transform: translateY(-14px) rotate(1.2deg); } }
+  @keyframes shadow { 50% { transform: scaleX(.86); opacity: .7; } }
+  /* forme scultoree sullo sfondo, come oggetti in studio */
+  .h-deco { position: absolute; z-index: 0; border-radius: 50%; will-change: translate; }
+  .h-deco.d1 { width: clamp(120px, 16vw, 250px); aspect-ratio: 1; right: 4%; top: 12%; background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--acc) 35%, white), var(--acc) 55%, color-mix(in srgb, var(--acc) 60%, black)); box-shadow: 0 40px 60px -20px color-mix(in srgb, var(--acc) 50%, transparent); }
+  .h-deco.d2 { width: clamp(90px, 10vw, 160px); height: clamp(220px, 30vw, 420px); border-radius: 999px; left: 44%; bottom: -12%; background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 80%, black), color-mix(in srgb, var(--bg) 96%, white) 45%, color-mix(in srgb, var(--bg) 85%, black)); transform: rotate(-24deg); opacity: .9; }
+  .h-deco.d3 { width: clamp(60px, 6vw, 96px); aspect-ratio: 1; left: 6%; bottom: 14%; background: radial-gradient(circle at 35% 30%, #fff, color-mix(in srgb, var(--ink) 30%, var(--bg)) 70%); }
+  .h-scroll { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); font-size: 10px; letter-spacing: .3em; text-transform: uppercase; opacity: .55; z-index: 2; }
+  .h-scroll::after { content: ''; display: block; width: 1px; height: 34px; background: currentColor; margin: 8px auto 0; animation: sodrop 2s ease-in-out infinite; transform-origin: top; }
   @keyframes sodrop { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
 
-  /* attacco */
-  .so-open { max-width: 1240px; margin: 0 auto; padding: clamp(60px, 12vh, 140px) var(--pad2); display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(30px, 6vw, 90px); align-items: start; }
-  .so-lead { font-family: var(--serif); font-size: clamp(24px, 2.8vw, 38px); line-height: 1.28; margin: 0; }
+  /* 2 · manifesto */
+  .mf { padding: clamp(90px, 18vh, 200px) var(--pad2); max-width: 1320px; margin: 0 auto; }
+  .mf-t { font-family: var(--serif); font-weight: 300; font-size: clamp(34px, 5.6vw, 84px); line-height: 1.08; letter-spacing: -.015em; text-align: center; margin: 0; }
+  .mf-t .w { opacity: .14; transition: opacity .5s ease; }
+  .mf-t .w.on { opacity: 1; }
+  .mf-i { display: inline-block; vertical-align: middle; width: 0; height: .92em; margin: -.12em 0; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--acc) 18%, var(--paper, #F5EFE2)); transition: width .9s cubic-bezier(.2, .8, .2, 1), margin .9s; }
+  .mf-i.on { width: 1.9em; margin: -.12em .18em; }
+  .mf-i img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.4); transition: transform 1.2s cubic-bezier(.2, .8, .2, 1); }
+  .mf-i.on img { transform: scale(1); }
+
+  /* 3 · attacco */
+  .so-open { max-width: 1240px; margin: 0 auto; padding: 0 var(--pad2) clamp(60px, 12vh, 140px); display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(30px, 6vw, 90px); align-items: start; }
+  .so-lead { font-family: var(--serif); font-size: clamp(22px, 2.4vw, 33px); line-height: 1.32; margin: 0; }
   .so-card { margin: 0; border-top: 2px solid var(--acc); }
   .so-card div { display: grid; grid-template-columns: 110px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .so-card dt { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); }
   .so-card dd { margin: 0; font-size: 14.5px; }
 
-  /* anatomia */
+  /* 4 · anatomia 3D */
+  .sq { height: 420vh; position: relative; background: var(--bg); color: var(--ink); }
+  .sq-in { position: sticky; top: 0; height: 100svh; overflow: hidden; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); align-items: center; padding: var(--nav-h, 80px) var(--pad2) 4vh; }
+  .sq-ring { position: absolute; width: min(110vh, 92vw); aspect-ratio: 1; left: 62%; top: 52%; translate: -50% -50%; fill: color-mix(in srgb, var(--ink) 16%, transparent); font-family: var(--serif); font-size: 46px; letter-spacing: .32em; pointer-events: none; }
+  .sq-cv, .sq-first { position: absolute; left: 62%; top: 55%; translate: -50% -50%; width: min(80svh, 56vw); aspect-ratio: 1; }
+  .sq-first { object-fit: contain; transition: opacity .3s; }
+  .sq.ready .sq-first { opacity: 0; }
+  .sq-txt { position: relative; z-index: 2; max-width: 400px; }
+  .sq-lede { color: var(--ink-soft); max-width: 40ch; }
+  .sq-count { position: absolute; right: var(--pad2); bottom: 5vh; margin: 0; font-size: 12px; letter-spacing: .2em; color: var(--ink-soft); min-width: 140px; text-align: right; }
+  .sq-count b { font-family: var(--serif); font-weight: 300; font-size: 44px; color: var(--ink); letter-spacing: 0; }
+  .sq-count span { display: block; height: 1px; background: var(--ink); margin-top: 10px; transform: scaleX(0); transform-origin: left; }
+  .sq-note { position: absolute; left: var(--pad2); bottom: 5vh; margin: 0; font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-soft); }
+  .anat-list { list-style: none; padding: 0; margin: 26px 0 0; display: grid; gap: 10px; }
+  .anat-list li { display: flex; gap: 14px; align-items: baseline; font-size: 15px; opacity: .28; transform: translateX(-8px); transition: opacity .5s, transform .5s; }
+  .anat-list li.on { opacity: 1; transform: none; }
+  .anat-list li.cur { font-weight: 500; }
+  .anat-list b { font-size: 11px; color: var(--acc); letter-spacing: .1em; min-width: 22px; font-weight: 500; }
+
+  /* anatomia vettoriale (oggetti senza modello 3D) */
   .anat { height: 300vh; position: relative; background: #12110f; color: #efe9df; }
   .anat-in { position: sticky; top: 0; height: 100svh; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr); align-items: center; gap: clamp(20px, 4vw, 60px); padding: var(--nav-h, 80px) var(--pad2) 4vh; max-width: 1400px; margin: 0 auto; }
   .anat-txt h2 { color: #f5efe4; }
   .anat-txt > p:not(.so-eyebrow) { color: rgba(239, 233, 223, .72); max-width: 42ch; }
-  .anat-list { list-style: none; padding: 0; margin: 26px 0 0; display: grid; gap: 10px; }
-  .anat-list li { display: flex; gap: 14px; align-items: baseline; font-size: 15px; opacity: .25; transform: translateX(-8px); transition: opacity .5s, transform .5s; }
-  .anat-list li.on { opacity: 1; transform: none; }
-  .anat-list b { font-size: 11px; color: var(--acc); letter-spacing: .1em; min-width: 22px; font-weight: 500; }
-  .so[data-obj='atollo'] .anat-list b, .so[data-obj='tucroma'] .anat-list b, .so[data-obj='wassily'] .anat-list b { color: #d8c9a8; }
-  .anat-fig svg { width: 100%; max-height: 78svh; display: block; overflow: visible; }
-  .anat-fig g { transition: transform .08s linear; }
-  .svg-note { fill: #cfd3d6; font-size: 15px; letter-spacing: .04em; font-family: inherit; }
-  .ray, .zoom { opacity: 0; }
+  .anat .anat-list b { color: #d8c9a8; }
+  .anat-fig :global(svg) { width: 100%; max-height: 78svh; display: block; overflow: visible; }
+  .anat-fig :global(g) { transition: transform .08s linear; }
+  .anat-fig :global(.svg-note) { fill: #cfd3d6; font-size: 15px; }
+  .anat-fig :global(.ray), .anat-fig :global(.zoom) { opacity: 0; }
 
-  /* capitoli */
-  .so-chap { max-width: 1000px; margin: 0 auto; padding: clamp(70px, 12vh, 140px) var(--pad2) 30px; display: grid; gap: clamp(40px, 7vh, 80px); }
+  /* 5 · capitoli */
+  .so-chap { max-width: 1000px; margin: 0 auto; padding: clamp(80px, 14vh, 160px) var(--pad2) 30px; display: grid; gap: clamp(44px, 8vh, 90px); }
   .ch { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 20px; }
   .ch-k { font-family: var(--serif); font-size: 46px; line-height: 1; color: var(--acc); }
-  .so[data-obj='atollo'] .ch-k { color: #A8743A; }
   .ch h3 { font-family: var(--serif); font-weight: 400; font-size: clamp(24px, 2.6vw, 32px); margin: 4px 0 12px; }
   .ch p { font-size: 17px; line-height: 1.7; margin: 0 0 12px; color: var(--ink-soft); max-width: 62ch; }
+  .band { margin: 0 calc(50% - 50vw); }
+  .band-in { height: min(86svh, 62vw); overflow: hidden; }
+  .band-in img { width: 100%; height: 100%; object-fit: cover; transform-origin: center; will-change: transform; }
+  .band figcaption { max-width: 1240px; margin: 12px auto 0; padding: 0 var(--pad2); font-size: 12.5px; color: var(--ink-soft); }
+  .band figcaption a, .gx-ph a, .src-ph a { color: inherit; }
   .so-quote { margin: 10px 0 0; padding: clamp(30px, 6vh, 60px) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: center; }
   .so-quote p { font-family: var(--serif); font-style: italic; font-size: clamp(28px, 4vw, 52px); line-height: 1.12; margin: 0 0 14px; }
   .so-quote cite { font-style: normal; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
   .so-quote a { color: var(--ink-soft); }
 
-  /* linea del tempo */
-  .so-time { max-width: 1240px; margin: clamp(40px, 8vh, 90px) auto 0; padding: 0 var(--pad2); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); gap: 0; overflow-x: auto; scrollbar-width: none; }
+  /* 6 · linea del tempo */
+  .so-time { max-width: 1240px; margin: clamp(40px, 8vh, 90px) auto 0; padding: 0 var(--pad2); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); overflow-x: auto; scrollbar-width: none; }
   .so-time::-webkit-scrollbar { display: none; }
   .tm { border-top: 2px solid var(--acc); padding: 16px 18px 0 0; position: relative; }
   .tm::before { content: ''; position: absolute; top: -7px; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--acc); }
-  .so[data-obj='atollo'] .tm { border-color: #141414; }
   .tm b { display: block; font-family: var(--serif); font-weight: 400; font-size: 30px; margin-bottom: 6px; }
   .tm span { font-size: 13.5px; color: var(--ink-soft); line-height: 1.45; }
 
-  /* nei nostri progetti */
-  .so-home { max-width: 1240px; margin: clamp(80px, 14vh, 160px) auto 0; padding: 0 var(--pad2); display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 70px); align-items: center; }
-  .so-home figure { margin: 0; overflow: hidden; }
-  .so-home img { width: 100%; display: block; aspect-ratio: 4 / 3; object-fit: cover; }
-  .so-home p { color: var(--ink-soft); }
+  /* 7 · galleria orizzontale */
+  .gx { position: relative; margin-top: clamp(90px, 16vh, 180px); }
+  .gx-in { position: sticky; top: 0; height: 100svh; overflow: hidden; display: flex; align-items: center; }
+  .gx-track { display: flex; gap: clamp(16px, 2.4vw, 34px); padding: var(--nav-h, 80px) var(--pad2) 0; align-items: stretch; will-change: transform; }
+  .gx-head { flex: 0 0 min(400px, 78vw); align-self: center; }
+  .gx-head p:last-child { color: var(--ink-soft); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
+  .gx-ph { flex: 0 0 auto; margin: 0; height: min(62svh, 560px); display: flex; flex-direction: column; }
+  .gx-ph img { height: 100%; width: auto; max-width: 80vw; object-fit: cover; }
+  .gx-ph figcaption { font-size: 12px; color: var(--ink-soft); margin-top: 8px; max-width: 46ch; }
+  .gx-ph figcaption span { display: block; opacity: .8; }
+  .gx-card { flex: 0 0 min(340px, 74vw); height: min(62svh, 560px); background: var(--bg); color: var(--ink); padding: clamp(22px, 2.4vw, 34px); display: flex; flex-direction: column; justify-content: flex-end; position: relative; }
+  .gx-n { position: absolute; top: 22px; left: clamp(22px, 2.4vw, 34px); font-family: var(--serif); font-size: 64px; line-height: 1; color: var(--acc); }
+  .gx-card h3 { font-family: var(--serif); font-weight: 400; font-size: 26px; margin: 0 0 10px; line-height: 1.1; }
+  .gx-card p { margin: 0 0 14px; font-size: 14.5px; line-height: 1.6; opacity: .8; }
+  .gx-card a { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: inherit; }
+
+  /* 8 · varianti */
+  .cv { max-width: 1320px; margin: clamp(90px, 16vh, 180px) auto 0; padding: 0 var(--pad2); }
+  .cv-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 40px; align-items: end; margin-bottom: 30px; }
+  .cv-head .so-eyebrow { grid-column: 1 / -1; }
+  .cv-head p:last-child { color: var(--ink-soft); font-size: 14.5px; margin: 0 0 14px; }
+  .cv-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
+  .cv-it { position: relative; border: 0; background: none; padding: 0 0 40px; cursor: pointer; font: inherit; color: var(--ink); isolation: isolate; }
+  .cv-it img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+  .cv-blob { position: absolute; inset: 8% 8% 26%; z-index: -1; background: color-mix(in srgb, var(--c) 45%, var(--bg)); border-radius: 46% 54% 42% 58% / 55% 45% 55% 45%; transform: scale(.3) rotate(-20deg); opacity: 0; transition: transform .7s cubic-bezier(.2, .8, .2, 1), opacity .4s; }
+  .cv-it.on .cv-blob { transform: scale(1) rotate(0); opacity: .9; }
+  .cv-it.on img { transform: translateY(-8px) scale(1.05); }
+  .cv-n { position: absolute; left: 0; right: 0; bottom: 8px; font-size: 12.5px; letter-spacing: .06em; text-align: center; opacity: .55; transition: opacity .3s; }
+  .cv-it.on .cv-n { opacity: 1; }
+  .sw { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 26px 34px; }
+  .sw li { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 13px; }
+  .sw i { width: 86px; height: 86px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 60%, white), var(--c) 60%, color-mix(in srgb, var(--c) 70%, black)); box-shadow: 0 16px 26px -12px rgba(0, 0, 0, .35); }
+
+  /* 9 · nei nostri progetti */
+  .gl { max-width: 1240px; margin: clamp(90px, 16vh, 180px) auto 0; padding: 0 var(--pad2); display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 80px); align-items: center; }
+  .gl-arch { position: relative; border-radius: 999px 999px 0 0; overflow: visible; }
+  .gl-arch img { width: 100%; aspect-ratio: 4 / 4.6; object-fit: cover; display: block; border-radius: 999px 999px 0 0; }
+  .gl-badge { position: absolute; width: 150px; right: -40px; top: 12%; fill: var(--ink); font-size: 15.5px; letter-spacing: .22em; background: var(--acc); border-radius: 50%; animation: spin 22s linear infinite; }
+  .so[data-obj='atollo'] .gl-badge, .so[data-obj='tucroma'] .gl-badge, .so[data-obj='wassily'] .gl-badge { fill: #fff; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .gl-txt p { color: var(--ink-soft); }
   .so-link { display: inline-block; margin-top: 6px; color: var(--ink); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 3px; }
 
-  /* dove */
-  .so-where { max-width: 1240px; margin: clamp(80px, 14vh, 160px) auto 0; padding: 0 var(--pad2); }
-  .wh-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: clamp(18px, 2.4vw, 34px); }
-  .wh { border-top: 1px solid var(--ink); padding-top: 16px; }
-  .wh h3 { font-family: var(--serif); font-weight: 400; font-size: 22px; margin: 0 0 8px; }
-  .wh p { margin: 0 0 10px; font-size: 14.5px; line-height: 1.6; color: var(--ink-soft); }
-  .wh a { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
-
-  /* acquisto */
+  /* 10 · acquisto */
   .so-buy { margin-top: clamp(90px, 16vh, 180px); background: var(--bg); color: var(--ink); padding: clamp(60px, 10vh, 120px) var(--pad2); }
   .buy-head { max-width: 1240px; margin: 0 auto 40px; }
   .buy-head p:last-child { max-width: 64ch; opacity: .75; }
-  .buy-cols { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); gap: clamp(24px, 5vw, 70px); }
+  .buy-cols { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 70px); }
   .buy-cols h3 { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; margin: 0 0 14px; font-weight: 500; }
-  .buy-cols h3.mt { margin-top: 34px; }
-  .sw { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-  .sw li { display: flex; align-items: center; gap: 12px; font-size: 14px; }
-  .sw i { width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12), 0 2px 6px rgba(0, 0, 0, .1); }
   .offer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 20px; padding: 16px 0; border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); color: inherit; text-decoration: none; transition: padding .3s; }
   .offer:hover { padding-left: 8px; }
   .of-n { font-family: var(--serif); font-size: 20px; }
@@ -375,28 +485,37 @@ const ext = (u: string) => /^https?:/.test(u);
   .so-foot { max-width: 1240px; margin: 0 auto; padding: clamp(60px, 10vh, 110px) var(--pad2); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: end; }
   .src ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
   .src a { font-size: 13.5px; color: var(--ink-soft); }
+  .src-ph { font-size: 12px; color: var(--ink-soft); margin-top: 18px; }
   .so-next { justify-self: end; text-align: right; text-decoration: none; color: var(--ink); }
   .so-next span { display: block; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-soft); }
   .so-next b { display: block; font-family: var(--serif); font-weight: 300; font-size: clamp(48px, 8vw, 110px); line-height: .9; margin: 8px 0; }
   .so-next em { font-style: normal; font-size: 13px; color: var(--ink-soft); }
 
   @media (max-width: 860px) {
-    .so-hero { grid-template-columns: 1fr; padding-top: calc(var(--nav-h, 70px) + 3vh); min-height: auto; gap: 10px; }
-    .so-hero-obj { order: -1; } .so-hero-img { max-height: 40vh; }
-    .so-kick { margin-top: 14px; }
-    .so-open, .so-home, .buy-cols, .so-foot { grid-template-columns: 1fr; }
-    .anat-in { grid-template-columns: 1fr; grid-template-rows: auto 1fr; align-content: start; gap: 6px; padding-top: calc(var(--nav-h, 70px) + 8px); }
+    .h { grid-template-columns: 1fr; padding-top: calc(var(--nav-h, 70px) + 2vh); gap: 0; align-content: start; }
+    .h-stage { order: -1; }
+    .h-obj { max-height: 44svh; }
+    .h-kick { margin-top: 10px; }
+    .h-scroll { display: none; }
+    .h-deco.d2 { left: 70%; bottom: -20%; }
+    .so-open, .gl, .buy-cols, .so-foot, .cv-head { grid-template-columns: 1fr; }
+    .sq-in { grid-template-columns: 1fr; align-content: start; align-items: start; padding-top: calc(var(--nav-h, 70px) + 10px); }
+    .sq-lede { display: none; }
+    .sq-txt h2 { font-size: 26px; margin-bottom: 4px; }
+    .sq-txt .anat-list { grid-template-columns: 1fr 1fr; gap: 4px 12px; margin-top: 8px; }
+    .sq-txt .anat-list li { font-size: 12.5px; }
+    .sq-cv, .sq-first, .sq-ring { left: 50%; top: 64%; width: min(96vw, 56svh); }
+    .sq-ring { width: min(120vw, 70svh); }
+    .sq-note { display: none; }
+    .anat-in { grid-template-columns: 1fr; align-content: start; gap: 6px; padding-top: calc(var(--nav-h, 70px) + 8px); }
     .anat-txt > p:not(.so-eyebrow) { display: none; }
-    .anat-txt h2 { font-size: 26px; }
-    .anat-list { grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 8px; }
-    .anat-list li { font-size: 12.5px; }
-    .anat-fig svg { max-height: 56svh; }
     .ch { grid-template-columns: 1fr; gap: 4px; }
+    .gl-badge { width: 110px; right: -6px; }
     .so-next { justify-self: start; text-align: left; }
-    .so-scroll { display: none; }
     .offer { grid-template-columns: 1fr; }
     .of-p, .of-d { grid-column: 1; grid-row: auto; text-align: left; }
     .of-p { margin-top: 4px; }
+    .cv-row { grid-template-columns: repeat(3, 1fr); }
   }
-  @media (prefers-reduced-motion: reduce) { .so-hero-img, .so-hero-photo, .so-scroll::after { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .h-obj, .h-shadow, .h-scroll::after, .gl-badge { animation: none !important; } }
 </style>

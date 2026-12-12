@@ -11,6 +11,8 @@ export const PEZZI: Record<string, Pezzi> = {
       { n: 'Sedie Tucroma', t: 'Guido Faleschini, anni ’70. Tubolare cromato e pelle nera trapuntata, attorno al tavolo tondo.', marca: 'i4 Mariani', img: P + 'tucroma.webp', oggetto: 'tucroma' },
       { n: 'PH 5, Hues of Orange', t: 'Poul Henningsen. Il punto arancio sopra il tavolo, in dialogo con il verde del tappeto.', marca: 'Louis Poulsen', img: P + 'ph5.webp', oggetto: 'ph-5' },
       { n: 'USM Haller, verde oliva', t: 'Fritz Haller e Paul Schärer. Tre moduli, 227 cm, con l’Atollo nera di Oluce all’estremità.', marca: 'USM', img: P + 'usm.webp', oggetto: 'usm-haller' },
+      { n: 'Atollo, nero lucido', t: 'Vico Magistretti, 1977. Sull’estremità dello USM, accanto alla TV: la sera è una delle tre isole di luce.', marca: 'Oluce', img: '/img/oggetti/3d/atollo/var/nero.webp', oggetto: 'atollo' },
+      { n: 'Poltrona Wassily', t: 'Marcel Breuer, 1925. Tubo d’acciaio e pelle nera, nell’angolo del living accanto allo USM.', marca: 'Knoll', img: '/img/oggetti/foto/wassily/scontornata.webp', oggetto: 'wassily' },
       { n: 'Sedie outdoor', t: 'Acciaio antracite e corda intrecciata, attorno al tavolo del terrazzo.', marca: 'Pedrali', img: P + 'pedrali.webp' },
     ],
     selezione: ['ph-5', 'usm-haller', 'tucroma', 'wassily', 'atollo'],

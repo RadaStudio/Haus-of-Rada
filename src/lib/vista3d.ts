@@ -16,7 +16,7 @@ export type Vista3D = {
   pianta?: { img: string; ox: number; oy: number; k: number; w: number; h: number };
   ordine?: number[];
   // pianta 3D fotorealistica senza soffitti, di giorno e di sera (stesse inquadrature)
-  casa?: { giorno: string; sera: string; w: number; h: number };
+  casa?: { giorno: string; sera: string; w: number; h: number; pagina?: string };  // pagina: versione scontornata per la pagina
 };
 
 const GL = '/img/progetti/green-life/';
@@ -31,7 +31,7 @@ export const VISTA3D: Record<string, Vista3D> = {
     volo: { src: '/video/green-life/film.mp4', fine: 5.6, stanza: 0 },
     pianta: { img: GL + 'green-life-pianta.webp', ox: 105, oy: 250, k: 0.896, w: 2000, h: 1091 },
     ordine: [0, 1, 2, 3, 6, 4, 7, 5],
-    casa: { giorno: GL + 'vista3d/casa-giorno.jpg', sera: GL + 'vista3d/casa-sera.jpg', w: 2816, h: 1408 },
+    casa: { giorno: GL + 'vista3d/casa-giorno.jpg', sera: GL + 'vista3d/casa-sera.jpg', w: 2816, h: 1408, pagina: GL + 'vista3d/casa-giorno-cut.webp' },
     stanze: [
       { n: 'Il terrazzo', p: '34 m² coperti rivolti a sud, il tavolo da sei e la vista su Milano.', x: 57, y: 74, img: GL + 'vista3d/terrazzo.jpg', film: 1,
         h: [68.5, 74.8], pano: P + 'terrazzo.jpg', stati: { L: P + 'terrazzo_L.jpg' }, pos: [1330, 1180], yaw0: 160, vicine: [1, 2] },
