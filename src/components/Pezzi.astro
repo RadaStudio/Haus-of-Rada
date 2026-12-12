@@ -1,0 +1,55 @@
+---
+// I pezzi protagonisti (foto prodotto) e i materiali del progetto
+import type { Pezzi } from '../lib/pezzi';
+interface Props { data: Pezzi; }
+const { data } = Astro.props;
+---
+<section class="pz" id="pezzi">
+  <div class="pz-head reveal">
+    <p class="eyebrow">I dettagli</p>
+    <h2 class="pz-title">Pezzi protagonisti e materiali</h2>
+  </div>
+  <div class="pz-grid">
+    {data.pezzi.map((p, i) => (
+      <article class="pz-card reveal" style={`--d:${i * 60}ms`}>
+        <div class="pz-img"><img src={p.img} alt={p.n} loading="lazy" decoding="async" /></div>
+        <h3>{p.n}</h3>
+        <p>{p.t}</p>
+        <span class="pz-marca">{p.marca}</span>
+      </article>
+    ))}
+  </div>
+  {data.moodboard && (
+    <div class="pz-mat reveal">
+      <figure><img src={data.moodboard} alt="Moodboard dei materiali: campioni reali" loading="lazy" decoding="async" /></figure>
+      <div class="pz-pal">
+        <p class="eyebrow">Palette</p>
+        <ul>
+          {data.palette?.map(([n, c]) => <li><i style={`background:${c}`}></i>{n}</li>)}
+        </ul>
+        <p class="pz-note">Rovere a spina, noce scuro, Calacatta, pelle nera e cromo, velluto rosso ciliegia: gli stessi campioni che vedi nei render.</p>
+      </div>
+    </div>
+  )}
+</section>
+
+<style>
+  .pz { margin-top: clamp(70px, 10vh, 120px); scroll-margin-top: 90px; }
+  .pz-title { font-family: var(--serif); font-weight: 300; font-size: clamp(30px, 4vw, 50px); line-height: 1.05; margin: 8px 0 0; }
+  .pz-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(14px, 2vw, 26px); margin-top: 30px; }
+  .pz-card { display: flex; flex-direction: column; gap: 6px; transition-delay: var(--d); }
+  .pz-img { aspect-ratio: 1; display: grid; place-items: center; padding: 18px; background: #F7F3EC; border: 1px solid var(--line); margin-bottom: 8px; overflow: hidden; }
+  .pz-img img { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+  .pz-card:hover .pz-img img { transform: scale(1.06); }
+  .pz-card h3 { font-family: var(--serif); font-weight: 400; font-size: 19px; margin: 0; }
+  .pz-card p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-soft); }
+  .pz-marca { font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--amber, #A8743A); margin-top: 2px; }
+  .pz-mat { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); align-items: center; margin-top: clamp(36px, 6vh, 64px); }
+  .pz-mat figure { margin: 0; }
+  .pz-mat img { width: 100%; display: block; }
+  .pz-pal ul { list-style: none; padding: 0; margin: 12px 0 18px; display: grid; gap: 10px; }
+  .pz-pal li { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  .pz-pal i { width: 34px; height: 22px; border: 1px solid rgba(0, 0, 0, .08); }
+  .pz-note { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink-soft); max-width: 40ch; }
+  @media (max-width: 960px) { .pz-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pz-mat { grid-template-columns: 1fr; } }
+</style>

@@ -9,6 +9,8 @@ import Vista3D from '../../components/Vista3D.astro';
 import Esperienza from '../../components/Esperienza.astro';
 import { VISTA3D } from '../../lib/vista3d';
 import { PROCESSO } from '../../lib/processo';
+import Pezzi from '../../components/Pezzi.astro';
+import { PEZZI } from '../../lib/pezzi';
 import { getCollection } from 'astro:content';
 
 export async function getStaticPaths() {
@@ -60,12 +62,12 @@ const passi = PROCESSO[entry.id] ?? [];
       {cine && (
         <nav class="d-nav" aria-label="Sezioni del progetto">
           <a href="#progetto">Il progetto</a>
-          {VISTA3D[entry.id] && <a href="#vista-3d">Entra · 360°</a>}
-          {ESPLORA[entry.id] && <a href="#luce">La luce</a>}
           <a href="#render">Render</a>
+          {PEZZI[entry.id] && <a href="#pezzi">Dettagli</a>}
+          {VISTA3D[entry.id] && <a href="#vista-3d">Entra in casa</a>}
+          {ESPLORA[entry.id] && <a href="#luce">La luce</a>}
           <a href="#film">Il film</a>
           <a href="#processo">Il processo</a>
-          {p.disegni.length > 0 && <a href="#disegni">Disegni</a>}
         </nav>
       )}
     </div>
@@ -85,10 +87,19 @@ const passi = PROCESSO[entry.id] ?? [];
 
       {cine ? (
         <>
-          {VISTA3D[entry.id] && (VISTA3D[entry.id].esterno ? <Esperienza data={VISTA3D[entry.id]} titolo={p.titolo} /> : <Vista3D data={VISTA3D[entry.id]} titolo={p.titolo} />)}
-          {ESPLORA[entry.id] && <div id="luce" class="d-anchor"><Esplora data={ESPLORA[entry.id]} titolo={p.titolo} cover={p.cover} film={film?.poster} vista3d={VISTA3D[entry.id]?.giorno} /></div>}
-          <h2 class="d-section-title" id="render">Immagini del progetto</h2>
-          <Gallery tono={p.tono} immagini={p.gallery} didascalie={p.didascalie} titolo={p.titolo} />
+          <div class="natura natura--sub">
+            {p.natura.map((n) => (
+              <div class="n reveal">
+                <div class="k">{n.k}</div>
+                <p>{n.t}</p>
+              </div>
+            ))}
+          </div>
+          <h2 class="d-section-title" id="render">I render</h2>
+          <Gallery tono={p.tono} immagini={p.gallery} didascalie={p.didascalie} titolo={p.titolo} vetrina />
+          {PEZZI[entry.id] && <Pezzi data={PEZZI[entry.id]} />}
+          {VISTA3D[entry.id] && (VISTA3D[entry.id].casa ? <Esperienza data={VISTA3D[entry.id]} titolo={p.titolo} /> : <Vista3D data={VISTA3D[entry.id]} titolo={p.titolo} />)}
+          {ESPLORA[entry.id] && <div id="luce" class="d-anchor"><Esplora data={ESPLORA[entry.id]} titolo={p.titolo} cover={p.cover} senzaAltro /></div>}
           <Film data={film!} titolo={p.titolo} />
           <h2 class="d-section-title" id="processo">Il processo</h2>
           {passi.length > 0 && (
@@ -98,14 +109,6 @@ const passi = PROCESSO[entry.id] ?? [];
               ))}
             </ol>
           )}
-          <div class="natura natura--sub">
-            {p.natura.map((n) => (
-              <div class="n reveal">
-                <div class="k">{n.k}</div>
-                <p>{n.t}</p>
-              </div>
-            ))}
-          </div>
         </>
       ) : (
         <>
@@ -122,7 +125,7 @@ const passi = PROCESSO[entry.id] ?? [];
           <h2 class="d-section-title">Immagini del progetto</h2>
           <Gallery tono={p.tono} immagini={p.gallery} didascalie={p.didascalie} titolo={p.titolo} />
 
-          {VISTA3D[entry.id] && (VISTA3D[entry.id].esterno ? <Esperienza data={VISTA3D[entry.id]} titolo={p.titolo} /> : <Vista3D data={VISTA3D[entry.id]} titolo={p.titolo} />)}
+          {VISTA3D[entry.id] && (VISTA3D[entry.id].casa ? <Esperienza data={VISTA3D[entry.id]} titolo={p.titolo} /> : <Vista3D data={VISTA3D[entry.id]} titolo={p.titolo} />)}
 
           {ESPLORA[entry.id] && <Esplora data={ESPLORA[entry.id]} titolo={p.titolo} cover={p.cover} film={film?.poster} vista3d={VISTA3D[entry.id]?.giorno} />}
         </>

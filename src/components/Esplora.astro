@@ -1,13 +1,13 @@
 ---
 import type { Esplora } from '../lib/esplora';
-interface Props { data: Esplora; titolo: string; cover?: string; film?: string; vista3d?: string; }
-const { data, titolo, cover, film, vista3d } = Astro.props;
+interface Props { data: Esplora; titolo: string; cover?: string; film?: string; vista3d?: string; senzaAltro?: boolean; }
+const { data, titolo, cover, film, vista3d, senzaAltro = false } = Astro.props;
 const first = data.viste[0];
 ---
 <section class="esplora reveal" data-esplora={JSON.stringify(data.viste)}>
   <div class="ex-head">
-    <h2 class="ex-title">Esplora la casa</h2>
-    <p>Scegli un punto sulla pianta e cambia la luce: stessa inquadratura, dal giorno alla sera.</p>
+    <h2 class="ex-title">{senzaAltro ? 'La luce, dal giorno alla sera' : 'Esplora la casa'}</h2>
+    <p>{senzaAltro ? 'Tre inquadrature in alta definizione: scegli il punto sulla pianta e fai scorrere la luce.' : 'Scegli un punto sulla pianta e cambia la luce: stessa inquadratura, dal giorno alla sera.'}</p>
   </div>
   <div class="ex-grid">
     <div>
@@ -48,7 +48,7 @@ const first = data.viste[0];
       </ul>
     </aside>
   </div>
-  <div class="ex-more">
+  {!senzaAltro && <div class="ex-more">
     {vista3d ? (
       <a class="ex-film" href="#vista-3d">
         <div class="ex-thumb" style={`background-image:url(${vista3d}); background-color:#EFE8DA; background-size:contain; background-repeat:no-repeat`}><span>Guarda</span></div>
@@ -75,7 +75,7 @@ const first = data.viste[0];
         <p>Un minuto e mezzo dal terrazzo all’ingresso, i dettagli dei pezzi e il passaggio dal giorno alla sera.</p>
       </article>
     )}
-  </div>
+  </div>}
 </section>
 
 <script>

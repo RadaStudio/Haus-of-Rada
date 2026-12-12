@@ -6,8 +6,9 @@ interface Props {
   immagini?: string[];
   didascalie?: string[];
   titolo?: string;
+  vetrina?: boolean;  // render in grande: il primo e l'ultimo a tutta larghezza, gli altri a coppie, con visore a schermo intero
 }
-const { tono = 'stone', immagini = [], didascalie = [], titolo = '' } = Astro.props;
+const { tono = 'stone', immagini = [], didascalie = [], titolo = '', vetrina = false } = Astro.props;
 const toneClass = `frame--${tono}`;
 // ritmo: grande, alta, poi a coppie
 const ritmo = ['big', 'tall', 'wide', 'wide', '', '', ''];
@@ -20,7 +21,25 @@ const cells = [
   { cls: '', label: 'scatto d’ambiente', tone: false },
 ];
 ---
-{immagini.length > 0 ? (
+{immagini.length > 0 && vetrina ? (
+  <div class="vetrina">
+    {immagini.map((src, i) => (
+      <figure class:list={['v', (i === 0 || (i === immagini.length - 1 && immagini.length % 2 === 0)) && 'full', 'reveal']}>
+        <button type="button" class="v-open" data-i={i} aria-label={`Apri a schermo intero: ${didascalie[i] ?? 'immagine ' + (i + 1)}`}>
+          <img src={src} alt={didascalie[i] ?? `${titolo} — immagine ${i + 1}`} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />
+        </button>
+        {didascalie[i] && <figcaption><span>{String(i + 1).padStart(2, '0')}</span>{didascalie[i]}</figcaption>}
+      </figure>
+    ))}
+    <dialog class="v-box" aria-label="Render a schermo intero">
+      <img alt="" />
+      <p class="v-cap"></p>
+      <button type="button" class="v-x" aria-label="Chiudi">✕</button>
+      <button type="button" class="v-prev" aria-label="Precedente">←</button>
+      <button type="button" class="v-next" aria-label="Successiva">→</button>
+    </dialog>
+  </div>
+) : immagini.length > 0 ? (
   <div class="gallery">
     {immagini.map((src, i) => (
       <figure class:list={['g', 'ph', ritmo[i] ?? '']}>
@@ -39,7 +58,48 @@ const cells = [
   </div>
 )}
 
+<script>
+  document.querySelectorAll<HTMLElement>('.vetrina').forEach((v) => {
+    const box = v.querySelector('dialog') as HTMLDialogElement, img = box.querySelector('img')!, cap = box.querySelector('.v-cap')!;
+    const figs = [...v.querySelectorAll('figure')];
+    let k = 0;
+    const show = (i: number) => {
+      k = (i + figs.length) % figs.length;
+      const src = figs[k].querySelector('img')!; img.src = src.currentSrc || src.src; img.alt = src.alt;
+      cap.textContent = figs[k].querySelector('figcaption')?.textContent?.replace(/^\d+/, '') ?? '';
+    };
+    v.querySelectorAll<HTMLElement>('.v-open').forEach((b) => b.addEventListener('click', () => { show(+b.dataset.i!); box.showModal(); }));
+    box.querySelector('.v-x')!.addEventListener('click', () => box.close());
+    box.querySelector('.v-prev')!.addEventListener('click', () => show(k - 1));
+    box.querySelector('.v-next')!.addEventListener('click', () => show(k + 1));
+    box.addEventListener('click', (e) => { if (e.target === box) box.close(); });
+    box.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') show(k - 1); if (e.key === 'ArrowRight') show(k + 1); });
+    let x0 = 0; box.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+    box.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) show(k + (dx < 0 ? 1 : -1)); });
+  });
+</script>
+
 <style>
+  .vetrina { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(12px, 1.6vw, 22px); margin-top: 18px; }
+  .v { margin: 0; }
+  .v.full { grid-column: 1 / -1; }
+  .v-open { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; overflow: hidden; }
+  .v-open img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transition: transform 1.2s cubic-bezier(.2, .7, .2, 1); }
+  .v.full .v-open img { aspect-ratio: 16 / 9; }
+  .v-open:hover img { transform: scale(1.025); }
+  .v figcaption { display: flex; gap: 10px; font-size: 12.5px; letter-spacing: .04em; color: var(--ink-soft); margin-top: 9px; }
+  .v figcaption span { color: var(--amber, #A8743A); font-size: 11px; letter-spacing: .12em; }
+  .v-box { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0e0d0b; color: #F5EFE2; }
+  .v-box::backdrop { background: rgba(10, 9, 7, .92); }
+  .v-box[open] { display: grid; place-items: center; }
+  .v-box img { max-width: 100vw; max-height: calc(100dvh - 70px); object-fit: contain; }
+  .v-cap { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; margin: 0; font-size: 13px; letter-spacing: .06em; color: rgba(245, 239, 226, .8); }
+  .v-box button { position: absolute; border: 1px solid rgba(245, 239, 226, .3); background: rgba(20, 19, 15, .5); color: #F5EFE2; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; font-size: 16px; }
+  .v-x { top: 16px; right: 16px; }
+  .v-prev { left: 16px; top: 50%; transform: translateY(-50%); }
+  .v-next { right: 16px; top: 50%; transform: translateY(-50%); }
+  @media (max-width: 700px) { .vetrina { grid-template-columns: 1fr; } .v.full .v-open img { aspect-ratio: 4 / 3; } .v-prev, .v-next { display: none; } }
+
   .gallery { display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(14px, 2vw, 24px); margin-top: 16px; }
   .g {
     border: 1px solid var(--line);
