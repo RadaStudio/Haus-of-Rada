@@ -1,0 +1,402 @@
+---
+// Storia di un oggetto di design: apertura a tutto schermo, anatomia animata allo scorrimento,
+// capitoli, linea del tempo, dove compare, l'oggetto in un nostro progetto, acquisto e fonti.
+import type { Oggetto } from '../lib/oggetti';
+import { OGGETTI } from '../lib/oggetti';
+interface Props { o: Oggetto; }
+const { o } = Astro.props;
+const i = OGGETTI.findIndex((x) => x.slug === o.slug);
+const next = OGGETTI[(i + 1) % OGGETTI.length];
+const ext = (u: string) => /^https?:/.test(u);
+---
+<article class="so" style={`--acc:${o.colore};--bg:${o.fondo};--ink:${o.inchiostro}`} data-obj={o.slug}>
+  <!-- apertura -->
+  <header class="so-hero">
+    <div class="so-hero-txt">
+      <a class="so-back" href="/journal">← Journal · Storie di oggetti</a>
+      <p class="so-kick">{o.anno} · {o.luogo}</p>
+      <h1>{o.nome}</h1>
+      <p class="so-sub">{o.sottotitolo}</p>
+      <p class="so-by">{o.designer} <span>per</span> {o.marchio}</p>
+    </div>
+    <div class="so-hero-obj">
+      {o.img ? <img src={o.img} alt={o.nome} class="so-hero-img" /> : <img src={o.inCasa.img} alt={o.nome} class="so-hero-photo" />}
+    </div>
+    <span class="so-scroll" aria-hidden="true">Scorri</span>
+  </header>
+
+  <!-- attacco + scheda -->
+  <section class="so-open">
+    <p class="so-lead reveal">{o.attacco}</p>
+    <dl class="so-card reveal">
+      {o.scheda.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+    </dl>
+  </section>
+
+  <!-- anatomia: si scompone con lo scorrimento -->
+  <section class="anat" aria-label={o.anatomia.titolo}>
+    <div class="anat-in">
+      <div class="anat-txt">
+        <p class="so-eyebrow">Anatomia</p>
+        <h2>{o.anatomia.titolo}</h2>
+        <p>{o.anatomia.testo}</p>
+        <ol class="anat-list">{o.anatomia.parti.map((p, k) => <li data-i={k}><b>{String(k + 1).padStart(2, '0')}</b>{p}</li>)}</ol>
+      </div>
+      <div class="anat-fig">
+        {o.slug === 'ph-5' && (
+          <svg viewBox="0 0 600 600" role="img" aria-label="La PH 5 scomposta">
+            <defs>
+              <linearGradient id="sh1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#E9773A"/><stop offset="1" stop-color="#B9461F"/></linearGradient>
+              <linearGradient id="sh2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F3A35C"/><stop offset="1" stop-color="#D2652C"/></linearGradient>
+              <linearGradient id="sh3" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F7CF7E"/><stop offset="1" stop-color="#E2A24B"/></linearGradient>
+              <radialGradient id="glow"><stop offset="0" stop-color="#FFF4D8" stop-opacity=".95"/><stop offset="1" stop-color="#FFE0A0" stop-opacity="0"/></radialGradient>
+            </defs>
+            <line x1="300" y1="0" x2="300" y2="200" stroke="#2a2a2a" stroke-width="2"/>
+            <g class="ray" data-ray>
+              <path d="M300 300 L170 285 L120 470 M300 300 L430 285 L480 470 M300 300 L240 345 L215 560 M300 300 L360 345 L385 560" fill="none" stroke="#F6C46A" stroke-width="1.6" stroke-dasharray="5 7" opacity=".9"/>
+            </g>
+            <g data-dy="0"><circle cx="300" cy="300" r="60" fill="url(#glow)" class="bulb-glow"/><ellipse cx="300" cy="300" rx="15" ry="19" fill="#FFF7E2" stroke="#d8c7a0"/></g>
+            <g data-dy="-150" data-i="0"><rect x="290" y="196" width="20" height="26" rx="3" fill="#B9461F"/><path d="M228 252 Q300 196 372 252 L366 258 Q300 210 234 258Z" fill="url(#sh1)"/></g>
+            <g data-dy="-70" data-i="1"><path d="M110 300 Q300 218 490 300 L482 310 Q300 236 118 310Z" fill="url(#sh2)"/></g>
+            <g data-dy="70" data-i="2"><path d="M196 352 Q300 304 404 352 L398 360 Q300 318 202 360Z" fill="url(#sh3)"/></g>
+            <g data-dy="20" data-dx="0" data-i="3"><path d="M250 282 Q300 262 350 282" fill="none" stroke="#F2E6D2" stroke-width="5"/><path d="M262 326 Q300 312 338 326" fill="none" stroke="#F2E6D2" stroke-width="5"/></g>
+            <g data-dy="150" data-i="4"><ellipse cx="300" cy="374" rx="34" ry="7" fill="#3E64A8"/></g>
+          </svg>
+        )}
+        {o.slug === 'usm-haller' && (
+          <svg viewBox="0 0 600 600" role="img" aria-label="Lo USM Haller scomposto">
+            <defs>
+              <radialGradient id="ball" cx=".35" cy=".35"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c9cdd0"/><stop offset="1" stop-color="#6b7075"/></radialGradient>
+              <linearGradient id="tube" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f4f5f6"/><stop offset=".5" stop-color="#9aa0a5"/><stop offset="1" stop-color="#dfe2e4"/></linearGradient>
+              <linearGradient id="tubeV" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#f4f5f6"/><stop offset=".5" stop-color="#9aa0a5"/><stop offset="1" stop-color="#dfe2e4"/></linearGradient>
+            </defs>
+            <!-- pannelli -->
+            {[0, 1, 2].map((c) => (
+              <g data-dy={110} data-dx={(c - 1) * 30} data-i="2"><rect x={64 + c * 160} y={268} width="152" height="104" fill="#5B6B3F"/><circle cx={140 + c * 160} cy={290} r="6" fill="#c9cdd0" stroke="#7c8186"/></g>
+            ))}
+            <!-- tubi -->
+            {[0, 1, 2].map((c) => [0, 1].map((r) => (
+              <g data-dy={r ? 40 : -40} data-i="1"><rect x={66 + c * 160} y={256 + r * 128} width="148" height="9" fill="url(#tube)"/></g>
+            )))}
+            {[0, 1, 2, 3].map((c) => (
+              <g data-dx={(c - 1.5) * 26} data-i="1"><rect x={56 + c * 160} y="268" width="9" height="116" fill="url(#tubeV)"/></g>
+            ))}
+            <!-- sfere -->
+            {[0, 1, 2, 3].map((c) => [0, 1].map((r) => (
+              <g data-dx={(c - 1.5) * 26} data-dy={r ? 40 : -40} data-i="0"><circle cx={60 + c * 160} cy={260 + r * 128} r="11" fill="url(#ball)"/></g>
+            )))}
+            <!-- piedini -->
+            {[0, 1, 2, 3].map((c) => (<g data-dx={(c - 1.5) * 26} data-dy="70" data-i="4"><rect x={55 + c * 160} y="399" width="10" height="12" fill="#3a3a3a"/></g>))}
+            <!-- dettaglio della sfera -->
+            <g class="zoom" data-ray>
+              <circle cx="470" cy="150" r="70" fill="url(#ball)"/>
+              {[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([x, y]) => <circle cx={470 + x * 40} cy={150 + y * 40} r="9" fill="#3b3f43"/>)}
+              <circle cx="470" cy="150" r="11" fill="#3b3f43"/>
+              <path d="M60 260 L405 175" stroke="#9aa0a5" stroke-dasharray="4 5" fill="none"/>
+              <text x="470" y="245" text-anchor="middle" class="svg-note">la sfera: sei fori filettati</text>
+            </g>
+          </svg>
+        )}
+        {o.slug === 'tucroma' && (
+          <svg viewBox="0 0 600 600" role="img" aria-label="La Tucroma scomposta">
+            <defs>
+              <linearGradient id="chr" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#a7a9ab"/><stop offset=".7" stop-color="#eef0f1"/><stop offset="1" stop-color="#6c6f72"/></linearGradient>
+              <linearGradient id="lea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3b3a39"/><stop offset="1" stop-color="#0d0d0d"/></linearGradient>
+            </defs>
+            <path data-draw d="M150 470 L470 470 Q490 470 488 450 L470 300 Q466 280 446 280 L210 280 Q190 280 186 260 L176 150" fill="none" stroke="url(#chr)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
+            <path data-draw d="M150 470 Q130 470 134 450 L160 330 Q164 312 182 312 L430 312" fill="none" stroke="url(#chr)" stroke-width="16" stroke-linecap="round" pathLength="1"/>
+            <g data-dy="-60" data-dx="-50" data-i="1"><rect x="150" y="128" width="58" height="150" rx="26" fill="url(#lea)"/><path d="M164 150 h30 M164 200 h30" stroke="#4a4847" stroke-width="2"/></g>
+            <g data-dy="-40" data-dx="-50" data-i="2"><rect x="168" y="200" width="30" height="92" rx="5" fill="#1a1918"/><circle cx="183" cy="222" r="4" fill="#c9c9c9"/><circle cx="183" cy="270" r="4" fill="#c9c9c9"/></g>
+            <g data-dy="-90" data-i="3"><rect x="196" y="250" width="260" height="56" rx="24" fill="url(#lea)"/><circle cx="270" cy="276" r="3" fill="#4a4847"/><circle cx="330" cy="276" r="3" fill="#4a4847"/><circle cx="390" cy="276" r="3" fill="#4a4847"/></g>
+          </svg>
+        )}
+        {o.slug === 'wassily' && (
+          <svg viewBox="0 0 600 600" role="img" aria-label="La Wassily disegnata">
+            <defs><linearGradient id="chw" x1="0" x2="1"><stop offset="0" stop-color="#f4f4f2"/><stop offset=".5" stop-color="#8d8f91"/><stop offset="1" stop-color="#e6e7e8"/></linearGradient></defs>
+            <g fill="none" stroke="url(#chw)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+              <path data-draw pathLength="1" d="M120 470 L470 470 Q490 470 490 450 L490 300 L180 300 Q160 300 160 280 L160 210"/>
+              <path data-draw pathLength="1" d="M150 440 L440 440 Q456 440 454 424 L420 250 L230 120 Q216 112 206 126 L160 210"/>
+              <path data-draw pathLength="1" d="M230 470 L270 345 L450 345 Q470 345 472 365 L490 450"/>
+              <path data-draw pathLength="1" d="M270 345 L210 190"/>
+            </g>
+            <g fill="#2a2622" stroke="rgba(239,233,223,.55)" stroke-width="1.5">
+              <g data-dx="-60" data-dy="-40" data-i="1"><path d="M214 200 L262 330 L282 324 L234 192Z"/></g>
+              <g data-dy="-70" data-i="2"><path d="M270 330 L452 330 L446 352 L276 352Z"/></g>
+              <g data-dx="40" data-dy="-80" data-i="3"><rect x="300" y="282" width="180" height="20" rx="2"/></g>
+            </g>
+          </svg>
+        )}
+        {o.slug === 'atollo' && (
+          <svg viewBox="0 0 600 600" role="img" aria-label="L’Atollo scomposta">
+            <defs>
+              <linearGradient id="bk" x1="0" x2="1"><stop offset="0" stop-color="#2b2b2b"/><stop offset=".35" stop-color="#5c5c5c"/><stop offset=".55" stop-color="#121212"/><stop offset="1" stop-color="#050505"/></linearGradient>
+              <radialGradient id="aglow" cx=".5" cy=".2"><stop offset="0" stop-color="#FFE9B8" stop-opacity=".95"/><stop offset="1" stop-color="#FFE9B8" stop-opacity="0"/></radialGradient>
+            </defs>
+            <ellipse cx="300" cy="420" rx="180" ry="80" fill="url(#aglow)" class="lamp-on"/>
+            <g data-dy="40" data-i="3"><rect x="270" y="400" width="60" height="150" fill="url(#bk)"/><ellipse cx="300" cy="550" rx="30" ry="6" fill="#050505"/></g>
+            <g data-dy="-20" data-i="2"><path d="M270 402 L300 292 L330 402Z" fill="url(#bk)"/></g>
+            <g data-dy="-60" data-i="1"><rect x="286" y="286" width="28" height="5" fill="#FFE3A3" class="lamp-slit"/></g>
+            <g data-dy="-110" data-i="0"><path d="M180 290 A120 120 0 0 1 420 290 Z" fill="url(#bk)"/><path d="M180 290 L420 290" stroke="#f3f0e8" stroke-width="2"/></g>
+          </svg>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <!-- capitoli -->
+  <section class="so-chap">
+    {o.capitoli.map((c) => (
+      <div class="ch reveal">
+        <span class="ch-k">{c.k}</span>
+        <div><h3>{c.titolo}</h3>{c.testo.map((t) => <p>{t}</p>)}</div>
+      </div>
+    ))}
+    {o.citazione && (
+      <blockquote class="so-quote reveal"><p>{o.citazione.t}</p><cite><a href={o.citazione.url} target="_blank" rel="noopener">{o.citazione.chi}</a></cite></blockquote>
+    )}
+  </section>
+
+  <!-- linea del tempo -->
+  <section class="so-time reveal" aria-label="Linea del tempo">
+    {o.linea.map((l) => <div class="tm"><b>{l.a}</b><span>{l.t}</span></div>)}
+  </section>
+
+  <!-- in casa nostra -->
+  <section class="so-home">
+    <figure class="reveal"><img src={o.inCasa.img} alt={o.inCasa.didascalia} loading="lazy" /></figure>
+    <div class="reveal">
+      <p class="so-eyebrow">Nei nostri progetti</p>
+      <h2>{o.inCasa.progetto}</h2>
+      <p>{o.inCasa.didascalia}.</p>
+      <a class="so-link" href={o.inCasa.url}>Guarda il progetto →</a>
+    </div>
+  </section>
+
+  <!-- dove compare -->
+  <section class="so-where">
+    <p class="so-eyebrow reveal">Dove lo trovi</p>
+    <div class="wh-grid">
+      {o.doveLoTrovi.map((d) => (
+        <div class="wh reveal">
+          <h3>{d.k}</h3><p>{d.t}</p>
+          {d.url && <a href={d.url} target="_blank" rel="noopener">Fonte ↗</a>}
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- acquisto -->
+  <section class="so-buy" id="acquista">
+    <div class="buy-head reveal">
+      <p class="so-eyebrow">Portarlo a casa</p>
+      <h2>Originale, varianti e alternative</h2>
+      <p>Prezzi indicativi rilevati a dicembre 2026 presso produttori e rivenditori autorizzati. Niente copie: le alternative sono originali in misure diverse, di seconda mano o d’epoca.</p>
+    </div>
+    <div class="buy-cols">
+      <div class="reveal">
+        <h3>Colori e finiture</h3>
+        <ul class="sw">{o.colori.map(([n, c]) => <li><i style={`background:${c}`}></i>{n}</li>)}</ul>
+      </div>
+      <div class="reveal">
+        <h3>L’originale</h3>
+        {o.originale.map((x) => (
+          <a class="offer" href={x.url} target={ext(x.url) ? '_blank' : undefined} rel={ext(x.url) ? 'sponsored nofollow noopener' : undefined}>
+            <span class="of-n">{x.n}</span><span class="of-nota">{x.nota}</span>
+            <span class="of-p">{x.prezzo}</span><span class="of-d">{x.dove} {ext(x.url) ? '↗' : '→'}</span>
+          </a>
+        ))}
+        <h3 class="mt">Spendere meno, senza copie</h3>
+        {o.alternative.map((x) => (
+          <a class="offer" href={x.url} target={ext(x.url) ? '_blank' : undefined} rel={ext(x.url) ? 'sponsored nofollow noopener' : undefined}>
+            <span class="of-n">{x.n}</span><span class="of-nota">{x.nota}</span>
+            <span class="of-p">{x.prezzo}</span><span class="of-d">{x.dove} {ext(x.url) ? '↗' : '→'}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+    <div class="consult reveal">
+      <div>
+        <p class="so-eyebrow">Consulenza d’acquisto</p>
+        <h3>Lo cerchiamo noi, al prezzo giusto</h3>
+        <p>Misure, colore, rivenditore e disponibilità: ti diciamo quale versione funziona nella tua casa, cerchiamo l’originale usato o d’epoca e, dove possibile, un codice o un prezzo riservato.</p>
+      </div>
+      <a class="consult-btn" href={`/contatti?oggetto=${encodeURIComponent(o.nome)}`}>Chiedi una consulenza →</a>
+    </div>
+  </section>
+
+  <footer class="so-foot">
+    <div class="src reveal">
+      <p class="so-eyebrow">Fonti</p>
+      <ul>{o.fonti.map((f) => <li><a href={f.url} target="_blank" rel="noopener">{f.label} ↗</a></li>)}</ul>
+    </div>
+    <a class="so-next reveal" href={`/journal/${next.slug}`}><span>Prossima storia</span><b>{next.nome}</b><em>{next.designer} · {next.anno}</em></a>
+  </footer>
+</article>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.so').forEach((so) => {
+    const anat = so.querySelector<HTMLElement>('.anat')!;
+    const parts = [...anat.querySelectorAll<SVGGElement>('[data-dx],[data-dy]')];
+    const draws = [...anat.querySelectorAll<SVGPathElement>('[data-draw]')];
+    const rays = [...anat.querySelectorAll<SVGElement>('[data-ray]')];
+    const items = [...anat.querySelectorAll<HTMLElement>('.anat-list li')];
+    const on = [...anat.querySelectorAll<SVGElement>('.lamp-on, .bulb-glow')];
+    const slug = so.dataset.obj;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const heroImg = so.querySelector<HTMLElement>('.so-hero-obj');
+    const clamp = (x: number) => Math.max(0, Math.min(1, x));
+    const ease = (x: number) => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    let raf = 0;
+    const frame = () => {
+      raf = 0;
+      const r = anat.getBoundingClientRect(), vh = innerHeight;
+      const p = reduce ? 1 : clamp(-r.top / Math.max(1, r.height - vh));
+      // l'Atollo si scompone a metà corsa e si ricompone accesa; gli altri restano aperti
+      const e = slug === 'atollo' ? Math.sin(Math.PI * clamp(p * 1.15)) : ease(clamp(p * 1.4 - .1));
+      parts.forEach((g) => {
+        const dx = +(g.dataset.dx || 0), dy = +(g.dataset.dy || 0);
+        g.style.transform = `translate(${dx * e}px, ${dy * e}px)`;
+      });
+      draws.forEach((d, k) => { d.style.strokeDasharray = '1'; d.style.strokeDashoffset = String(1 - clamp(p * 2.2 - k * .15)); });
+      rays.forEach((x) => (x.style.opacity = String(clamp((p - .35) * 3))));
+      on.forEach((x) => (x.style.opacity = String(slug === 'atollo' ? clamp((p - .7) * 4) : .35 + .65 * clamp(p * 2))));
+      items.forEach((li, k) => li.classList.toggle('on', p > .08 + k * (.75 / items.length)));
+      if (heroImg && !reduce) { const t = clamp(scrollY / vh); heroImg.style.transform = `translateY(${t * 60}px) scale(${1 + t * .06})`; }
+    };
+    const req = () => { if (!raf) raf = requestAnimationFrame(frame); };
+    addEventListener('scroll', req, { passive: true }); addEventListener('resize', req); frame();
+  });
+</script>
+
+<style>
+  .so { --pad2: clamp(20px, 5vw, 72px); }
+  .so-eyebrow { font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--acc); margin: 0 0 10px; }
+  .so h2 { font-family: var(--serif); font-weight: 300; font-size: clamp(30px, 4.4vw, 56px); line-height: 1.02; margin: 0 0 14px; }
+
+  /* apertura */
+  .so-hero { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: clamp(20px, 4vw, 60px); padding: calc(var(--nav-h, 80px) + 4vh) var(--pad2) 8vh; background: var(--bg); color: var(--ink); overflow: hidden; }
+  .so-back { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: inherit; opacity: .65; text-decoration: none; }
+  .so-back:hover { opacity: 1; }
+  .so-kick { margin: 34px 0 6px; font-size: 12px; letter-spacing: .26em; text-transform: uppercase; color: var(--acc); }
+  .so-hero h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(72px, 13vw, 200px); line-height: .86; letter-spacing: -.03em; margin: 0; color: inherit; }
+  .so-sub { font-family: var(--serif); font-style: italic; font-size: clamp(20px, 2.4vw, 30px); margin: 18px 0 22px; max-width: 18ch; line-height: 1.15; }
+  .so-by { font-size: 14px; letter-spacing: .06em; margin: 0; }
+  .so-by span { opacity: .55; margin: 0 4px; }
+  .so-hero-obj { display: grid; place-items: center; will-change: transform; }
+  .so-hero-img { width: min(100%, 720px); max-height: 70vh; object-fit: contain; filter: drop-shadow(0 40px 40px rgba(0, 0, 0, .22)); animation: soin 1.4s cubic-bezier(.2, .7, .2, 1) both; }
+  .so-hero-photo { width: 100%; max-height: 72vh; object-fit: cover; border-radius: 4px; animation: soin 1.4s cubic-bezier(.2, .7, .2, 1) both; }
+  @keyframes soin { from { opacity: 0; transform: translateY(40px) scale(.96); } }
+  .so-scroll { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); font-size: 10px; letter-spacing: .3em; text-transform: uppercase; opacity: .55; }
+  .so-scroll::after { content: ''; display: block; width: 1px; height: 34px; background: currentColor; margin: 8px auto 0; animation: sodrop 2s ease-in-out infinite; transform-origin: top; }
+  @keyframes sodrop { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+
+  /* attacco */
+  .so-open { max-width: 1240px; margin: 0 auto; padding: clamp(60px, 12vh, 140px) var(--pad2); display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(30px, 6vw, 90px); align-items: start; }
+  .so-lead { font-family: var(--serif); font-size: clamp(24px, 2.8vw, 38px); line-height: 1.28; margin: 0; }
+  .so-card { margin: 0; border-top: 2px solid var(--acc); }
+  .so-card div { display: grid; grid-template-columns: 110px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .so-card dt { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); }
+  .so-card dd { margin: 0; font-size: 14.5px; }
+
+  /* anatomia */
+  .anat { height: 300vh; position: relative; background: #12110f; color: #efe9df; }
+  .anat-in { position: sticky; top: 0; height: 100svh; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr); align-items: center; gap: clamp(20px, 4vw, 60px); padding: var(--nav-h, 80px) var(--pad2) 4vh; max-width: 1400px; margin: 0 auto; }
+  .anat-txt h2 { color: #f5efe4; }
+  .anat-txt > p:not(.so-eyebrow) { color: rgba(239, 233, 223, .72); max-width: 42ch; }
+  .anat-list { list-style: none; padding: 0; margin: 26px 0 0; display: grid; gap: 10px; }
+  .anat-list li { display: flex; gap: 14px; align-items: baseline; font-size: 15px; opacity: .25; transform: translateX(-8px); transition: opacity .5s, transform .5s; }
+  .anat-list li.on { opacity: 1; transform: none; }
+  .anat-list b { font-size: 11px; color: var(--acc); letter-spacing: .1em; min-width: 22px; font-weight: 500; }
+  .so[data-obj='atollo'] .anat-list b, .so[data-obj='tucroma'] .anat-list b, .so[data-obj='wassily'] .anat-list b { color: #d8c9a8; }
+  .anat-fig svg { width: 100%; max-height: 78svh; display: block; overflow: visible; }
+  .anat-fig g { transition: transform .08s linear; }
+  .svg-note { fill: #cfd3d6; font-size: 15px; letter-spacing: .04em; font-family: inherit; }
+  .ray, .zoom { opacity: 0; }
+
+  /* capitoli */
+  .so-chap { max-width: 1000px; margin: 0 auto; padding: clamp(70px, 12vh, 140px) var(--pad2) 30px; display: grid; gap: clamp(40px, 7vh, 80px); }
+  .ch { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 20px; }
+  .ch-k { font-family: var(--serif); font-size: 46px; line-height: 1; color: var(--acc); }
+  .so[data-obj='atollo'] .ch-k { color: #A8743A; }
+  .ch h3 { font-family: var(--serif); font-weight: 400; font-size: clamp(24px, 2.6vw, 32px); margin: 4px 0 12px; }
+  .ch p { font-size: 17px; line-height: 1.7; margin: 0 0 12px; color: var(--ink-soft); max-width: 62ch; }
+  .so-quote { margin: 10px 0 0; padding: clamp(30px, 6vh, 60px) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: center; }
+  .so-quote p { font-family: var(--serif); font-style: italic; font-size: clamp(28px, 4vw, 52px); line-height: 1.12; margin: 0 0 14px; }
+  .so-quote cite { font-style: normal; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+  .so-quote a { color: var(--ink-soft); }
+
+  /* linea del tempo */
+  .so-time { max-width: 1240px; margin: clamp(40px, 8vh, 90px) auto 0; padding: 0 var(--pad2); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); gap: 0; overflow-x: auto; scrollbar-width: none; }
+  .so-time::-webkit-scrollbar { display: none; }
+  .tm { border-top: 2px solid var(--acc); padding: 16px 18px 0 0; position: relative; }
+  .tm::before { content: ''; position: absolute; top: -7px; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--acc); }
+  .so[data-obj='atollo'] .tm { border-color: #141414; }
+  .tm b { display: block; font-family: var(--serif); font-weight: 400; font-size: 30px; margin-bottom: 6px; }
+  .tm span { font-size: 13.5px; color: var(--ink-soft); line-height: 1.45; }
+
+  /* nei nostri progetti */
+  .so-home { max-width: 1240px; margin: clamp(80px, 14vh, 160px) auto 0; padding: 0 var(--pad2); display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 70px); align-items: center; }
+  .so-home figure { margin: 0; overflow: hidden; }
+  .so-home img { width: 100%; display: block; aspect-ratio: 4 / 3; object-fit: cover; }
+  .so-home p { color: var(--ink-soft); }
+  .so-link { display: inline-block; margin-top: 6px; color: var(--ink); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 3px; }
+
+  /* dove */
+  .so-where { max-width: 1240px; margin: clamp(80px, 14vh, 160px) auto 0; padding: 0 var(--pad2); }
+  .wh-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: clamp(18px, 2.4vw, 34px); }
+  .wh { border-top: 1px solid var(--ink); padding-top: 16px; }
+  .wh h3 { font-family: var(--serif); font-weight: 400; font-size: 22px; margin: 0 0 8px; }
+  .wh p { margin: 0 0 10px; font-size: 14.5px; line-height: 1.6; color: var(--ink-soft); }
+  .wh a { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
+
+  /* acquisto */
+  .so-buy { margin-top: clamp(90px, 16vh, 180px); background: var(--bg); color: var(--ink); padding: clamp(60px, 10vh, 120px) var(--pad2); }
+  .buy-head { max-width: 1240px; margin: 0 auto 40px; }
+  .buy-head p:last-child { max-width: 64ch; opacity: .75; }
+  .buy-cols { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); gap: clamp(24px, 5vw, 70px); }
+  .buy-cols h3 { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; margin: 0 0 14px; font-weight: 500; }
+  .buy-cols h3.mt { margin-top: 34px; }
+  .sw { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .sw li { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  .sw i { width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12), 0 2px 6px rgba(0, 0, 0, .1); }
+  .offer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 20px; padding: 16px 0; border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); color: inherit; text-decoration: none; transition: padding .3s; }
+  .offer:hover { padding-left: 8px; }
+  .of-n { font-family: var(--serif); font-size: 20px; }
+  .of-p { grid-column: 2; grid-row: 1; font-size: 15px; font-weight: 500; text-align: right; }
+  .of-nota { font-size: 13.5px; opacity: .7; }
+  .of-d { grid-column: 2; grid-row: 2; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; text-align: right; }
+  .consult { max-width: 1240px; margin: clamp(40px, 7vh, 70px) auto 0; display: flex; align-items: center; justify-content: space-between; gap: 24px 40px; flex-wrap: wrap; padding: clamp(24px, 4vw, 40px); background: var(--ink); color: var(--bg); }
+  .consult .so-eyebrow { color: inherit; opacity: .7; }
+  .consult h3 { font-family: var(--serif); font-weight: 400; font-size: clamp(24px, 3vw, 34px); margin: 0 0 8px; }
+  .consult p:last-child { margin: 0; max-width: 60ch; opacity: .8; font-size: 15px; }
+  .consult-btn { flex: none; background: var(--bg); color: var(--ink); text-decoration: none; padding: 16px 24px; border-radius: 999px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; }
+
+  /* piede */
+  .so-foot { max-width: 1240px; margin: 0 auto; padding: clamp(60px, 10vh, 110px) var(--pad2); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: end; }
+  .src ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .src a { font-size: 13.5px; color: var(--ink-soft); }
+  .so-next { justify-self: end; text-align: right; text-decoration: none; color: var(--ink); }
+  .so-next span { display: block; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-soft); }
+  .so-next b { display: block; font-family: var(--serif); font-weight: 300; font-size: clamp(48px, 8vw, 110px); line-height: .9; margin: 8px 0; }
+  .so-next em { font-style: normal; font-size: 13px; color: var(--ink-soft); }
+
+  @media (max-width: 860px) {
+    .so-hero { grid-template-columns: 1fr; padding-top: calc(var(--nav-h, 70px) + 3vh); min-height: auto; gap: 10px; }
+    .so-hero-obj { order: -1; } .so-hero-img { max-height: 40vh; }
+    .so-kick { margin-top: 14px; }
+    .so-open, .so-home, .buy-cols, .so-foot { grid-template-columns: 1fr; }
+    .anat-in { grid-template-columns: 1fr; grid-template-rows: auto 1fr; align-content: start; gap: 6px; padding-top: calc(var(--nav-h, 70px) + 8px); }
+    .anat-txt > p:not(.so-eyebrow) { display: none; }
+    .anat-txt h2 { font-size: 26px; }
+    .anat-list { grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 8px; }
+    .anat-list li { font-size: 12.5px; }
+    .anat-fig svg { max-height: 56svh; }
+    .ch { grid-template-columns: 1fr; gap: 4px; }
+    .so-next { justify-self: start; text-align: left; }
+    .so-scroll { display: none; }
+    .offer { grid-template-columns: 1fr; }
+    .of-p, .of-d { grid-column: 1; grid-row: auto; text-align: left; }
+    .of-p { margin-top: 4px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .so-hero-img, .so-hero-photo, .so-scroll::after { animation: none; } }
+</style>

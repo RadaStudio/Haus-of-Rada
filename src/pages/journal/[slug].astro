@@ -3,6 +3,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import EditorialStamp from '../../components/EditorialStamp.astro';
 import Placeholder from '../../components/Placeholder.astro';
 import { getCollection, render } from 'astro:content';
+import StoriaOggetto from '../../components/StoriaOggetto.astro';
+import { OGGETTO } from '../../lib/oggetti';
 
 export async function getStaticPaths() {
   const storie = await getCollection('journal', ({ data }) => !data.bozza);
@@ -26,6 +28,7 @@ const indirizzi = post.indirizzi ?? [];
 const TIPO_LABEL = { hotel: 'Hotel', oggetto: 'Oggetto', luogo: 'Luogo', esperienza: 'Esperienza', store: 'Store' };
 ---
 <BaseLayout title={`${post.titolo} — Haus of Rada`} description={post.estratto ?? post.titolo} activeNav="Journal">
+  {post.oggetto && OGGETTO[post.oggetto] ? <StoriaOggetto o={OGGETTO[post.oggetto]} /> : <>
   <div class="backbar">
     <a class="backbtn" href="/journal"><span aria-hidden="true">←</span> Journal</a>
   </div>
@@ -71,6 +74,7 @@ const TIPO_LABEL = { hotel: 'Hotel', oggetto: 'Oggetto', luogo: 'Luogo', esperie
       <a class="btn btn--dark" href="/journal">Torna al Journal →</a>
     </footer>
   </article>
+  </>}
 </BaseLayout>
 
 <style>
