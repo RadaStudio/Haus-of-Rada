@@ -362,11 +362,11 @@ export const OGGETTI: Oggetto[] = [
     ],
     colori: [['Nero', '#151515'], ['Bianco', '#F1EFEA'], ['Bronzo satinato', '#8A6A45'], ['Oro satinato', '#C9A464'], ['Nickel nero satinato', '#3A3936'], ['Vetro opalino', '#F5F3EE']],
     originale: [
-      { n: 'Atollo 238, nero', nota: 'Ø 25 · H 35 cm, la misura di Green Life', prezzo: 'circa 780 €', url: 'https://shop.mohd.it/it/atollo-metallo-lampada-da-tavolo.html', dove: 'Mohd' },
-      { n: 'Atollo 238, nero', nota: 'rivenditore autorizzato', prezzo: 'circa 790 €', url: 'https://www.finnishdesignshop.com/en-gr/product/atollo-238-table-lamp-black', dove: 'Finnish Design Shop' },
+      { n: 'Atollo 239, nero', nota: 'Ø 38 · H 50 cm, la misura media: quella di Green Life', prezzo: 'prezzo da verificare', url: 'https://shop.mohd.it/it/atollo-metallo-lampada-da-tavolo.html', dove: 'Mohd' },
     ],
     alternative: [
-      { n: 'Atollo 238 nuova, fine serie', nota: 'stessa lampada da rivenditori professionali', prezzo: 'da circa 575 €', url: 'https://www.ebay.de/itm/264444928890', dove: 'eBay, venditore professionale' },
+      { n: 'Atollo 238, nero', nota: 'la versione piccola, Ø 25 · H 35 cm', prezzo: 'circa 790 €', url: 'https://www.finnishdesignshop.com/en-gr/product/atollo-238-table-lamp-black', dove: 'Finnish Design Shop' },
+      { n: 'Atollo 238 nuova, fine serie', nota: 'la versione piccola da rivenditori professionali', prezzo: 'da circa 575 €', url: 'https://www.ebay.de/itm/264444928890', dove: 'eBay, venditore professionale' },
       { n: 'Westwing Walter XL', nota: 'non è un’Atollo: lampada a fungo laccata, corpo arrotondato, H 55 cm, 2 × E27', prezzo: '169 €', url: 'https://www.westwing.it/en/large-retro-table-lamp-walter-en-24wes98562.html', dove: 'Westwing', img: '/img/oggetti/foto/atollo/alt-walter.webp' },
       { n: 'Atollo d’epoca', nota: 'prime edizioni anni ’70 e ’80, da verificare', prezzo: 'su richiesta', url: '/contatti', dove: 'Scouting Haus of Rada' },
     ],
