@@ -27,5 +27,38 @@
   "budgetCta": "Richiedi una consulenza →",
   "ctaEyebrow": "Lavoriamo insieme",
   "ctaTitolo": "Raccontami il *tuo* spazio.",
-  "ctaLabel": "Richiedi una consulenza →"
+  "ctaLabel": "Richiedi una consulenza →",
+  "metodo": {
+    "eyebrow": "Il metodo",
+    "fasi": [
+      {
+        "nome": "Rilievo",
+        "titolo": "Prima, lo spazio *vuoto.*",
+        "testo": "Misuro, fotografo, guardo da dove entra la luce. Tutto parte da qui."
+      },
+      {
+        "nome": "Layout",
+        "titolo": "Poi, dove si *vive.*",
+        "testo": "Il divano, il tavolo, i passaggi. Ogni cosa trova posto sulla carta, prima che in casa."
+      },
+      {
+        "nome": "Materiali",
+        "titolo": "La materia prende *posto.*",
+        "testo": "Rovere a spina, noce, marmo, lino. Scelti insieme, perché dovranno stare insieme."
+      },
+      {
+        "nome": "Arredi",
+        "titolo": "I pezzi, uno *a uno.*",
+        "testo": "Quelli da cercare e quelli da tenere. Ti seguo anche negli acquisti."
+      },
+      {
+        "nome": "Luce",
+        "titolo": "E alla fine, la *luce.*",
+        "testo": "È lei che rende una stanza casa tua."
+      }
+    ],
+    "didascalia": "Green Life, Monza · render di progetto",
+    "ctaLabel": "Vedi il progetto →",
+    "ctaHref": "/progetti/green-life"
+  }
 }

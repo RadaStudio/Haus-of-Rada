@@ -1,0 +1,238 @@
+---
+// "Il metodo": una stanza che si compone allo scroll, dal rilievo alla luce.
+// Testi in src/content/pagine/studio.json (Keystatic → Studio).
+// Immagini in public/img/studio/metodo, tutte a registro (stessa camera, 4:3):
+//   mappa.webp    R = linee dello spazio vuoto · G = linee degli arredi · B = quando ogni punto prende colore
+//   tenue.webp    render di giorno · tramonto.webp  render al tramonto
+//   disegno.webp  il disegno completo: immagine di partenza finché WebGL non è pronto
+import studio from '../content/pagine/studio.json';
+import { accent } from '../lib/text';
+const m = studio.metodo;
+const DIR = '/img/studio/metodo/';
+---
+<section class="metodo" id="metodo" data-dir={DIR} aria-label={m.eyebrow}>
+  <div class="mt-stage">
+    <div class="mt-view">
+      <img class="mt-img" src={`${DIR}disegno.webp`} data-finale={`${DIR}tramonto.webp`} alt="La zona giorno di Green Life: dal disegno al render finito, al tramonto" width="1600" height="1200" loading="lazy" />
+      <canvas class="mt-canvas" aria-hidden="true"></canvas>
+      <p class="mt-dida">{m.didascalia}</p>
+    </div>
+    <div class="mt-copy">
+      <p class="eyebrow">{m.eyebrow}</p>
+      <div class="mt-fasi">
+        {m.fasi.map((f, i) => (
+          <div class:list={['mt-fase', { on: i === 0 }]}>
+            <h2 set:html={accent(f.titolo)}></h2>
+            <p>{f.testo}</p>
+            {i === m.fasi.length - 1 && m.ctaHref && <a class="mt-cta" href={m.ctaHref}>{m.ctaLabel}</a>}
+          </div>
+        ))}
+      </div>
+    </div>
+    <ol class="mt-indice">
+      {m.fasi.map((f, i) => (
+        <li><button type="button" data-i={i} aria-current={i === 0 ? 'step' : undefined}>{f.nome}</button></li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<script>
+  const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
+  const FRAG = `
+  precision highp float;
+  uniform sampler2D uMappa, uGiorno, uSera;
+  uniform vec2 uRes, uScale, uOff;
+  uniform float uGuscio, uArredi, uColore, uLuce;
+  float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+    return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+  float fbm(vec2 p){ return n(p)*.55 + n(p*2.3)*.3 + n(p*5.1)*.15; }
+  void main(){
+    vec2 s = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uRes;
+    vec2 uv = uOff + s * uScale;
+    vec3 mp = texture2D(uMappa, uv).rgb;
+    float r = fbm(uv * vec2(8., 6.)) - .5;
+    // la matita corre sul foglio: prima lo spazio, poi gli arredi
+    float a = smoothstep(0., .07, uGuscio * 1.35 - (uv.x * .75 + uv.y * .2 + r * .3) - .02);
+    float b = smoothstep(0., .07, uArredi * 1.35 - ((1. - uv.y) * .35 + uv.x * .6 + r * .3) - .02);
+    float linee = max(mp.r * a * (1. - b * mix(.35, 1., step(.487, mp.b))), mp.g * b);
+    vec3 carta = vec3(.961, .937, .886) - (n(uv * 900.) - .5) * .018;
+    vec3 col = mix(carta, vec3(.235, .195, .15), clamp(linee * 1.15, 0., 1.));
+    // il colore entra come un acquerello: prima il tono, poi la tinta
+    float d = uColore * 1.08 - mp.b + r * .012;
+    vec3 giorno = texture2D(uGiorno, uv).rgb;
+    float y = dot(giorno, vec3(.3, .59, .11));
+    vec3 velo = mix(carta, vec3(y) * vec3(1.05, .99, .9), .75);
+    float bagna = smoothstep(0., .022, d), tinta = smoothstep(.012, .075, d);
+    vec3 pieno = mix(velo * mix(vec3(1.), vec3(.62, .55, .45), linee * .7), giorno, tinta);
+    col = mix(col, pieno, bagna);
+    // il sole entra dalla vetrata
+    float dist = distance(uv * vec2(1.333, 1.), vec2(1.62, .42));
+    float l = smoothstep(0., .45, uLuce * 2.15 - dist + r * .25);
+    col = mix(col, texture2D(uSera, uv).rgb, l);
+    gl_FragColor = vec4(col, 1.);
+  }`;
+
+  const clamp = (v: number) => Math.max(0, Math.min(1, v));
+  const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
+  // inizio di ogni fase (0–1 dello scroll)
+  const INIZI = [0, 0.17, 0.35, 0.58, 0.82];
+
+  document.querySelectorAll<HTMLElement>('.metodo').forEach((root) => {
+    const img = root.querySelector('.mt-img') as HTMLImageElement;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const statico = () => { root.classList.remove('viva', 'pronta'); root.classList.add('ferma'); img.src = img.dataset.finale!; };
+    const canvas = root.querySelector('canvas') as HTMLCanvasElement;
+    const gl = reduce ? null : canvas.getContext('webgl', { alpha: false, antialias: false });
+    if (!gl) { statico(); return; }
+    root.classList.add('viva');
+
+    const fasi = [...root.querySelectorAll<HTMLElement>('.mt-fase')];
+    const tasti = [...root.querySelectorAll<HTMLButtonElement>('.mt-indice button')];
+    let fase = -1;
+    const mostra = (i: number) => {
+      if (i === fase) return; fase = i;
+      fasi.forEach((f, k) => { f.classList.toggle('on', k === i); f.toggleAttribute('inert', k !== i); });
+      tasti.forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+    };
+    const corsa = () => root.offsetHeight - innerHeight;
+    const leggi = () => clamp(-root.getBoundingClientRect().top / Math.max(1, corsa()));
+    tasti.forEach((b, i) => b.addEventListener('click', () => {
+      const fine = i < INIZI.length - 1 ? INIZI[i + 1] - 0.03 : 0.99; // a fase compiuta
+      scrollTo({ top: scrollY + root.getBoundingClientRect().top + corsa() * fine, behavior: 'smooth' });
+    }));
+
+    let u: Record<string, WebGLUniformLocation | null> = {};
+    let pronta = false, avviata = false, p = leggi(), raf = 0, prima = 0;
+    mostra(INIZI.findLastIndex((x) => p >= x));
+
+    const misura = () => {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+      if (w !== canvas.width || h !== canvas.height) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
+    };
+    const disegna = () => {
+      if (!pronta || !canvas.width || !canvas.height) return;
+      const ar = canvas.width / canvas.height, IA = 4 / 3;
+      const sx = ar > IA ? 1 : ar / IA, sy = ar > IA ? IA / ar : 1;
+      // su schermi stretti l'inquadratura scorre lungo la stanza
+      const fx = 0.12 + 0.7 * (0.5 - 0.5 * Math.cos(Math.PI * seg(p, 0.1, 0.9)));
+      gl.uniform2f(u.uRes, canvas.width, canvas.height);
+      gl.uniform2f(u.uScale, sx, sy);
+      gl.uniform2f(u.uOff, (1 - sx) * fx, (1 - sy) * 0.55);
+      gl.uniform1f(u.uGuscio, 0.3 + 0.7 * seg(p, 0, 0.13));
+      gl.uniform1f(u.uArredi, seg(p, 0.17, 0.32));
+      gl.uniform1f(u.uColore, p < 0.58 ? 0.47 * seg(p, 0.35, 0.55) : 0.47 + 0.53 * seg(p, 0.58, 0.8));
+      gl.uniform1f(u.uLuce, seg(p, 0.82, 0.97));
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    // insegue lo scroll con un po' di inerzia; si ferma da solo quando arriva
+    const passo = (t: number) => {
+      const dt = Math.min(64, t - (prima || t - 16)); prima = t;
+      const meta = leggi();
+      p += (meta - p) * (1 - Math.exp(-dt / 110));
+      if (Math.abs(meta - p) < 0.0004) p = meta;
+      mostra(INIZI.findLastIndex((x) => p >= x));
+      disegna();
+      if (p !== meta) raf = requestAnimationFrame(passo); else { raf = 0; prima = 0; }
+    };
+    const sveglia = () => { if (!raf) raf = requestAnimationFrame(passo); };
+
+    const carica = async () => {
+      const dir = root.dataset.dir!;
+      const [mappa, giorno, sera] = await Promise.all(['mappa', 'tenue', 'tramonto'].map(async (n) => {
+        const i = new Image(); i.src = `${dir}${n}.webp`; await i.decode(); return i;
+      }));
+      const sh = (tipo: number, src: string) => {
+        const s = gl.createShader(tipo)!; gl.shaderSource(s, src); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader');
+        return s;
+      };
+      const pr = gl.createProgram()!;
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG));
+      gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr) || 'link');
+      gl.useProgram(pr);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(pr, 'p');
+      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      ['uRes', 'uScale', 'uOff', 'uGuscio', 'uArredi', 'uColore', 'uLuce'].forEach((k) => (u[k] = gl.getUniformLocation(pr, k)));
+      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+      ([['uMappa', mappa], ['uGiorno', giorno], ['uSera', sera]] as const).forEach(([k, im], i) => {
+        gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.uniform1i(gl.getUniformLocation(pr, k), i);
+      });
+      pronta = true; misura(); p = leggi(); disegna(); root.classList.add('pronta'); sveglia();
+    };
+    // le immagini si caricano solo quando la sezione si avvicina
+    new IntersectionObserver((e, io) => {
+      if (!e.some((x) => x.isIntersecting) || avviata) return;
+      avviata = true; io.disconnect(); carica().catch(statico);
+    }, { rootMargin: '100% 0px' }).observe(root);
+    canvas.addEventListener('webglcontextlost', statico);
+    addEventListener('scroll', sveglia, { passive: true });
+    new ResizeObserver(() => { misura(); disegna(); sveglia(); }).observe(canvas);
+  });
+</script>
+
+<style>
+  .metodo { position: relative; background: var(--ivory); border-top: 1px solid var(--line); }
+  .metodo.viva { height: 620vh; }
+  .mt-stage { position: relative; overflow: hidden; }
+  .viva .mt-stage { position: sticky; top: 0; height: 100vh; height: 100svh; }
+  .mt-view { position: absolute; inset: 0; }
+  .mt-img, .mt-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .mt-img { object-fit: cover; object-position: 50% 55%; }
+  .mt-canvas { opacity: 0; transition: opacity .6s var(--ease); }
+  .pronta .mt-canvas { opacity: 1; }
+
+  .viva .mt-view { left: 36vw; top: var(--nav-h); }
+  .mt-copy { position: absolute; left: var(--pad); top: calc(var(--nav-h) + 12vh); width: calc(36vw - var(--pad) - 36px); }
+  .mt-copy .eyebrow { color: var(--ink); }
+  .mt-fasi { display: grid; margin-top: 14px; }
+  .mt-fase h2 {
+    font-family: var(--serif); font-weight: 300; line-height: 1.02; letter-spacing: -.02em;
+    font-size: clamp(30px, 3.5vw, 58px); text-wrap: balance;
+  }
+  .mt-fase h2 :global(i) { font-style: italic; }
+  .mt-fase p { margin-top: 14px; max-width: 38ch; line-height: 1.55; }
+  .mt-cta { display: inline-block; margin-top: 16px; padding-bottom: 3px; border-bottom: 1px solid currentColor; font-size: 12.5px; letter-spacing: .12em; text-transform: uppercase; }
+  .viva .mt-fase {
+    grid-area: 1 / 1; opacity: 0; visibility: hidden; transform: translateY(14px);
+    transition: opacity .3s var(--ease), transform .3s var(--ease), visibility 0s .3s;
+  }
+  .viva .mt-fase.on { opacity: 1; visibility: visible; transform: none; transition: opacity .6s var(--ease) .22s, transform .6s var(--ease) .22s, visibility 0s .22s; }
+
+  .mt-indice { list-style: none; position: absolute; left: var(--pad); bottom: 5vh; width: calc(36vw - var(--pad) - 36px); }
+  .mt-indice button {
+    width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line);
+    padding: 10px 0; font-size: 13.5px; color: var(--ink-soft); transition: border-color .4s var(--ease), color .4s var(--ease);
+  }
+  .mt-indice button:hover { color: var(--ink); }
+  .mt-indice button[aria-current] { color: var(--ink); border-color: var(--amber); box-shadow: 0 -1px 0 var(--amber); }
+  .mt-dida { position: absolute; right: 18px; bottom: 16px; font-size: 12px; color: var(--ink); background: rgba(245, 239, 226, .85); padding: 4px 12px; border-radius: 100px; }
+
+  /* senza animazione (JS o WebGL assenti, movimento ridotto): immagine e testi in fila */
+  .metodo:not(.viva) .mt-view { position: relative; aspect-ratio: 16 / 9; }
+  .metodo:not(.viva) .mt-copy { position: static; width: auto; padding: 40px var(--pad); }
+  .metodo:not(.viva) .mt-fasi { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 32px; }
+  .metodo:not(.viva) .mt-fase h2 { font-size: 26px; }
+  .metodo:not(.viva) .mt-indice { display: none; }
+
+  @media (max-width: 860px) {
+    .metodo.viva { height: 520vh; }
+    .viva .mt-stage { display: flex; flex-direction: column; padding-top: var(--nav-h); }
+    .viva .mt-copy { order: 0; position: static; width: auto; padding: 22px var(--pad) 18px; }
+    .viva .mt-view { order: 1; position: relative; left: 0; top: 0; flex: 1; min-height: 0; }
+    .viva .mt-indice { order: 2; position: static; width: auto; display: flex; gap: 6px; padding: 14px var(--pad) 16px; }
+    .viva .mt-indice li { flex: 1; }
+    .viva .mt-indice button { font-size: 12px; padding: 10px 0 6px; }
+    .mt-dida { bottom: 10px; right: 12px; font-size: 11px; padding: 3px 9px; }
+  }
+</style>

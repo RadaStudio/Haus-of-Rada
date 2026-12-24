@@ -172,6 +172,27 @@ export default config({
           { label: 'Credenziali', itemLabel: (p) => p.fields.titolo.value }
         ),
         portfolioHref: fields.text({ label: 'Link portfolio' }),
+        metodo: fields.object(
+          {
+            eyebrow: fields.text({ label: 'Eyebrow' }),
+            fasi: fields.array(
+              fields.object({
+                nome: fields.text({ label: 'Nome breve (indice)' }),
+                titolo: fields.text({ label: 'Titolo (*accento*)' }),
+                testo: fields.text({ label: 'Testo', multiline: true }),
+              }),
+              {
+                label: 'Fasi (5, nell’ordine dell’animazione)',
+                itemLabel: (p) => p.fields.nome.value,
+                validation: { length: { min: 5, max: 5 } },
+              }
+            ),
+            didascalia: fields.text({ label: 'Didascalia immagine' }),
+            ctaLabel: fields.text({ label: 'Link finale — testo' }),
+            ctaHref: fields.text({ label: 'Link finale — indirizzo' }),
+          },
+          { label: 'Metodo (stanza che si compone allo scroll)' }
+        ),
         budgetEyebrow: fields.text({ label: 'Budget — eyebrow' }),
         budgetTitolo: fields.text({ label: 'Budget — titolo (*accento*)' }),
         budgetLead: fields.text({ label: 'Budget — lead (*accento*)', multiline: true }),
