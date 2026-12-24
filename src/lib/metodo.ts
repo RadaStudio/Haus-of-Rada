@@ -31,42 +31,44 @@ export const RITAGLI: Record<string, { p?: Riquadro; o?: Riquadro }> = {
 
 /**
  * Il montaggio, nell'ordine in cui si arreda una casa.
- * da/a = quando (0–1 dello scroll) · dx/dy = da dove arriva, in pixel della stanza · alza = quanto sollevato viene portato
+ * da/a = quando (0–1 del racconto, vedi TEMPO in Metodo.astro) · dx/dy = da dove arriva, in pixel della stanza · alza = quanto sollevato viene portato
  * modo: porta (trasportato e appoggiato) · tira (tenda sul binario, dal lato indicato) · srotola · cala (dall'alto)
  */
-export type Montaggio = { id: string; nome: string; da: number; a: number; modo: 'porta' | 'tira' | 'srotola' | 'cala'; dx?: number; dy?: number; alza?: number; perno?: number };
-const passi: [string, string, number, Omit<Montaggio, 'id' | 'nome' | 'da' | 'a'>][] = [
-  // [pezzo, nome mostrato, durata relativa, movimento]
-  ['usm1', 'USM Haller · primo modulo', 1, { modo: 'porta', dx: -740, dy: 28, alza: 12 }],
-  ['usm2', 'USM Haller · secondo modulo', 0.9, { modo: 'porta', dx: -610, dy: 23, alza: 12 }],
-  ['usm3', 'USM Haller · terzo modulo', 0.8, { modo: 'porta', dx: -470, dy: 18, alza: 12 }],
-  ['tv', 'Il televisore', 0.9, { modo: 'porta', dx: -620, dy: 0, alza: 52 }],
-  ['atollo', 'Atollo', 0.8, { modo: 'porta', dx: -410, dy: 0, alza: 44 }],
-  ['wassily', 'Poltrona Wassily', 0.8, { modo: 'porta', dx: -310, dy: 10, alza: 26 }],
-  ['divanoA', 'Divano · primo modulo', 1.2, { modo: 'porta', dx: -1090, dy: 150, alza: 12 }],
-  ['divanoB', 'Divano · secondo modulo', 1.1, { modo: 'porta', dx: -730, dy: 100, alza: 12 }],
-  ['tavolino', 'Tavolino in cristallo', 0.9, { modo: 'porta', dx: -700, dy: 0, alza: 70 }],
-  ['libri', 'I libri', 0.6, { modo: 'porta', dx: -590, dy: 0, alza: 80 }],
-  ['tappeto', 'Il tappeto', 1.4, { modo: 'srotola' }],
-  ['tavolo', 'Il tavolo tondo', 1.3, { modo: 'porta', dx: 810, dy: 0, alza: 60 }],
-  ['sediaB', 'Sedie Tucroma', 0.8, { modo: 'porta', dx: 300, dy: 0, alza: 8 }],
-  ['sediaA', 'Sedie Tucroma', 1, { modo: 'porta', dx: -930, dy: 60, alza: 16 }],
-  ['sediaD', 'Sedie Tucroma', 0.8, { modo: 'porta', dx: 230, dy: 110, alza: 0 }],
-  ['sediaF', 'Sedie Tucroma', 0.9, { modo: 'porta', dx: 60, dy: 310, alza: 0 }],
-  ['ph5', 'PH5', 1.1, { modo: 'cala', dy: -460 }],
-  ['vaso', 'Il vaso', 0.8, { modo: 'porta', dx: 520, dy: 0, alza: 90 }],
+export type Montaggio = { id: string; da: number; a: number; modo: 'porta' | 'tira' | 'srotola' | 'cala'; dx?: number; dy?: number; alza?: number; perno?: number };
+const passi: [string, number, Omit<Montaggio, 'id' | 'da' | 'a'>][] = [
+  // [pezzo, durata relativa, movimento]
+  ['usm1', 1, { modo: 'porta', dx: -740, dy: 28, alza: 12 }],
+  ['usm2', 0.9, { modo: 'porta', dx: -610, dy: 23, alza: 12 }],
+  ['usm3', 0.8, { modo: 'porta', dx: -470, dy: 18, alza: 12 }],
+  ['tv', 0.9, { modo: 'porta', dx: -620, dy: 0, alza: 52 }],
+  ['atollo', 0.8, { modo: 'porta', dx: -410, dy: 0, alza: 44 }],
+  ['wassily', 0.8, { modo: 'porta', dx: -310, dy: 10, alza: 26 }],
+  ['divanoA', 1.2, { modo: 'porta', dx: -1090, dy: 150, alza: 12 }],
+  ['divanoB', 1.1, { modo: 'porta', dx: -730, dy: 100, alza: 12 }],
+  ['tavolino', 0.9, { modo: 'porta', dx: -700, dy: 0, alza: 70 }],
+  ['libri', 0.6, { modo: 'porta', dx: -590, dy: 0, alza: 80 }],
+  ['tappeto', 1.4, { modo: 'srotola' }],
+  ['tavolo', 1.3, { modo: 'porta', dx: 810, dy: 0, alza: 60 }],
+  ['sediaB', 0.8, { modo: 'porta', dx: 300, dy: 0, alza: 8 }],
+  ['sediaA', 1, { modo: 'porta', dx: -930, dy: 60, alza: 16 }],
+  ['sediaD', 0.8, { modo: 'porta', dx: 230, dy: 110, alza: 0 }],
+  ['sediaF', 0.9, { modo: 'porta', dx: 60, dy: 310, alza: 0 }],
+  ['ph5', 1.1, { modo: 'cala', dy: -460 }],
+  ['vaso', 0.8, { modo: 'porta', dx: 520, dy: 0, alza: 90 }],
 ];
 const INIZIO = 0.455, FINE = 0.855;
-const totale = passi.reduce((s, p) => s + p[2], 0);
+// ogni pezzo parte quando il precedente si sta ancora appoggiando
+const CODA = 0.6;
+const totale = passi.reduce((s, p) => s + p[1], CODA);
 let t = 0;
 export const MONTAGGIO: Montaggio[] = [
-  { id: 'cucina', nome: 'La cucina', da: 0.375, a: 0.405, modo: 'porta', dx: -130, alza: 0 },
-  { id: 'pensili', nome: 'I pensili', da: 0.395, a: 0.422, modo: 'porta', dx: -110, dy: 60, alza: 0 },
-  { id: 'tendaL', nome: 'Le tende in lino', da: 0.41, a: 0.44, modo: 'tira', perno: 802 },
-  { id: 'tendaR', nome: 'Le tende in lino', da: 0.415, a: 0.45, modo: 'tira', perno: 1600 },
-  ...passi.map(([id, nome, d, mov]) => {
+  { id: 'cucina', da: 0.375, a: 0.405, modo: 'porta', dx: -130, alza: 0 },
+  { id: 'pensili', da: 0.395, a: 0.422, modo: 'porta', dx: -110, dy: 60, alza: 0 },
+  { id: 'tendaL', da: 0.41, a: 0.44, modo: 'tira', perno: 802 },
+  { id: 'tendaR', da: 0.415, a: 0.45, modo: 'tira', perno: 1600 },
+  ...passi.map(([id, d, mov]) => {
     const da = INIZIO + ((FINE - INIZIO) * t) / totale;
     t += d;
-    return { id, nome, da, a: INIZIO + ((FINE - INIZIO) * (t + 0.12)) / totale, ...mov };
+    return { id, da, a: INIZIO + ((FINE - INIZIO) * (t + CODA)) / totale, ...mov };
   }),
 ];

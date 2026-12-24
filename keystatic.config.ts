@@ -187,7 +187,7 @@ export default config({
                 validation: { length: { min: 5, max: 5 } },
               }
             ),
-            didascalia: fields.text({ label: 'Didascalia immagine' }),
+            didascalia: fields.text({ label: 'Didascalia immagine (vuota = nascosta)' }),
             ctaLabel: fields.text({ label: 'Link finale — testo' }),
             ctaHref: fields.text({ label: 'Link finale — indirizzo' }),
           },

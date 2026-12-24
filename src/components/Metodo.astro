@@ -13,9 +13,9 @@ const DIR = '/img/studio/metodo/';
 <section class="metodo" id="metodo" data-dir={DIR} aria-label={m.eyebrow}>
   <div class="mt-stage">
     <div class="mt-view">
-      <img class="mt-img" src={`${DIR}grezzo.webp`} data-finale={`${DIR}tramonto.webp`} alt="La zona giorno di Green Life: dal cantiere alla casa finita, al tramonto" width="1600" height="1200" loading="lazy" />
+      <img class="mt-img" src={`${DIR}grezzo.webp`} data-finale={`${DIR}tramonto.webp`} alt="Una zona giorno che prende forma: dal cantiere alla casa arredata, al tramonto" width="1600" height="1200" loading="lazy" />
       <canvas class="mt-canvas" aria-hidden="true"></canvas>
-      <p class="mt-dida" data-base={m.didascalia}>{m.didascalia}</p>
+      {m.didascalia && <p class="mt-dida">{m.didascalia}</p>}
     </div>
     <div class="mt-copy">
       <p class="eyebrow">{m.eyebrow}</p>
@@ -90,7 +90,10 @@ const DIR = '/img/studio/metodo/';
       if (k > 1.) c = vec4(0.);
       else if (k > 0.) {
         float ang = asin(clamp(k * 2. - 1., -1., 1.));
-        c = a(clamp(fronte - r - (ang + 1.57) * r * .8, uBox.y + 14., uBox.y + uBox.w));
+        // sagoma dal bordo del tappeto in quel punto, trama dal suo centro
+        float bordo = a(clamp(fronte - r, uBox.y + 14., uBox.y + uBox.w - 2.)).a;
+        vec2 trama = uTex.xy + uTex.zw * vec2(.55 + (vT.x - uTex.x - uTex.z * .5) / uTex.z * .55, .7 + ang * r * .8 / uBox.w);
+        c = vec4(texture2D(uPezzi, trama).rgb, 1.) * bordo;
         c.rgb *= .42 + .85 * pow(max(0., cos(ang + .55)), .8);
       } else if (k > -.35) c.rgb *= 1. - .35 * (1. + k / .35);
     }
@@ -102,9 +105,15 @@ const DIR = '/img/studio/metodo/';
   const clamp = (v: number) => Math.max(0, Math.min(1, v));
   const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
   const liscia = (x: number) => x * x * (3 - 2 * x);
-  // inizio di ogni fase (0–1 dello scroll)
+  // ritmo: [scroll, racconto]. Agli arredi va piu' di meta' dello scorrimento
+  const TEMPO = [[0, 0], [0.06, 0.045], [0.15, 0.2], [0.27, 0.37], [0.34, 0.45], [0.87, 0.862], [1, 1]];
+  const lungo = (x: number, da: 0 | 1) => {
+    const i = Math.max(1, TEMPO.findIndex((k) => k[da] >= x)), a = TEMPO[i - 1], b = TEMPO[i], v = da ? 0 : 1;
+    return a[v] + (b[v] - a[v]) * seg(x, a[da], b[da]);
+  };
+  // inizio di ogni fase (0–1 del racconto)
   const INIZI = [0, 0.05, 0.22, 0.45, 0.865];
-  // su schermi stretti l'inquadratura segue il lavoro: [scroll, posizione 0–1]
+  // su schermi stretti l'inquadratura segue il lavoro: [racconto, posizione 0–1]
   const CAMERA = [[0, 0.3], [0.05, 0.3], [0.2, 0.55], [0.34, 0.45], [0.38, 0], [0.405, 0], [0.43, 0.75], [0.45, 0.7], [0.475, 0.12], [0.55, 0.08], [0.575, 0.06], [0.605, 0.3], [0.65, 0.22], [0.68, 0.5], [0.72, 0.85], [0.8, 0.72], [0.855, 0.74], [1, 0.62]];
   const camera = (p: number) => {
     const i = Math.max(1, CAMERA.findIndex(([t]) => t >= p));
@@ -137,13 +146,12 @@ const DIR = '/img/studio/metodo/';
       tasti.forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
     };
     const corsa = () => root.offsetHeight - innerHeight;
-    const leggi = () => clamp(-root.getBoundingClientRect().top / Math.max(1, corsa()));
+    const leggi = () => lungo(clamp(-root.getBoundingClientRect().top / Math.max(1, corsa())), 0);
     tasti.forEach((b, i) => b.addEventListener('click', () => {
       const fine = i < INIZI.length - 1 ? INIZI[i + 1] - 0.012 : 0.99; // a fase compiuta
-      scrollTo({ top: scrollY + root.getBoundingClientRect().top + corsa() * fine, behavior: 'smooth' });
+      scrollTo({ top: scrollY + root.getBoundingClientRect().top + corsa() * lungo(fine, 1), behavior: 'smooth' });
     }));
 
-    const dida = root.querySelector('.mt-dida') as HTMLElement;
     const PEZZI = new Map(MONTAGGIO.map((m) => [m.id, m]));
     type Uni = Record<string, WebGLUniformLocation | null>;
     const u: Uni = {}, w: Uni = {};
@@ -192,9 +200,6 @@ const DIR = '/img/studio/metodo/';
         }
       }
       if (finale > 0) stanza(finale);
-      const ora = MONTAGGIO.findLast((m) => p > m.da);
-      const nome = ora && p < 0.862 ? ora.nome : dida.dataset.base!;
-      if (dida.textContent !== nome) dida.textContent = nome;
     };
     // insegue lo scroll con un po' di inerzia; si ferma da solo quando arriva
     const passo = (t: number) => {
@@ -259,7 +264,7 @@ const DIR = '/img/studio/metodo/';
 
 <style>
   .metodo { position: relative; background: var(--ivory); border-top: 1px solid var(--line); }
-  .metodo.viva { height: 1100vh; }
+  .metodo.viva { height: 600vh; }
   .mt-stage { position: relative; overflow: hidden; }
   .viva .mt-stage { position: sticky; top: 0; height: 100vh; height: 100svh; }
   .mt-view { position: absolute; inset: 0; }
@@ -302,7 +307,6 @@ const DIR = '/img/studio/metodo/';
   .metodo:not(.viva) .mt-indice { display: none; }
 
   @media (max-width: 860px) {
-    .metodo.viva { height: 1000vh; }
     .viva .mt-stage { display: flex; flex-direction: column; padding-top: var(--nav-h); }
     .viva .mt-copy { order: 0; position: static; width: auto; padding: 22px var(--pad) 18px; }
     .viva .mt-view { order: 1; position: relative; left: 0; top: 0; flex: 1; min-height: 0; }

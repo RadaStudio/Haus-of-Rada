@@ -32,19 +32,19 @@
     "eyebrow": "Il metodo",
     "fasi": [
       {
-        "nome": "Cantiere",
-        "titolo": "Prima, lo spazio *grezzo.*",
-        "testo": "Massetto, cartongesso, fili che pendono. Misuro, fotografo, guardo da dove entra la luce."
+        "nome": "Spazio",
+        "titolo": "Si parte dallo spazio *com’è.*",
+        "testo": "Lo guardo, lo misuro, ascolto come vuoi viverci."
       },
       {
-        "nome": "Pavimento",
-        "titolo": "Si parte *da terra.*",
-        "testo": "Rovere a spina, posato per tutta la zona giorno. È la base su cui si decide il resto."
+        "nome": "Basi",
+        "titolo": "Prima, le *basi.*",
+        "testo": "La distribuzione, i pavimenti: le scelte che reggono tutte le altre."
       },
       {
-        "nome": "Pareti",
-        "titolo": "Poi le pareti si *vestono.*",
-        "testo": "La boiserie, il noce della cucina, il marmo, il lino alle finestre: scelti insieme."
+        "nome": "Materia",
+        "titolo": "Poi, la *materia.*",
+        "testo": "Pareti, legni, pietre, tessuti. Scelti insieme, perché dovranno stare insieme."
       },
       {
         "nome": "Arredi",
@@ -57,8 +57,8 @@
         "testo": "È lei che rende una stanza casa tua."
       }
     ],
-    "didascalia": "Green Life, Monza · render di progetto",
-    "ctaLabel": "Vedi il progetto →",
-    "ctaHref": "/progetti/green-life"
+    "didascalia": "",
+    "ctaLabel": "Guarda i progetti →",
+    "ctaHref": "/progetti"
   }
 }
