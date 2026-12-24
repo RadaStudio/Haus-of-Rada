@@ -1,10 +1,11 @@
 ---
-// "Il metodo": una stanza che si compone allo scroll, dal rilievo alla luce.
+// "Il metodo": la stanza in cantiere che si completa allo scroll, fino alla luce del tramonto.
 // Testi in src/content/pagine/studio.json (Keystatic → Studio).
 // Immagini in public/img/studio/metodo, tutte a registro (stessa camera, 4:3):
-//   mappa.webp    R = linee dello spazio vuoto · G = linee degli arredi · B = quando ogni punto prende colore
-//   tenue.webp    render di giorno · tramonto.webp  render al tramonto
-//   disegno.webp  il disegno completo: immagine di partenza finché WebGL non è pronto
+//   grezzo.webp  cantiere · vuota.webp  finita ma vuota · salotto.webp  con il salotto
+//   tenue.webp   arredata · tramonto.webp  la sera
+//   mappa.webp   R = quando arriva ogni finitura · G = quando arriva ogni pezzo del salotto · B = del pranzo
+//   sagome.webp  R, G = sagome degli arredi di salotto e pranzo (bordo netto; intorno, le ombre sfumano)
 import studio from '../content/pagine/studio.json';
 import { accent } from '../lib/text';
 const m = studio.metodo;
@@ -13,7 +14,7 @@ const DIR = '/img/studio/metodo/';
 <section class="metodo" id="metodo" data-dir={DIR} aria-label={m.eyebrow}>
   <div class="mt-stage">
     <div class="mt-view">
-      <img class="mt-img" src={`${DIR}disegno.webp`} data-finale={`${DIR}tramonto.webp`} alt="La zona giorno di Green Life: dal disegno al render finito, al tramonto" width="1600" height="1200" loading="lazy" />
+      <img class="mt-img" src={`${DIR}grezzo.webp`} data-finale={`${DIR}tramonto.webp`} alt="La zona giorno di Green Life: dal cantiere alla casa finita, al tramonto" width="1600" height="1200" loading="lazy" />
       <canvas class="mt-canvas" aria-hidden="true"></canvas>
       <p class="mt-dida">{m.didascalia}</p>
     </div>
@@ -41,32 +42,32 @@ const DIR = '/img/studio/metodo/';
   const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
   const FRAG = `
   precision highp float;
-  uniform sampler2D uMappa, uGiorno, uSera;
+  uniform sampler2D uMappa, uSagome, uGrezzo, uVuota, uSalotto, uGiorno, uSera;
   uniform vec2 uRes, uScale, uOff;
-  uniform float uGuscio, uArredi, uColore, uLuce;
+  uniform float uFinit, uArredi, uLuce;
   float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
     return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
   float fbm(vec2 p){ return n(p)*.55 + n(p*2.3)*.3 + n(p*5.1)*.15; }
+  float arriva(float d, float g, float sagoma){
+    return mix(smoothstep(-.03, .03, d), smoothstep(0., .014, d + g * .4), sagoma);
+  }
   void main(){
     vec2 s = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uRes;
     vec2 uv = uOff + s * uScale;
     vec3 mp = texture2D(uMappa, uv).rgb;
     float r = fbm(uv * vec2(8., 6.)) - .5;
-    // la matita corre sul foglio: prima lo spazio, poi gli arredi
-    float a = smoothstep(0., .07, uGuscio * 1.35 - (uv.x * .75 + uv.y * .2 + r * .3) - .02);
-    float b = smoothstep(0., .07, uArredi * 1.35 - ((1. - uv.y) * .35 + uv.x * .6 + r * .3) - .02);
-    float linee = max(mp.r * a * (1. - b * mix(.35, 1., step(.487, mp.b))), mp.g * b);
-    vec3 carta = vec3(.961, .937, .886) - (n(uv * 900.) - .5) * .018;
-    vec3 col = mix(carta, vec3(.235, .195, .15), clamp(linee * 1.15, 0., 1.));
-    // il colore entra come un acquerello: prima il tono, poi la tinta
-    float d = uColore * 1.08 - mp.b + r * .012;
-    vec3 giorno = texture2D(uGiorno, uv).rgb;
-    float y = dot(giorno, vec3(.3, .59, .11));
-    vec3 velo = mix(carta, vec3(y) * vec3(1.05, .99, .9), .75);
-    float bagna = smoothstep(0., .022, d), tinta = smoothstep(.012, .075, d);
-    vec3 pieno = mix(velo * mix(vec3(1.), vec3(.62, .55, .45), linee * .7), giorno, tinta);
-    col = mix(col, pieno, bagna);
+    float g = (n(uv * 220.) - .5) * .012;
+    // le finiture avanzano sul grezzo, con un bordo vivo e un filo d'ombra davanti
+    float f = uFinit * 1.04 - .02 - mp.r + g;
+    vec3 col = texture2D(uGrezzo, uv).rgb;
+    col *= 1. - .3 * smoothstep(-.03, 0., f) * (1. - step(.0, f)) * step(.001, uFinit);
+    col = mix(col, texture2D(uVuota, uv).rgb, smoothstep(0., .010, f));
+    // gli arredi arrivano uno alla volta, ognuno con la sua ombra
+    vec2 sg = texture2D(uSagome, uv).rg;
+    float salotto = clamp(uArredi * 2., 0., 1.) * 1.08 - .04, pranzo = clamp(uArredi * 2. - 1., 0., 1.) * 1.08 - .04;
+    col = mix(col, texture2D(uSalotto, uv).rgb, arriva(salotto - mp.g, g, sg.r));
+    col = mix(col, texture2D(uGiorno, uv).rgb, arriva(pranzo - mp.b, g, sg.g));
     // il sole entra dalla vetrata
     float dist = distance(uv * vec2(1.333, 1.), vec2(1.62, .42));
     float l = smoothstep(0., .45, uLuce * 2.15 - dist + r * .25);
@@ -77,7 +78,7 @@ const DIR = '/img/studio/metodo/';
   const clamp = (v: number) => Math.max(0, Math.min(1, v));
   const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
   // inizio di ogni fase (0–1 dello scroll)
-  const INIZI = [0, 0.17, 0.35, 0.58, 0.82];
+  const INIZI = [0, 0.08, 0.27, 0.46, 0.86];
 
   document.querySelectorAll<HTMLElement>('.metodo').forEach((root) => {
     const img = root.querySelector('.mt-img') as HTMLImageElement;
@@ -121,10 +122,9 @@ const DIR = '/img/studio/metodo/';
       gl.uniform2f(u.uRes, canvas.width, canvas.height);
       gl.uniform2f(u.uScale, sx, sy);
       gl.uniform2f(u.uOff, (1 - sx) * fx, (1 - sy) * 0.55);
-      gl.uniform1f(u.uGuscio, 0.3 + 0.7 * seg(p, 0, 0.13));
-      gl.uniform1f(u.uArredi, seg(p, 0.17, 0.32));
-      gl.uniform1f(u.uColore, p < 0.58 ? 0.47 * seg(p, 0.35, 0.55) : 0.47 + 0.53 * seg(p, 0.58, 0.8));
-      gl.uniform1f(u.uLuce, seg(p, 0.82, 0.97));
+      gl.uniform1f(u.uFinit, p < 0.27 ? 0.47 * seg(p, 0.07, 0.25) : 0.47 + 0.53 * seg(p, 0.27, 0.44));
+      gl.uniform1f(u.uArredi, seg(p, 0.46, 0.84));
+      gl.uniform1f(u.uLuce, seg(p, 0.86, 0.98));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
     // insegue lo scroll con un po' di inerzia; si ferma da solo quando arriva
@@ -141,7 +141,7 @@ const DIR = '/img/studio/metodo/';
 
     const carica = async () => {
       const dir = root.dataset.dir!;
-      const [mappa, giorno, sera] = await Promise.all(['mappa', 'tenue', 'tramonto'].map(async (n) => {
+      const imm = await Promise.all(['mappa', 'sagome', 'grezzo', 'vuota', 'salotto', 'tenue', 'tramonto'].map(async (n) => {
         const i = new Image(); i.src = `${dir}${n}.webp`; await i.decode(); return i;
       }));
       const sh = (tipo: number, src: string) => {
@@ -158,11 +158,11 @@ const DIR = '/img/studio/metodo/';
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(pr, 'p');
       gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      ['uRes', 'uScale', 'uOff', 'uGuscio', 'uArredi', 'uColore', 'uLuce'].forEach((k) => (u[k] = gl.getUniformLocation(pr, k)));
+      ['uRes', 'uScale', 'uOff', 'uFinit', 'uArredi', 'uLuce'].forEach((k) => (u[k] = gl.getUniformLocation(pr, k)));
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-      ([['uMappa', mappa], ['uGiorno', giorno], ['uSera', sera]] as const).forEach(([k, im], i) => {
+      ['uMappa', 'uSagome', 'uGrezzo', 'uVuota', 'uSalotto', 'uGiorno', 'uSera'].forEach((k, i) => {
         gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, imm[i]);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -183,7 +183,7 @@ const DIR = '/img/studio/metodo/';
 
 <style>
   .metodo { position: relative; background: var(--ivory); border-top: 1px solid var(--line); }
-  .metodo.viva { height: 620vh; }
+  .metodo.viva { height: 720vh; }
   .mt-stage { position: relative; overflow: hidden; }
   .viva .mt-stage { position: sticky; top: 0; height: 100vh; height: 100svh; }
   .mt-view { position: absolute; inset: 0; }
@@ -226,7 +226,7 @@ const DIR = '/img/studio/metodo/';
   .metodo:not(.viva) .mt-indice { display: none; }
 
   @media (max-width: 860px) {
-    .metodo.viva { height: 520vh; }
+    .metodo.viva { height: 620vh; }
     .viva .mt-stage { display: flex; flex-direction: column; padding-top: var(--nav-h); }
     .viva .mt-copy { order: 0; position: static; width: auto; padding: 22px var(--pad) 18px; }
     .viva .mt-view { order: 1; position: relative; left: 0; top: 0; flex: 1; min-height: 0; }
