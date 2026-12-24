@@ -114,7 +114,8 @@ const DIR = '/img/studio/metodo/';
   // inizio di ogni fase (0–1 del racconto)
   const INIZI = [0, 0.05, 0.22, 0.45, 0.865];
   // su schermi stretti l'inquadratura segue il lavoro: [racconto, posizione 0–1]
-  const CAMERA = [[0, 0.3], [0.05, 0.3], [0.2, 0.55], [0.34, 0.45], [0.38, 0], [0.405, 0], [0.43, 0.75], [0.45, 0.7], [0.475, 0.12], [0.55, 0.08], [0.575, 0.06], [0.605, 0.3], [0.65, 0.22], [0.68, 0.5], [0.72, 0.85], [0.8, 0.72], [0.855, 0.74], [1, 0.62]];
+  const CAMERA = [[0, 0.3], [0.05, 0.3], [0.2, 0.55], [0.34, 0.45], [0.38, 0], [0.405, 0], [0.43, 0.7], [0.45, 0.62],
+    ...MONTAGGIO.filter((m) => m.vista !== undefined).map((m) => [m.da + (m.a - m.da) * 0.6, m.vista!]), [1, 0.62]];
   const camera = (p: number) => {
     const i = Math.max(1, CAMERA.findIndex(([t]) => t >= p));
     const [a, b] = [CAMERA[i - 1], CAMERA[i]];
