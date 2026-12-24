@@ -1,11 +1,10 @@
 ---
-// "Il metodo": la stanza in cantiere che si completa allo scroll, fino alla luce del tramonto.
-// Testi in src/content/pagine/studio.json (Keystatic → Studio).
-// Immagini in public/img/studio/metodo, tutte a registro (stessa camera, 4:3):
-//   grezzo.webp  cantiere · vuota.webp  finita ma vuota · salotto.webp  con il salotto
-//   tenue.webp   arredata · tramonto.webp  la sera
-//   mappa.webp   R = quando arriva ogni finitura · G = quando arriva ogni pezzo del salotto · B = del pranzo
-//   sagome.webp  R, G = sagome degli arredi di salotto e pranzo (bordo netto; intorno, le ombre sfumano)
+// "Il metodo": la stanza in cantiere che si completa allo scroll. Il parquet si posa, le pareti si vestono,
+// poi ogni mobile entra in scena e viene appoggiato al suo posto, fino alla luce del tramonto.
+// Testi in src/content/pagine/studio.json (Keystatic → Studio). Ordine e movimenti dei pezzi in src/lib/metodo.ts.
+// Immagini in public/img/studio/metodo, tutte a registro (stessa camera, 1600×1200):
+//   grezzo.webp  cantiere · guscio.webp  finita ma vuota · tenue.webp  arredata · tramonto.webp  la sera
+//   mappa.webp   quando arriva ogni finitura · pezzi.webp  i mobili ritagliati, con le loro ombre
 import studio from '../content/pagine/studio.json';
 import { accent } from '../lib/text';
 const m = studio.metodo;
@@ -16,7 +15,7 @@ const DIR = '/img/studio/metodo/';
     <div class="mt-view">
       <img class="mt-img" src={`${DIR}grezzo.webp`} data-finale={`${DIR}tramonto.webp`} alt="La zona giorno di Green Life: dal cantiere alla casa finita, al tramonto" width="1600" height="1200" loading="lazy" />
       <canvas class="mt-canvas" aria-hidden="true"></canvas>
-      <p class="mt-dida">{m.didascalia}</p>
+      <p class="mt-dida" data-base={m.didascalia}>{m.didascalia}</p>
     </div>
     <div class="mt-copy">
       <p class="eyebrow">{m.eyebrow}</p>
@@ -39,46 +38,86 @@ const DIR = '/img/studio/metodo/';
 </section>
 
 <script>
-  const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
+  import { ATLANTE, MONTAGGIO, PROFONDITA, RITAGLI, type Montaggio, type Riquadro } from '../lib/metodo';
+
+  // --- la stanza: cantiere → finita, e alla fine render → tramonto
+  const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
   const FRAG = `
   precision highp float;
-  uniform sampler2D uMappa, uSagome, uGrezzo, uVuota, uSalotto, uGiorno, uSera;
+  uniform sampler2D uMappa, uGrezzo, uGuscio, uGiorno, uSera;
   uniform vec2 uRes, uScale, uOff;
-  uniform float uFinit, uArredi, uLuce;
-  float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-  float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
-    return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
-  float fbm(vec2 p){ return n(p)*.55 + n(p*2.3)*.3 + n(p*5.1)*.15; }
-  float arriva(float d, float g, float sagoma){
-    return mix(smoothstep(-.03, .03, d), smoothstep(0., .014, d + g * .4), sagoma);
-  }
+  uniform float uFinit, uLuce, uFinale;
   void main(){
     vec2 s = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uRes;
     vec2 uv = uOff + s * uScale;
-    vec3 mp = texture2D(uMappa, uv).rgb;
-    float r = fbm(uv * vec2(8., 6.)) - .5;
-    float g = (n(uv * 220.) - .5) * .012;
-    // le finiture avanzano sul grezzo, con un bordo vivo e un filo d'ombra davanti
-    float f = uFinit * 1.04 - .02 - mp.r + g;
-    vec3 col = texture2D(uGrezzo, uv).rgb;
-    col *= 1. - .3 * smoothstep(-.03, 0., f) * (1. - step(.0, f)) * step(.001, uFinit);
-    col = mix(col, texture2D(uVuota, uv).rgb, smoothstep(0., .010, f));
-    // gli arredi arrivano uno alla volta, ognuno con la sua ombra
-    vec2 sg = texture2D(uSagome, uv).rg;
-    float salotto = clamp(uArredi * 2., 0., 1.) * 1.08 - .04, pranzo = clamp(uArredi * 2. - 1., 0., 1.) * 1.08 - .04;
-    col = mix(col, texture2D(uSalotto, uv).rgb, arriva(salotto - mp.g, g, sg.r));
-    col = mix(col, texture2D(uGiorno, uv).rgb, arriva(pranzo - mp.b, g, sg.g));
-    // il sole entra dalla vetrata
-    float dist = distance(uv * vec2(1.333, 1.), vec2(1.62, .42));
-    float l = smoothstep(0., .45, uLuce * 2.15 - dist + r * .25);
-    col = mix(col, texture2D(uSera, uv).rgb, l);
-    gl_FragColor = vec4(col, 1.);
+    if (uFinale > 0.) {
+      // il sole entra dalla vetrata
+      float dist = distance(uv * vec2(1.333, 1.), vec2(1.62, .42));
+      float l = smoothstep(0., .45, uLuce * 2.15 - dist);
+      gl_FragColor = vec4(mix(texture2D(uGiorno, uv).rgb, texture2D(uSera, uv).rgb, l), 1.) * uFinale;
+      return;
+    }
+    // le finiture avanzano: il parquet doga per doga, le pareti a stesure
+    float f = uFinit * 1.02 - .01 - texture2D(uMappa, uv).r;
+    vec3 grezzo = texture2D(uGrezzo, uv).rgb * (1. - .22 * smoothstep(-.02, 0., f) * step(.001, uFinit));
+    gl_FragColor = vec4(mix(grezzo, texture2D(uGuscio, uv).rgb, smoothstep(0., .004, f)), 1.);
+  }`;
+
+  // --- i pezzi: rettangoli dell'atlante, in pixel della stanza
+  const VERT_P = `
+  attribute vec2 p;
+  uniform vec4 uBox, uTex; uniform vec2 uSpost, uScale, uOff; uniform float uTira, uPerno;
+  varying vec2 vT, vR;
+  void main(){
+    vec2 r = uBox.xy + p * uBox.zw;
+    vR = r;
+    r.x = uPerno + (r.x - uPerno) * uTira;
+    vec2 s = ((r + uSpost) / vec2(1600., 1200.) - uOff) / uScale;
+    vT = uTex.xy + p * uTex.zw;
+    gl_Position = vec4(s.x * 2. - 1., 1. - s.y * 2., 0., 1.);
+  }`;
+  const FRAG_P = `
+  precision highp float;
+  uniform sampler2D uPezzi; uniform vec4 uBox, uTex; uniform float uForza, uRotolo, uTira;
+  varying vec2 vT, vR;
+  vec4 a(float y){ return texture2D(uPezzi, vec2(vT.x, uTex.y + (y - uBox.y) / uBox.w * uTex.w)); }
+  void main(){
+    vec4 c = texture2D(uPezzi, vT);
+    if (uRotolo >= 0.) {
+      // srotolare: steso fino al fronte, poi il cilindro che rimpicciolisce avanzando
+      float fronte = uBox.y + uBox.w * uRotolo * 1.25, r = 46. * (1. - uRotolo * .75);
+      float k = (vR.y - (fronte - r)) / (2. * r);
+      if (k > 1.) c = vec4(0.);
+      else if (k > 0.) {
+        float ang = asin(clamp(k * 2. - 1., -1., 1.));
+        c = a(clamp(fronte - r - (ang + 1.57) * r * .8, uBox.y + 14., uBox.y + uBox.w));
+        c.rgb *= .42 + .85 * pow(max(0., cos(ang + .55)), .8);
+      } else if (k > -.35) c.rgb *= 1. - .35 * (1. + k / .35);
+    }
+    // la tenda raccolta ha pieghe piu' fitte e scure
+    c.rgb *= 1. - .25 * (1. - uTira);
+    gl_FragColor = c * uForza;
   }`;
 
   const clamp = (v: number) => Math.max(0, Math.min(1, v));
   const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
+  const liscia = (x: number) => x * x * (3 - 2 * x);
   // inizio di ogni fase (0–1 dello scroll)
-  const INIZI = [0, 0.08, 0.27, 0.46, 0.86];
+  const INIZI = [0, 0.05, 0.22, 0.45, 0.865];
+  // su schermi stretti l'inquadratura segue il lavoro: [scroll, posizione 0–1]
+  const CAMERA = [[0, 0.3], [0.05, 0.3], [0.2, 0.55], [0.34, 0.45], [0.38, 0], [0.405, 0], [0.43, 0.75], [0.45, 0.7], [0.475, 0.12], [0.55, 0.08], [0.575, 0.06], [0.605, 0.3], [0.65, 0.22], [0.68, 0.5], [0.72, 0.85], [0.8, 0.72], [0.855, 0.74], [1, 0.62]];
+  const camera = (p: number) => {
+    const i = Math.max(1, CAMERA.findIndex(([t]) => t >= p));
+    const [a, b] = [CAMERA[i - 1], CAMERA[i]];
+    return a[1] + (b[1] - a[1]) * liscia(seg(p, a[0], b[0]));
+  };
+  // dove si trova un pezzo mentre viene portato: viaggia sollevato, poi si appoggia
+  const posa = (m: Montaggio, p: number) => {
+    const t = seg(p, m.da, m.a);
+    const v = 1 - Math.pow(1 - clamp(t / 0.8), 2.4);
+    const giu = m.modo === 'cala' ? 0 : 1 - Math.pow(seg(t, 0.74, 1), 1.6);
+    return { t, x: (m.dx ?? 0) * (1 - v), y: (m.dy ?? 0) * (1 - v), alza: (m.alza ?? 0) * giu, v };
+  };
 
   document.querySelectorAll<HTMLElement>('.metodo').forEach((root) => {
     const img = root.querySelector('.mt-img') as HTMLImageElement;
@@ -100,11 +139,15 @@ const DIR = '/img/studio/metodo/';
     const corsa = () => root.offsetHeight - innerHeight;
     const leggi = () => clamp(-root.getBoundingClientRect().top / Math.max(1, corsa()));
     tasti.forEach((b, i) => b.addEventListener('click', () => {
-      const fine = i < INIZI.length - 1 ? INIZI[i + 1] - 0.03 : 0.99; // a fase compiuta
+      const fine = i < INIZI.length - 1 ? INIZI[i + 1] - 0.012 : 0.99; // a fase compiuta
       scrollTo({ top: scrollY + root.getBoundingClientRect().top + corsa() * fine, behavior: 'smooth' });
     }));
 
-    let u: Record<string, WebGLUniformLocation | null> = {};
+    const dida = root.querySelector('.mt-dida') as HTMLElement;
+    const PEZZI = new Map(MONTAGGIO.map((m) => [m.id, m]));
+    type Uni = Record<string, WebGLUniformLocation | null>;
+    const u: Uni = {}, w: Uni = {};
+    let prS: WebGLProgram, prP: WebGLProgram;
     let pronta = false, avviata = false, p = leggi(), raf = 0, prima = 0;
     mostra(INIZI.findLastIndex((x) => p >= x));
 
@@ -117,15 +160,41 @@ const DIR = '/img/studio/metodo/';
       if (!pronta || !canvas.width || !canvas.height) return;
       const ar = canvas.width / canvas.height, IA = 4 / 3;
       const sx = ar > IA ? 1 : ar / IA, sy = ar > IA ? IA / ar : 1;
-      // su schermi stretti l'inquadratura scorre lungo la stanza
-      const fx = 0.12 + 0.7 * (0.5 - 0.5 * Math.cos(Math.PI * seg(p, 0.1, 0.9)));
-      gl.uniform2f(u.uRes, canvas.width, canvas.height);
-      gl.uniform2f(u.uScale, sx, sy);
-      gl.uniform2f(u.uOff, (1 - sx) * fx, (1 - sy) * 0.55);
-      gl.uniform1f(u.uFinit, p < 0.27 ? 0.47 * seg(p, 0.07, 0.25) : 0.47 + 0.53 * seg(p, 0.27, 0.44));
-      gl.uniform1f(u.uArredi, seg(p, 0.46, 0.84));
-      gl.uniform1f(u.uLuce, seg(p, 0.86, 0.98));
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      // su schermi stretti l'inquadratura segue il lavoro
+      const fx = camera(p);
+      const ox = (1 - sx) * fx, oy = (1 - sy) * 0.55;
+      const stanza = (finale: number) => {
+        gl.useProgram(prS);
+        gl.uniform2f(u.uRes, canvas.width, canvas.height); gl.uniform2f(u.uScale, sx, sy); gl.uniform2f(u.uOff, ox, oy);
+        gl.uniform1f(u.uFinit, p < 0.22 ? 0.47 * seg(p, 0.04, 0.2) : 0.47 + 0.53 * seg(p, 0.22, 0.37));
+        gl.uniform1f(u.uLuce, seg(p, 0.875, 0.98)); gl.uniform1f(u.uFinale, finale);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      };
+      const finale = seg(p, 0.856, 0.872);
+      if (finale < 1) {
+        stanza(0);
+        gl.useProgram(prP); gl.uniform2f(w.uScale, sx, sy); gl.uniform2f(w.uOff, ox, oy);
+        for (const id of PROFONDITA) {
+          const m = PEZZI.get(id)!;
+          if (p <= m.da) continue;
+          const { t, x, y, alza, v } = posa(m, p), rit = RITAGLI[id];
+          const tira = m.modo === 'tira' ? Math.max(0.02, v) : 1, rotolo = m.modo === 'srotola' && t < 1 ? liscia(t) : -1;
+          gl.uniform1f(w.uTira, tira); gl.uniform1f(w.uPerno, m.perno ?? 0); gl.uniform1f(w.uRotolo, rotolo);
+          const quad = (r: Riquadro, dy: number, forza: number) => {
+            gl.uniform4f(w.uBox, r[0], r[1], r[2], r[3]);
+            gl.uniform4f(w.uTex, r[4] / ATLANTE.w, r[5] / ATLANTE.h, r[6] / ATLANTE.w, r[7] / ATLANTE.h);
+            gl.uniform2f(w.uSpost, x, dy); gl.uniform1f(w.uForza, forza);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          };
+          // l'ombra resta a terra e si fa piena quando il pezzo tocca
+          if (rit.o && m.modo !== 'cala') quad(rit.o, y, (b => b + (1 - b) * seg(t, 0.78, 1))(m.modo === 'srotola' || (m.alza ?? 0) > 30 ? 0 : 0.35));
+          if (rit.p) quad(rit.p, y - alza, 1);
+        }
+      }
+      if (finale > 0) stanza(finale);
+      const ora = MONTAGGIO.findLast((m) => p > m.da);
+      const nome = ora && p < 0.862 ? ora.nome : dida.dataset.base!;
+      if (dida.textContent !== nome) dida.textContent = nome;
     };
     // insegue lo scroll con un po' di inerzia; si ferma da solo quando arriva
     const passo = (t: number) => {
@@ -141,7 +210,7 @@ const DIR = '/img/studio/metodo/';
 
     const carica = async () => {
       const dir = root.dataset.dir!;
-      const imm = await Promise.all(['mappa', 'sagome', 'grezzo', 'vuota', 'salotto', 'tenue', 'tramonto'].map(async (n) => {
+      const imm = await Promise.all(['mappa', 'grezzo', 'guscio', 'tenue', 'tramonto', 'pezzi'].map(async (n) => {
         const i = new Image(); i.src = `${dir}${n}.webp`; await i.decode(); return i;
       }));
       const sh = (tipo: number, src: string) => {
@@ -149,20 +218,27 @@ const DIR = '/img/studio/metodo/';
         if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader');
         return s;
       };
-      const pr = gl.createProgram()!;
-      gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG));
-      gl.linkProgram(pr);
-      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr) || 'link');
-      gl.useProgram(pr);
+      const programma = (vs: string, fs: string, dove: Uni, nomi: string[]) => {
+        const pr = gl.createProgram()!;
+        gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+        gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr);
+        if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr) || 'link');
+        nomi.forEach((k) => (dove[k] = gl.getUniformLocation(pr, k)));
+        return pr;
+      };
+      prS = programma(VERT, FRAG, u, ['uRes', 'uScale', 'uOff', 'uFinit', 'uLuce', 'uFinale']);
+      prP = programma(VERT_P, FRAG_P, w, ['uBox', 'uTex', 'uSpost', 'uScale', 'uOff', 'uTira', 'uPerno', 'uForza', 'uRotolo']);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      const loc = gl.getAttribLocation(pr, 'p');
-      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      ['uRes', 'uScale', 'uOff', 'uFinit', 'uArredi', 'uLuce'].forEach((k) => (u[k] = gl.getUniformLocation(pr, k)));
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-      ['uMappa', 'uSagome', 'uGrezzo', 'uVuota', 'uSalotto', 'uGiorno', 'uSera'].forEach((k, i) => {
+      ['uMappa', 'uGrezzo', 'uGuscio', 'uGiorno', 'uSera', 'uPezzi'].forEach((k, i) => {
+        const pr = k === 'uPezzi' ? prP : prS, f = k === 'uPezzi' ? gl.RGBA : gl.RGB;
+        gl.useProgram(pr);
         gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, imm[i]);
+        gl.texImage2D(gl.TEXTURE_2D, 0, f, f, gl.UNSIGNED_BYTE, imm[i]);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -183,7 +259,7 @@ const DIR = '/img/studio/metodo/';
 
 <style>
   .metodo { position: relative; background: var(--ivory); border-top: 1px solid var(--line); }
-  .metodo.viva { height: 720vh; }
+  .metodo.viva { height: 1100vh; }
   .mt-stage { position: relative; overflow: hidden; }
   .viva .mt-stage { position: sticky; top: 0; height: 100vh; height: 100svh; }
   .mt-view { position: absolute; inset: 0; }
@@ -215,7 +291,7 @@ const DIR = '/img/studio/metodo/';
     padding: 10px 0; font-size: 13.5px; color: var(--ink-soft); transition: border-color .4s var(--ease), color .4s var(--ease);
   }
   .mt-indice button:hover { color: var(--ink); }
-  .mt-indice button[aria-current] { color: var(--ink); border-color: var(--amber); box-shadow: 0 -1px 0 var(--amber); }
+  .mt-indice button[aria-current] { color: var(--ink); border-color: var(--amber); box-shadow: inset 0 1px 0 var(--amber); }
   .mt-dida { position: absolute; right: 18px; bottom: 16px; font-size: 12px; color: var(--ink); background: rgba(245, 239, 226, .85); padding: 4px 12px; border-radius: 100px; }
 
   /* senza animazione (JS o WebGL assenti, movimento ridotto): immagine e testi in fila */
@@ -226,7 +302,7 @@ const DIR = '/img/studio/metodo/';
   .metodo:not(.viva) .mt-indice { display: none; }
 
   @media (max-width: 860px) {
-    .metodo.viva { height: 620vh; }
+    .metodo.viva { height: 1000vh; }
     .viva .mt-stage { display: flex; flex-direction: column; padding-top: var(--nav-h); }
     .viva .mt-copy { order: 0; position: static; width: auto; padding: 22px var(--pad) 18px; }
     .viva .mt-view { order: 1; position: relative; left: 0; top: 0; flex: 1; min-height: 0; }
