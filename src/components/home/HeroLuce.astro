@@ -1,0 +1,73 @@
+---
+// Apertura della Home: il nome, poi una finestra che si apre allo scorrimento.
+// Quando la stanza è a tutto schermo, la luce passa dal giorno alla sera.
+import home from '../../content/pagine/home.json';
+const L = '/img/home/luce-';
+---
+<header class="hl" id="top">
+  <div class="hl-in">
+    <div class="hl-raggi" aria-hidden="true"></div>
+    <div class="hl-nome">
+      <h1>Haus <em>of</em> Rada</h1>
+      <p>{home.heroSub}</p>
+    </div>
+    <div class="hl-casa">
+      <img src={`${L}giorno.webp`} alt="Il soggiorno di Green Life visto dal terrazzo" width="1600" height="1200" fetchpriority="high" />
+      <img class="hl-tenue" src={`${L}tenue.webp`} alt="" width="1600" height="1200" />
+      <img class="hl-sera" src={`${L}sera.webp`} alt="" width="1600" height="1200" />
+      <div class="hl-velo" aria-hidden="true"></div>
+    </div>
+    <div class="hl-fine">
+      <p class="hl-tag">{home.heroTagline}</p>
+      <div class="hl-cta"><a class="btn hl-b1" href="#progetti">Guarda i progetti</a><a class="btn" href="/progetti/green-life#vista-3d">Entra in questa casa</a></div>
+    </div>
+  </div>
+</header>
+
+<style>
+  .hl { height: 250svh; background: #F7EED9; }
+  .hl-in { position: sticky; top: 0; height: 100svh; overflow: hidden; --p: 0; --s: 0; }
+  .hl-raggi { position: absolute; inset: 0; background:
+      radial-gradient(90% 80% at 50% 0%, rgba(244, 217, 160, .75), rgba(244, 217, 160, 0) 60%),
+      linear-gradient(180deg, #F7EED9, #F2E7D0); }
+  .hl-nome { position: absolute; left: var(--pad); right: var(--pad); top: calc(var(--nav-h) + 6svh); display: flex; justify-content: space-between; align-items: flex-end; gap: 30px;
+    transform: translateY(calc(var(--p) * -16svh)); opacity: calc(1 - var(--p) * 1.6); }
+  .hl h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(58px, 12.4vw, 200px); line-height: .86; letter-spacing: -.035em; white-space: nowrap; animation: hl-su 1.2s var(--ease) both; }
+  .hl h1 em { font-weight: 300; color: var(--amber); }
+  .hl-nome p { max-width: 25ch; color: var(--ink-soft); padding-bottom: .9em; animation: hl-su 1.2s .15s var(--ease) both; }
+  @keyframes hl-su { from { opacity: 0; transform: translateY(26px); } }
+  .hl-casa { position: absolute; inset: 0; --q: calc(1 - var(--p));
+    clip-path: inset(calc(var(--q) * 46svh) calc(var(--q) * var(--pad)) 0 calc(var(--q) * var(--pad))); animation: hl-casa 1.4s .1s var(--ease) backwards; }
+  @keyframes hl-casa { from { clip-path: inset(100svh var(--pad) 0 var(--pad)); } }
+  .hl-casa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; transform: scale(calc(1.1 - var(--p) * .1)); }
+  .hl-tenue { opacity: calc(var(--s) * 2.4); }
+  .hl-sera { opacity: calc((var(--s) - .35) * 1.55); }
+  .hl-velo { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16, 20, 36, .35) 0, transparent 26%, transparent 45%, rgba(12, 15, 30, .78) 100%); opacity: var(--s); }
+  .hl-fine { position: absolute; left: var(--pad); right: var(--pad); bottom: clamp(34px, 7svh, 76px); display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 24px; color: var(--ivory);
+    opacity: calc((var(--s) - .5) * 2.4); transform: translateY(calc((1 - var(--s)) * 30px)); }
+  .hl-in:not(.sera) .hl-fine { visibility: hidden; }
+  .hl-tag { font-family: var(--serif); font-weight: 300; font-size: clamp(40px, 6.6vw, 104px); line-height: .96; letter-spacing: -.025em; max-width: 10ch; }
+  .hl-cta { display: flex; gap: 10px; flex-wrap: wrap; }
+  .hl-b1 { background: var(--glow); color: var(--ink); border-color: var(--glow); }
+  @media (max-width: 860px) {
+    .hl-nome { display: block; top: calc(var(--nav-h) + 5svh); }
+    .hl-nome p { margin-top: 18px; max-width: 32ch; padding: 0; }
+    .hl h1 { font-size: 23vw; white-space: normal; }
+    .hl-casa { --alto: 56svh; clip-path: inset(calc(var(--q) * 58svh) calc(var(--q) * var(--pad)) 0 calc(var(--q) * var(--pad))); }
+    .hl-casa img { object-position: 27% 60%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .hl { height: 100svh; } }
+</style>
+
+<script>
+  const hl = document.querySelector<HTMLElement>('.hl'), dentro = hl?.querySelector<HTMLElement>('.hl-in');
+  if (hl && dentro && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const c = (x: number) => Math.max(0, Math.min(1, x)); let raf = 0;
+    const giro = () => { raf = 0;
+      const v = c(scrollY / Math.max(1, hl.offsetHeight - innerHeight)), a = c(v / .42), p = a * a * (3 - 2 * a), s = c((v - .42) / .46);
+      dentro.style.setProperty('--p', p.toFixed(4)); dentro.style.setProperty('--s', s.toFixed(4)); dentro.classList.toggle('sera', s > .5);
+      document.getElementById('site-nav')?.classList.toggle('su-scuro', s > .45 && scrollY < hl.offsetHeight - 60);
+    };
+    addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(giro); }, { passive: true }); addEventListener('resize', giro); giro();
+  }
+</script>

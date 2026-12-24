@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import JournalCard from '../../components/JournalCard.astro';
+import RigaStoria from '../../components/RigaStoria.astro';
+import Mensola from '../../components/Mensola.astro';
 import CollectionFilter from '../../components/CollectionFilter.jsx';
 import { getCollection } from 'astro:content';
 import pagina from '../../content/pagine/journalPagina.json';
@@ -19,7 +20,8 @@ const FILTERS = [
 ];
 
 const storie = (await getCollection('journal', ({ data }) => !data.bozza)).sort(
-  (a, b) => b.data.data.getTime() - a.data.data.getTime()
+  // gli oggetti hanno già la mensola in cima: nell'elenco vengono dopo le altre storie
+  (a, b) => Number(!!a.data.oggetto) - Number(!!b.data.oggetto) || b.data.data.getTime() - a.data.data.getTime()
 );
 ---
 <BaseLayout
@@ -34,17 +36,11 @@ const storie = (await getCollection('journal', ({ data }) => !data.bozza)).sort(
       <p>{pagina.intro}</p>
     </div>
 
-    {(pagina as any).serie && (
-      <div class="serie-legend">
-        {(pagina as any).serie.map((s: any) => (
-          <div class="serie-item">
-            <span class="serie-nome">{s.nome}</span>
-            <span class="serie-desc">{s.descrizione}</span>
-          </div>
-        ))}
-      </div>
-    )}
+  </div>
 
+  <Mensola titolo="Storie di oggetti" testo="Si apre l’oggetto, lo si smonta pezzo per pezzo e si scopre dove comprarlo." />
+
+  <div class="page page--lista">
     <CollectionFilter
       client:load
       gridId="journal-grid"
@@ -57,22 +53,7 @@ const storie = (await getCollection('journal', ({ data }) => !data.bozza)).sort(
     />
 
     <div class="journal-grid" id="journal-grid">
-      {storie.map((s) => {
-        const m = SERIE[s.data.serie];
-        return (
-          <JournalCard
-            serie={s.data.serie}
-            stamp={m.stamp}
-            title={s.data.titolo}
-            place={s.data.luogo}
-            frame={m.frame}
-            image={s.data.cover}
-            tone={s.data.tono}
-            ratio="4/3"
-            href={`/journal/${s.id}`}
-          />
-        );
-      })}
+      {storie.map((s) => <RigaStoria id={s.id} href={`/journal/${s.id}`} serieKey={s.data.serie} serie={SERIE[s.data.serie].pill} titolo={s.data.titolo} estratto={s.data.estratto} luogo={s.data.luogo} cover={s.data.cover} />)}
     </div>
   </div>
 </BaseLayout>
@@ -91,40 +72,7 @@ const storie = (await getCollection('journal', ({ data }) => !data.bozza)).sort(
   }
   .page-head p { max-width: 52ch; color: var(--ink-soft); }
 
-  .serie-legend {
-    max-width: 1300px;
-    margin: 0 auto clamp(30px, 5vh, 48px);
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: clamp(18px, 2.5vw, 36px);
-    padding-bottom: clamp(28px, 4vh, 40px);
-    border-bottom: 1px solid var(--line);
-  }
-  .serie-item { border-top: 1px solid var(--line); padding-top: 14px; }
-  .serie-nome {
-    display: block;
-    font-family: var(--serif);
-    font-size: clamp(15px, 1.6vw, 18px);
-    color: var(--ink);
-    margin-bottom: 6px;
-  }
-  .serie-desc { font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
-  @media (max-width: 860px) {
-    .serie-legend { grid-template-columns: 1fr 1fr; }
-  }
-  @media (max-width: 520px) {
-    .serie-legend { grid-template-columns: 1fr; }
-  }
-
-  .journal-grid {
-    max-width: 1300px;
-    margin: clamp(30px, 5vh, 52px) auto clamp(80px, 12vh, 140px);
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: clamp(28px, 4vw, 64px);
-  }
-
-  @media (max-width: 860px) {
-    .journal-grid { grid-template-columns: 1fr; gap: 44px; }
-  }
+  .page--lista { padding-top: clamp(60px, 10vh, 110px); }
+  .journal-grid { max-width: 1300px; margin: 0 auto clamp(80px, 12vh, 140px); }
+  .journal-grid > :global(.rs:first-child) { border-top: 0; }
 </style>

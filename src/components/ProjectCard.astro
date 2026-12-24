@@ -20,7 +20,7 @@ const hasCover = typeof cover === 'string' && cover.trim();
   <div class:list={['thumb', !hasCover && `frame--${tono}`]}>
     <span class="cat">{CAT_LABEL[categoria]}</span>
     {hasCover
-      ? <img class="thumb-img" src={cover} alt={titolo} loading="lazy" />
+      ? <img class="thumb-img" src={cover} alt={titolo} loading="lazy" style={`view-transition-name:prog-${slug}`} />
       : <span class="ph">[ fotografia: {titolo} ]</span>}
   </div>
   <div class="meta">

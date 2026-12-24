@@ -1,7 +1,5 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import EditorialStamp from '../../components/EditorialStamp.astro';
-import Placeholder from '../../components/Placeholder.astro';
 import { getCollection, render } from 'astro:content';
 import StoriaOggetto from '../../components/StoriaOggetto.astro';
 import { OGGETTO } from '../../lib/oggetti';
@@ -24,7 +22,13 @@ const SERIE = {
 const m = SERIE[post.serie];
 const dateStr = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }).format(post.data);
 
-const indirizzi = post.indirizzi ?? [];
+// i link di esempio (example.com) non si mostrano finché non c'è l'indirizzo vero
+const indirizzi = (post.indirizzi ?? []).filter((i) => !/\/\/(www\.)?example\.com/.test(i.url));
+const testo = entry.body ?? '';
+const minuti = Math.max(1, Math.round(testo.split(/\s+/).length / 200));
+const capitoli = [...testo.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+const altre = (await getCollection('journal', ({ data }) => !data.bozza)).filter((x) => x.id !== entry.id).sort((a, b) => Number(b.data.serie === post.serie) - Number(a.data.serie === post.serie) || b.data.data.getTime() - a.data.data.getTime());
+const poi = altre[0];
 const TIPO_LABEL = { hotel: 'Hotel', oggetto: 'Oggetto', luogo: 'Luogo', esperienza: 'Esperienza', store: 'Store' };
 ---
 <BaseLayout title={`${post.titolo} — Haus of Rada`} description={post.estratto ?? post.titolo} activeNav="Journal">
@@ -34,17 +38,21 @@ const TIPO_LABEL = { hotel: 'Hotel', oggetto: 'Oggetto', luogo: 'Luogo', esperie
   </div>
 
   <article class="article">
-    <header class="art-head reveal">
-      <EditorialStamp label={m.stamp} />
+    <div class="lettura" aria-hidden="true"></div>
+    <header class="art-head">
+      <p class="meta">{m.stamp} · {post.luogo}</p>
       <h1>{post.titolo}</h1>
-      <p class="meta">{post.luogo} &nbsp;·&nbsp; {dateStr}</p>
-      {post.estratto && <p class="lead">{post.estratto}</p>}
+      <div class="art-intro">
+        {post.estratto && <p class="lead">{post.estratto}</p>}
+        <p class="quando">{dateStr} · {minuti === 1 ? 'un minuto' : `${minuti} minuti`} di lettura</p>
+      </div>
     </header>
 
-    <Placeholder label={m.frame} src={post.cover} alt={post.titolo} tone={post.tono} ratio="3/2" class="art-cover" />
+    {post.cover && <img class="art-cover" src={post.cover} alt={post.titolo} style={`view-transition-name:sto-${entry.id}`} />}
 
-    <div class="article-body reveal">
-      <Content />
+    <div class="art-corpo">
+      {capitoli.length > 1 && <nav class="indice" aria-label="In questa storia"><ol>{capitoli.map((c, i) => <li><a href="#" data-c={i}>{c}</a></li>)}</ol></nav>}
+      <div class="article-body"><Content /></div>
     </div>
 
     {indirizzi.length > 0 && (
@@ -69,10 +77,7 @@ const TIPO_LABEL = { hotel: 'Hotel', oggetto: 'Oggetto', luogo: 'Luogo', esperie
       </section>
     )}
 
-    <footer class="art-foot">
-      <p class="eyebrow">Fine</p>
-      <a class="btn btn--dark" href="/journal">Torna al Journal →</a>
-    </footer>
+    {poi && <a class="poi" href={`/journal/${poi.id}`}><span>Prossima storia</span><b>{poi.data.titolo}</b></a>}
   </article>
   </>}
 </BaseLayout>
@@ -99,42 +104,27 @@ const TIPO_LABEL = { hotel: 'Hotel', oggetto: 'Oggetto', luogo: 'Luogo', esperie
   .backbtn span { transition: transform .3s var(--ease); }
   .backbtn:hover span { transform: translateX(-5px); }
 
-  .article { max-width: 820px; margin: 0 auto; padding: clamp(50px, 9vh, 110px) var(--pad) 0; }
-  .art-head { text-align: center; margin-bottom: clamp(30px, 5vh, 50px); }
-  .art-head :global(.stamp) { display: block; margin-bottom: 20px; }
-  .art-head h1 {
-    font-family: var(--serif);
-    font-weight: 300;
-    font-size: clamp(30px, 5.4vw, 62px);
-    line-height: 1.05;
-    letter-spacing: -.02em;
-    max-width: 20ch;
-    margin: 0 auto;
-  }
-  .art-head .meta {
-    margin-top: 20px;
-    font-size: 12px;
-    letter-spacing: .16em;
-    text-transform: uppercase;
-    color: var(--ink-soft);
-  }
-  .art-head .lead {
-    font-family: var(--serif);
-    font-style: italic;
-    font-weight: 300;
-    font-size: clamp(18px, 2.2vw, 24px);
-    line-height: 1.4;
-    color: var(--green);
-    max-width: 42ch;
-    margin: 26px auto 0;
-  }
-
-  .article :global(.art-cover) { margin: 0 auto; }
+  .article { padding: clamp(50px, 9vh, 110px) var(--pad) 0; }
+  .lettura { position: fixed; left: 0; right: 0; top: 0; height: 3px; background: var(--amber); transform: scaleX(var(--l, 0)); transform-origin: 0 0; z-index: 30; }
+  .art-head { max-width: 1300px; margin: 0 auto; }
+  .art-head h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(38px, 6.6vw, 104px); line-height: .98; letter-spacing: -.03em; max-width: 15ch; margin: 18px 0 clamp(26px, 5vh, 50px); text-wrap: balance; }
+  .art-head .meta, .quando { font-size: 15px; color: var(--ink-soft); }
+  .art-head .lead { font-family: var(--serif); font-weight: 300; font-size: clamp(21px, 2.1vw, 31px); line-height: 1.35; margin: 0 0 20px; color: var(--ink); }
+  .art-intro { max-width: 40rem; margin-left: auto; }
+  .art-cover { width: 100%; max-width: 1300px; margin: clamp(40px, 7vh, 80px) auto 0; aspect-ratio: 16 / 9; object-fit: cover; }
+  .art-corpo { max-width: 1300px; margin: clamp(50px, 9vh, 110px) auto 0; padding-top: clamp(30px, 5vh, 56px); border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 40rem); gap: 40px; justify-content: space-between; }
+  .indice { position: sticky; top: calc(var(--nav-h) + 90px); align-self: start; }
+  .indice ol { list-style: none; }
+  .indice a { display: block; padding: 7px 0 7px 18px; max-width: 30ch; line-height: 1.35; color: var(--ink-soft); border-left: 2px solid var(--line); transition: color .3s, border-color .3s; }
+  .indice a.on { color: var(--ink); border-color: var(--amber); }
+  .poi { display: block; max-width: 1300px; margin: clamp(80px, 14vh, 150px) auto clamp(60px, 10vh, 110px); padding-top: 30px; border-top: 1px solid var(--line); }
+  .poi span { color: var(--ink-soft); font-size: 15px; }
+  .poi b { display: block; font-family: var(--serif); font-weight: 300; font-size: clamp(30px, 4.6vw, 72px); line-height: 1.02; letter-spacing: -.025em; max-width: 18ch; margin-top: 10px; transition: transform .6s var(--ease); text-wrap: balance; }
+  .poi:hover b { transform: translateX(14px); }
+  @media (max-width: 860px) { .art-corpo { grid-template-columns: minmax(0, 1fr); } .indice { display: none; } .art-intro { margin-left: 0; } }
 
   /* prosa leggibile */
   .article-body {
-    max-width: 40rem;
-    margin: clamp(40px, 7vh, 80px) auto 0;
     font-size: clamp(16px, 1.15vw, 18px);
     line-height: 1.75;
   }
@@ -160,7 +150,8 @@ const TIPO_LABEL = { hotel: 'Hotel', oggetto: 'Oggetto', luogo: 'Luogo', esperie
   }
 
   /* ---------- indirizzi & link affiliati ---------- */
-  .indirizzi { max-width: 40rem; margin: clamp(40px, 7vh, 80px) auto 0; }
+  .indirizzi { max-width: 1300px; margin: clamp(40px, 7vh, 80px) auto 0; }
+  .indirizzi > * { max-width: 40rem; margin-left: auto !important; }
   .indirizzi .d-section-title {
     font-family: var(--serif);
     font-weight: 400;
@@ -209,15 +200,16 @@ const TIPO_LABEL = { hotel: 'Hotel', oggetto: 'Oggetto', luogo: 'Luogo', esperie
     font-style: italic;
   }
 
-  .art-foot {
-    max-width: 40rem;
-    margin: clamp(50px, 9vh, 100px) auto clamp(70px, 12vh, 130px);
-    padding-top: 30px;
-    border-top: 1px solid var(--line);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 16px;
-  }
 </style>
+
+<script>
+  // linea di lettura e indice che segue il capitolo
+  const corpo = document.querySelector<HTMLElement>('.article-body');
+  if (corpo) {
+    const linea = document.querySelector<HTMLElement>('.lettura')!, tit = [...corpo.querySelectorAll<HTMLElement>('h2')], voci = [...document.querySelectorAll<HTMLElement>('.indice a')];
+    voci.forEach((v, i) => v.addEventListener('click', (e) => { e.preventDefault(); const t = tit[i]; if (t) scrollTo({ top: t.getBoundingClientRect().top + scrollY - 130, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }));
+    let raf = 0; const giro = () => { raf = 0; const r = corpo.getBoundingClientRect(); linea.style.setProperty('--l', String(Math.max(0, Math.min(1, (innerHeight * .6 - r.top) / r.height))));
+      const k = tit.filter((t) => t.getBoundingClientRect().top < innerHeight * .45).length - 1; voci.forEach((v, i) => v.classList.toggle('on', i === k)); };
+    addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(giro); }, { passive: true }); giro();
+  }
+</script>

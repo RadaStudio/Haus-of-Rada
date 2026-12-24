@@ -1,116 +1,17 @@
 {
-  "heroEyebrow": "Atelier di interni",
   "heroTagline": "Luce sulle cose belle.",
   "heroSub": "Progetto ambienti, scelgo oggetti, racconto il design. Con competenza, cura e garbo.",
-  "manifestoEyebrow": "Il mio sguardo",
   "manifestoStatement": "Arredare non è fare scenografie o belle foto per le riviste. È creare una qualità di vita, una bellezza che nutre l'anima.",
-  "manifestoNota": "Il bello non va solo costruito, ma cercato, vissuto e raccontato. Unisco la progettazione d'interni alla cura di oggetti e al racconto dei luoghi che mi ispirano. Un unico gusto, molte forme.",
-  "metodo": {
-    "eyebrow": "Il metodo",
-    "titolo": "Un progetto è un percorso, non una consegna",
-    "testo": "Ho passato anni a guardare gli spazi che funzionano — case, alberghi, musei, locali, in Italia e fuori. Quello che imparo lì entra nei progetti che disegno.\nSeguo poche case per volta, dall'inizio alla fine, e spiego ogni scelta mentre la facciamo. Alla fine non hai solo una casa finita: sai perché è fatta così.",
-    "passi": [
-      {
-        "titolo": "Ascolto",
-        "testo": "Lo spazio, la luce, le abitudini di chi ci vive. Rilievo e sopralluogo, prima di ogni disegno."
-      },
-      {
-        "titolo": "Progetto",
-        "testo": "Concept, materiali, layout. Ogni scelta col suo motivo e il suo budget, dall'inizio."
-      },
-      {
-        "titolo": "Visualizzo",
-        "testo": "Render e tavole: vedi lo spazio prima che esista, senza sorprese in cantiere."
-      },
-      {
-        "titolo": "Accompagno",
-        "testo": "Negli acquisti e in cantiere, fino all'ultima decisione. Anche le scelte piccole contano."
-      }
-    ],
-    "linkTesto": "Come lavoro, passo per passo",
-    "linkLabel": "Il percorso →",
-    "linkHref": "/studio#percorso"
-  },
-  "worldsTitolo": "I mondi di Haus of Rada",
-  "worldsIndice": "Indice — 03",
-  "worlds": [
-    {
-      "idx": "01 — Progetti",
-      "titolo": "Interni",
-      "href": "/progetti",
-      "sub": "Spazi pensati per essere vissuti e ricordati. Dalle case private all'horeca.",
-      "tags": [
-        "Residenziale",
-        "Horeca · hotel, ristoranti, bar, spa"
-      ],
-      "frame": "progetto d'interni",
-      "tono": "warm"
-    },
-    {
-      "idx": "02 — Cura",
-      "titolo": "Collezione",
-      "href": "/collezione",
-      "sub": "Oggetti d'arredo e opere d'arte scelti uno a uno. Oggi da ammirare, presto da portare a casa.",
-      "tags": [
-        "Arredo",
-        "Arte",
-        "Prossimamente in vendita"
-      ],
-      "frame": "oggetto / opera",
-      "tono": "amber"
-    },
-    {
-      "idx": "03 — Racconto",
-      "titolo": "Journal",
-      "href": "/journal",
-      "sub": "Personaggi, oggetti iconici, luoghi unici. Un diario sul gusto di vivere e scoprire cose che lasciano il segno.",
-      "tags": [
-        "Guide all'arredo",
-        "Storie di design",
-        "Esperienze"
-      ],
-      "frame": "luogo / lifestyle",
-      "tono": "green"
-    }
-  ],
-  "featuredEyebrow": "Progetto in evidenza",
-  "featuredTitolo": "Green Life,\na Monza",
-  "featuredTesto": "Un unico ambiente giorno caldo e grafico, aperto su un terrazzo curvo: noce scuro e Calacatta, un pranzo tondo sotto la PH 5 arancio, la boiserie in asse con lo USM Haller.",
-  "featuredImmagine": "/img/progetti/green-life/green-life-03.jpg",
-  "featuredCta": "Esplora il progetto →",
-  "featuredHref": "/progetti/green-life",
-  "journalHeading": "Dal Journal — storie, guide, tecnicismi",
+  "progettiTitolo": "Progetti",
+  "casaTitolo": "Entra in una casa che non c’è ancora.",
+  "casaTesto": "Green Life è in costruzione, ma puoi già girarla stanza per stanza: dall’alto, a 360 gradi, di giorno e di sera.",
+  "casaCta": "Entra in Green Life →",
+  "serviziTitolo": "A chi serve il mio lavoro",
+  "oggettiTitolo": "Oggetti con una storia",
+  "oggettiTesto": "Cinque pezzi che uso nei progetti: chi li ha disegnati, come sono fatti e dove comprarli.",
+  "journalHeading": "Dal Journal",
   "journalCta": "Tutto il Journal →",
   "chiusuraTitolo": "Un progetto da iniziare?",
   "chiusuraTesto": "Racconto volentieri come lavoro, anche prima di qualsiasi impegno. Scrivimi: rispondo io.",
-  "chiusuraCta": "Scrivimi →",
-  "journalPreview": [
-    {
-      "stamp": "Guide",
-      "title": "Copenhagen, in otto luoghi di design da vivere",
-      "place": "Copenhagen, Danimarca",
-      "frame": "guida",
-      "tono": "warm",
-      "href": "/journal/copenhagen-design-guide"
-    },
-    {
-      "stamp": "Anatomia",
-      "title": "Perché questo hotel funziona: luce, pietra e un solo colore",
-      "place": "Anatomia di un posto",
-      "frame": "hotel",
-      "tono": "green",
-      "href": "/journal/anatomia-hotel-un-colore"
-    },
-    {
-      "stamp": "Oggetti",
-      "title": "La lampada che ha cambiato il modo di illuminare una stanza",
-      "place": "La storia dell'oggetto",
-      "frame": "oggetto",
-      "tono": "amber",
-      "href": "/journal/lampada-che-ha-cambiato"
-    }
-  ],
-  "featuredVideo": "/video/home/green-life-loop.mp4",
-  "featuredFilmCta": "▶ Guarda il film",
-  "featuredFilmHref": "/progetti/green-life#film"
+  "chiusuraCta": "Scrivimi →"
 }

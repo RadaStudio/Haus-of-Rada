@@ -8,11 +8,11 @@ interface Props {
 const { transparent = false, active } = Astro.props;
 
 const links = [
-  { label: 'Journal', href: '/journal' },
-  { label: 'Collezione', href: '/collezione' },
-  { label: 'Portfolio', href: '/progetti' },
-  { label: 'Studio', href: '/studio' },
-  { label: 'Contatti', href: '/contatti' },
+  { label: 'Portfolio', href: '/progetti', nome: 'Progetti' },
+  { label: 'Studio', href: '/studio', nome: 'Studio e servizi' },
+  { label: 'Journal', href: '/journal', nome: 'Journal' },
+  { label: 'Collezione', href: '/collezione', nome: 'Collezione' },
+  { label: 'Contatti', href: '/contatti', nome: 'Contatti' },
 ];
 ---
 
@@ -21,7 +21,7 @@ const links = [
 
   <div class="nav-links" id="nav-links">
     {links.map((l) => (
-      <a href={l.href} class={active === l.label ? 'active' : undefined}>{l.label}</a>
+      <a href={l.href} class={active === l.label ? 'active' : undefined}>{l.nome}</a>
     ))}
   </div>
 
@@ -39,6 +39,10 @@ const links = [
     padding: 20px var(--pad);
     transition: background .5s var(--ease), padding .5s var(--ease), box-shadow .5s var(--ease);
   }
+  /* sopra l'immagine serale della Home */
+  nav.su-scuro.is-transparent.scrolled { background: none; backdrop-filter: none; box-shadow: none; color: var(--ivory); }
+  nav.su-scuro .nav-links:not(.open) a, nav.su-scuro .nav-menu-btn { color: var(--ivory); }
+  nav.su-scuro .nav-menu-btn { border-color: rgba(245, 239, 226, .5); }
   /* pagine interne: sfondo sempre presente */
   nav.is-solid {
     background: rgba(245, 239, 226, .82);

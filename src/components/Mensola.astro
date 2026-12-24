@@ -1,0 +1,55 @@
+---
+// La mensola degli oggetti: scontornati e in scala fra loro, le lampade si accendono.
+import { OGGETTI } from '../lib/oggetti';
+interface Props { titolo: string; testo?: string; livello?: 'h1' | 'h2' }
+const { titolo, testo } = Astro.props;
+// altezza sulla mensola (px a 1280) in proporzione alle misure reali; la PH 5 scende dal soffitto
+const MIS: Record<string, { h: number; img?: string; w: number }> = {
+  'ph-5': { h: 190, w: 270 }, 'usm-haller': { h: 210, w: 356 }, atollo: { h: 246, w: 212 }, tucroma: { h: 270, w: 210, img: '/img/oggetti/tucroma-una.webp' }, wassily: { h: 262, w: 262 },
+};
+const ord = ['ph-5', 'tucroma', 'atollo', 'wassily', 'usm-haller'];
+const voci = ord.map((s) => OGGETTI.find((o) => o.slug === s)!).filter(Boolean);
+---
+<section class="ms" aria-label={titolo}>
+  <div class="ms-testa"><h2>{titolo}</h2>{testo && <p>{testo}</p>}</div>
+  <ul class="ms-riga">
+    {voci.map((o) => { const m = MIS[o.slug]; return (
+      <li class={`ms-${o.slug}`} style={`--h:${m.h};--w:${m.w};--f:${o.fondo};--a:${o.colore}`}>
+        <a href={`/journal/${o.slug}`}>
+          <span class="ms-ogg"><img src={m.img ?? o.hero ?? o.img} alt="" style={`view-transition-name:ogg-${o.slug}`} loading="lazy" /></span>
+          <span class="ms-txt"><b>{o.nome}</b><span>{o.designer}, {o.anno}</span></span>
+        </a>
+      </li>
+    ); })}
+  </ul>
+</section>
+<style>
+  .ms { position: relative; overflow: hidden; background: var(--ivory-2); padding: clamp(70px, 12vh, 130px) 0 clamp(40px, 7vh, 70px); transition: background .7s var(--ease); }
+  .ms-testa { padding: 0 var(--pad); display: flex; justify-content: space-between; align-items: flex-end; gap: 14px 40px; flex-wrap: wrap; }
+  .ms h2 { font-family: var(--serif); font-weight: 300; font-size: clamp(34px, 4.4vw, 70px); line-height: 1.02; letter-spacing: -.025em; max-width: 15ch; }
+  .ms-testa p { max-width: 40ch; color: var(--ink-soft); }
+  .ms-riga { list-style: none; display: flex; justify-content: space-between; gap: clamp(20px, 2.4vw, 44px); padding: 0 var(--pad); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: var(--pad); }
+  .ms-riga li { flex: 0 0 auto; --k: clamp(.72px, .061vw, 1.15px); width: calc(var(--w) * var(--k)); scroll-snap-align: start; }
+  .ms-riga a { display: block; }
+  .ms-ogg { position: relative; height: calc(380 * var(--k)); display: flex; align-items: flex-end; justify-content: center; }
+  .ms-ogg::after { content: ''; position: absolute; left: -60vw; right: -60vw; bottom: 0; height: 1px; background: var(--ink); opacity: .3; }
+  .ms-ogg img { position: relative; z-index: 1; height: calc(var(--h) * var(--k)); width: auto; max-width: none; object-fit: contain; transition: transform .7s var(--ease), filter .7s var(--ease); }
+  .ms-riga a:hover img, .ms-riga a:focus-visible img { transform: translateY(-8px); }
+  .ms-ph-5 .ms-ogg { align-items: flex-start; padding-top: calc(26 * var(--k)); }
+  .ms-ph-5 .ms-ogg::before, .ms-atollo .ms-ogg::before { content: ''; position: absolute; pointer-events: none; opacity: 0; mask-image: linear-gradient(transparent, #000 45%); transition: opacity .9s var(--ease); }
+  .ms-ph-5 .ms-ogg::before { left: -30%; right: -30%; top: calc(130 * var(--k)); bottom: 0; background: radial-gradient(50% 92% at 50% 8%, rgba(255, 196, 110, .95), rgba(255, 196, 110, 0) 100%); }
+  .ms-atollo .ms-ogg::before { left: -45%; right: -45%; bottom: 0; height: calc(185 * var(--k)); background: radial-gradient(50% 92% at 50% 8%, rgba(255, 190, 100, .85), rgba(255, 190, 100, 0) 100%); }
+  .ms-ph-5 a:hover .ms-ogg::before, .ms-atollo a:hover .ms-ogg::before, .ms-ph-5.acceso .ms-ogg::before, .ms-atollo.acceso .ms-ogg::before { opacity: 1; }
+  .ms-ph-5 a:hover img, .ms-atollo a:hover img { transform: none !important; filter: brightness(1.12); }
+  .ms-txt { display: block; padding-top: 16px; }
+  .ms-txt b { display: block; font-family: var(--serif); font-weight: 400; font-size: 24px; letter-spacing: -.01em; }
+  .ms-txt span { font-size: 14px; color: var(--ink-soft); }
+  @media (max-width: 860px) { .ms-riga { justify-content: flex-start; gap: 36px; padding-top: 10px; } .ms-riga li { --k: .82px; } }
+</style>
+<script>
+  // le lampade si accendono quando arrivano a metà schermo (utile al tocco, dove non c'è il passaggio del mouse)
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('acceso', e.isIntersecting)), { rootMargin: '-30% 0px -25% 0px', threshold: .4 });
+    document.querySelectorAll('.ms-ph-5, .ms-atollo').forEach((l) => io.observe(l));
+  }
+</script>

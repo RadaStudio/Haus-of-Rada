@@ -1,0 +1,24 @@
+---
+// Una storia del Journal come riga: con foto se c'è, altrimenti solo testo (niente segnaposto).
+interface Props { href: string; serie: string; serieKey?: string; titolo: string; estratto?: string; luogo?: string; cover?: string | null; id: string; livello?: 2 | 3 }
+const { href, serie, serieKey, titolo, estratto, luogo, cover, id } = Astro.props;
+const foto = cover && cover.trim() ? cover : null;
+---
+<a class:list={['rs', { 'rs-foto': foto }]} href={href} data-serie={serieKey}>
+  <span class="rs-s">{serie}{luogo && luogo !== serie && <em>{luogo}</em>}</span>
+  <span class="rs-t"><b>{titolo}</b>{estratto && <span>{estratto}</span>}</span>
+  {foto && <span class="rs-i"><img src={foto} alt="" loading="lazy" style={`view-transition-name:sto-${id}`} /></span>}
+</a>
+<style>
+  .rs { display: grid; grid-template-columns: 170px minmax(0, 1fr) clamp(150px, 20vw, 290px); gap: clamp(16px, 3vw, 50px); align-items: center; padding: clamp(20px, 3vh, 32px) 0; border-top: 1px solid var(--line); }
+  .rs[hidden] { display: none; }
+  .rs-s { align-self: start; font-size: 14px; padding-top: 6px; }
+  .rs-s em { display: block; font-style: normal; color: var(--ink-soft); }
+  .rs-t b { display: block; font-family: var(--serif); font-weight: 400; font-size: clamp(23px, 2.6vw, 38px); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; background: linear-gradient(var(--amber), var(--amber)) 0 100% / 0 1px no-repeat; width: fit-content; transition: background-size .6s var(--ease); }
+  .rs:hover b { background-size: 100% 1px; }
+  .rs-t span { display: block; margin-top: 10px; color: var(--ink-soft); max-width: 58ch; }
+  .rs-i { aspect-ratio: 4 / 3; overflow: hidden; }
+  .rs-i img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--ease); }
+  .rs:hover .rs-i img { transform: scale(1.05); }
+  @media (max-width: 860px) { .rs { grid-template-columns: 1fr; gap: 10px; } .rs-s { display: flex; gap: 10px; } .rs-i { order: -1; } }
+</style>

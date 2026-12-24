@@ -1,294 +1,44 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import HeroRadiance from '../components/HeroRadiance.astro';
-import WorldIndex from '../components/WorldIndex.astro';
-import JournalCard from '../components/JournalCard.astro';
+import HeroLuce from '../components/home/HeroLuce.astro';
+import Vetrina from '../components/home/Vetrina.astro';
+import Casa from '../components/home/Casa.astro';
+import Servizi from '../components/home/Servizi.astro';
+import Mensola from '../components/Mensola.astro';
+import RigaStoria from '../components/RigaStoria.astro';
+import { getCollection } from 'astro:content';
 import home from '../content/pagine/home.json';
 import { accentDuo } from '../lib/text';
 
-const journalPreview = home.journalPreview;
-const metodo = (home as any).metodo;
+const SERIE = { guide: 'Guide', anatomia: 'Anatomia di un posto', oggetti: 'Oggetti', lifestyle: 'Lifestyle' };
+// gli oggetti hanno già la loro mensola: qui le ultime altre storie
+const storie = (await getCollection('journal', ({ data }) => !data.bozza && !data.oggetto && data.serie !== 'oggetti'))
+  .sort((a, b) => b.data.data.getTime() - a.data.data.getTime()).slice(0, 3);
 ---
 <BaseLayout transparentNav={true}>
-  <HeroRadiance />
-
-  <!-- MANIFESTO -->
-  <section class="manifesto reveal">
-    <p class="eyebrow">{home.manifestoEyebrow}</p>
-    <p class="statement" set:html={accentDuo(home.manifestoStatement)}></p>
-    <p class="note">{home.manifestoNota}</p>
+  <HeroLuce />
+  <Vetrina />
+  <Casa />
+  <Servizi />
+  <section class="frase reveal"><p set:html={accentDuo(home.manifestoStatement)}></p></section>
+  <Mensola titolo={home.oggettiTitolo} testo={home.oggettiTesto} />
+  <section class="jr">
+    <div class="jr-testa"><h2>{home.journalHeading}</h2><a href="/journal">{home.journalCta}</a></div>
+    {storie.map((s) => <RigaStoria id={s.id} href={`/journal/${s.id}`} serie={SERIE[s.data.serie]} titolo={s.data.titolo} estratto={s.data.estratto} luogo={s.data.luogo} cover={s.data.cover} />)}
   </section>
-
-  <!-- METODO / IL PERCORSO -->
-  {metodo && (
-    <section class="metodo reveal">
-      <div class="metodo-head">
-        {metodo.eyebrow && <p class="eyebrow eyebrow--gold">{metodo.eyebrow}</p>}
-        <h2>{metodo.titolo}</h2>
-        {metodo.testo && metodo.testo.split('\n').filter(Boolean).map((par: string) => <p class="mtxt">{par}</p>)}
-      </div>
-      <div class="metodo-passi" id="metodo-passi">
-        <div class="mp-track">
-          <span class="mp-line" aria-hidden="true"></span>
-          <span class="mp-fill" aria-hidden="true"></span>
-          <ol>
-            {(metodo.passi ?? []).map((s: any) => (
-              <li>
-                <span class="mp-node" aria-hidden="true"></span>
-                <h3>{s.titolo}</h3>
-                <p>{s.testo}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
-      {metodo.linkLabel && (
-        <p class="metodo-link">
-          {metodo.linkTesto} <a href={metodo.linkHref || '/percorso'}>{metodo.linkLabel}</a>
-        </p>
-      )}
-    </section>
-  )}
-
-  <!-- INDICE DEI MONDI -->
-  <WorldIndex />
-
-  <!-- PROGETTO IN EVIDENZA (banda cinematografica scura) -->
-  <section
-    class:list={['featured reveal', (home as any).featuredImmagine && 'has-photo']}
-    style={(home as any).featuredImmagine
-      ? `background-image: linear-gradient(180deg, rgba(20,26,21,.35), rgba(20,26,21,.72)), url(${(home as any).featuredImmagine}); background-size: cover; background-position: center;`
-      : undefined}
-  >
-    {(home as any).featuredVideo && (
-      <video class="featured-video" src={(home as any).featuredVideo} poster={(home as any).featuredImmagine} muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video>
-    )}
-    <div class="featured-inner">
-      <p class="eyebrow">{home.featuredEyebrow}</p>
-      <h3>{home.featuredTitolo.split('\n').map((l, i) => (<>{i > 0 && <br />}{l}</>))}</h3>
-      <p>{home.featuredTesto}</p>
-      <div class="featured-cta">
-        {(home as any).featuredFilmCta && <a class="btn btn--glow" href={(home as any).featuredFilmHref}>{(home as any).featuredFilmCta}</a>}
-        <a class="btn" href={home.featuredHref}>{home.featuredCta}</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- PREVIEW JOURNAL -->
-  <section class="journal">
-    <div class="journal-head">
-      <h2>{home.journalHeading}</h2>
-      <a class="btn btn--dark" href="/journal">{home.journalCta}</a>
-    </div>
-    <div class="journal-grid">
-      {journalPreview.map((j) => (
-        <JournalCard
-          stamp={j.stamp}
-          title={j.title}
-          place={j.place}
-          frame={j.frame}
-          image={(j as any).immagine}
-          tone={j.tono as 'warm' | 'green' | 'amber' | 'stone'}
-          href={j.href}
-        />
-      ))}
-    </div>
-  </section>
-
-  <!-- CHIUSURA (CTA breve → Contatti) -->
-  <section class="home-chiusura reveal">
-    <h2>{(home as any).chiusuraTitolo}</h2>
-    <p>{(home as any).chiusuraTesto}</p>
-    <a class="btn" href="/contatti">{(home as any).chiusuraCta}</a>
+  <section class="fine">
+    <h2>{home.chiusuraTitolo}</h2><p>{home.chiusuraTesto}</p><a class="btn" href="/contatti">{home.chiusuraCta}</a>
   </section>
 </BaseLayout>
 
 <style>
-  /* ---------- MANIFESTO ---------- */
-  .manifesto { padding: clamp(90px, 15vh, 190px) var(--pad); max-width: 1200px; }
-  .manifesto .eyebrow { margin-bottom: 34px; }
-  .manifesto .statement {
-    font-family: var(--serif);
-    font-weight: 300;
-    font-size: clamp(24px, 3.4vw, 46px);
-    line-height: 1.28;
-    letter-spacing: -.01em;
-    max-width: 20ch;
-  }
-  .manifesto .hl { font-style: italic; color: var(--green); }
-  .manifesto .amberhl { color: var(--amber); font-style: italic; }
-  .manifesto .note {
-    font-family: var(--sans);
-    font-size: 15px;
-    color: var(--ink-soft);
-    max-width: 52ch;
-    margin-top: 38px;
-    line-height: 1.7;
-  }
-
-  /* ---------- METODO ---------- */
-  .metodo {
-    padding: clamp(20px, 4vh, 40px) var(--pad) clamp(70px, 12vh, 130px);
-    max-width: 1200px;
-    margin: 0 auto;
-    border-top: 1px solid var(--line);
-  }
-  .metodo-head { max-width: 720px; padding-top: clamp(40px, 7vh, 70px); }
-  .metodo-head h2 {
-    font-family: var(--serif);
-    font-weight: 300;
-    font-size: clamp(26px, 4vw, 48px);
-    line-height: 1.1;
-    letter-spacing: -.02em;
-    margin: .18em 0 .5em;
-  }
-  .metodo-head .mtxt { color: var(--ink-soft); line-height: 1.7; margin-bottom: 1em; max-width: 60ch; }
-  /* linea-processo: 4 nodi collegati da una linea che si "disegna" allo scroll */
-  .metodo-passi { margin: clamp(46px, 7vh, 72px) 0 clamp(30px, 4vh, 40px); }
-  .mp-track { position: relative; }
-  .mp-track ol { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(20px, 3vw, 40px); }
-  .mp-track li { position: relative; padding-top: 34px; text-align: center; padding-inline: clamp(4px, 1.2vw, 16px); }
-  .mp-node {
-    position: absolute; top: 0; left: 50%;
-    width: 13px; height: 13px; border-radius: 50%;
-    background: var(--ivory); border: 1.5px solid var(--line);
-    box-shadow: 0 0 0 5px var(--ivory);
-    transform: translateX(-50%); z-index: 2;
-    transition: background .45s var(--ease), border-color .45s var(--ease), transform .45s var(--ease);
-  }
-  .mp-line, .mp-fill { position: absolute; top: 6px; height: 1.5px; left: 12.5%; right: 12.5%; }
-  .mp-line { background: var(--line); }
-  .mp-fill { background: var(--amber); transform: scaleX(0); transform-origin: left center; transition: transform 1.5s var(--ease); }
-  .metodo-passi.drawn .mp-fill { transform: scaleX(1); }
-  .metodo-passi.drawn .mp-node { border-color: var(--amber); background: var(--amber); transform: translateX(-50%) scale(1.12); }
-  .metodo-passi.drawn li:nth-child(1) .mp-node { transition-delay: .1s; }
-  .metodo-passi.drawn li:nth-child(2) .mp-node { transition-delay: .5s; }
-  .metodo-passi.drawn li:nth-child(3) .mp-node { transition-delay: .9s; }
-  .metodo-passi.drawn li:nth-child(4) .mp-node { transition-delay: 1.3s; }
-  .mp-track h3 { font-family: var(--serif); font-weight: 400; font-size: clamp(18px, 1.9vw, 23px); letter-spacing: -.01em; margin-bottom: 8px; }
-  .mp-track p { color: var(--ink-soft); font-size: 14px; line-height: 1.55; margin: 0 auto; max-width: 24ch; }
-  .metodo-link { color: var(--ink-soft); font-size: 15px; max-width: 60ch; }
-  .metodo-link a { color: var(--amber); border-bottom: 1px solid var(--amber); padding-bottom: 1px; white-space: nowrap; }
-
-  /* mobile: la linea diventa verticale (timeline) */
-  @media (max-width: 700px) {
-    .mp-track ol { grid-template-columns: 1fr; gap: 0; }
-    .mp-track li { text-align: left; padding: 0 0 clamp(22px, 4vh, 34px) 30px; }
-    .mp-track li:last-child { padding-bottom: 0; }
-    .mp-node { top: 4px; left: 0; transform: none; }
-    .metodo-passi.drawn .mp-node { transform: scale(1.12); }
-    .mp-line, .mp-fill { top: 8px; bottom: 14px; left: 6px; right: auto; width: 1.5px; height: auto; }
-    .mp-fill { transform: scaleY(0); transform-origin: center top; }
-    .metodo-passi.drawn .mp-fill { transform: scaleY(1); }
-    .mp-track p { max-width: 40ch; }
-  }
-
-  /* ---------- FEATURED ---------- */
-  .featured {
-    position: relative;
-    margin: clamp(30px, 6vh, 80px) 0;
-    min-height: 82vh;
-    display: flex;
-    align-items: flex-end;
-    color: var(--ivory);
-    overflow: hidden;
-    background:
-      radial-gradient(80% 120% at 20% 0%, rgba(244, 217, 160, .28), rgba(244, 217, 160, 0) 55%),
-      linear-gradient(180deg, #3a4a3c 0%, #29352b 60%, #1d2620 100%);
-  }
-  .featured.has-photo::before { content: none; }
-  .featured::before {
-    content: "[ fotografia a tutto schermo: progetto in evidenza ]";
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    letter-spacing: .24em;
-    text-transform: uppercase;
-    color: rgba(245, 239, 226, .4);
-  }
-  .featured-inner { position: relative; z-index: 2; padding: var(--pad); max-width: 820px; }
-  .featured .eyebrow { color: var(--glow); }
-  .featured h3 {
-    font-family: var(--serif);
-    font-weight: 300;
-    font-size: clamp(34px, 6vw, 86px);
-    line-height: 1;
-    letter-spacing: -.02em;
-    margin: .2em 0;
-  }
-  .featured p { max-width: 44ch; color: rgba(245, 239, 226, .8); }
-  .featured .btn { margin-top: 26px; }
-  .featured-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
-  .featured:has(.featured-video)::after { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(20,26,21,.30), rgba(20,26,21,.72)); }
-  .featured-cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-  .featured .btn--glow { background: #F4D9A0; color: #14130f; border-color: #F4D9A0; }
-  @media (prefers-reduced-motion: reduce) { .featured-video { display: none; } }
-
-  /* ---------- JOURNAL ---------- */
-  .journal { padding: clamp(80px, 13vh, 150px) var(--pad); }
-  .journal-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    flex-wrap: wrap;
-    gap: 14px;
-    margin-bottom: 44px;
-  }
-  .journal-head h2 {
-    font-family: var(--serif);
-    font-weight: 400;
-    font-size: clamp(28px, 4vw, 52px);
-    letter-spacing: -.01em;
-    max-width: 16ch;
-  }
-  .journal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(20px, 3vw, 40px); }
-
-  /* ---------- CHIUSURA HOME ---------- */
-  .home-chiusura {
-    background: var(--green-deep);
-    color: var(--ivory);
-    padding: clamp(70px, 13vh, 140px) var(--pad);
-    text-align: center;
-  }
-  .home-chiusura h2 {
-    font-family: var(--serif);
-    font-weight: 300;
-    font-size: clamp(32px, 6vw, 76px);
-    line-height: 1;
-    letter-spacing: -.02em;
-    margin-bottom: .35em;
-  }
-  .home-chiusura p { color: rgba(245, 239, 226, .8); max-width: 44ch; margin: 0 auto 28px; }
-  .home-chiusura .btn { color: var(--ivory); }
-
-  @media (max-width: 860px) {
-    .journal-grid { grid-template-columns: 1fr; gap: 44px; }
-  }
+  .frase { padding: clamp(30px, 6vh, 70px) var(--pad) clamp(90px, 16vh, 180px); }
+  .frase p { font-family: var(--serif); font-weight: 300; font-size: clamp(26px, 3.4vw, 54px); line-height: 1.2; letter-spacing: -.015em; max-width: 24ch; margin-left: auto; text-wrap: balance; }
+  .jr { padding: clamp(80px, 14vh, 150px) var(--pad); }
+  .jr-testa { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; flex-wrap: wrap; margin-bottom: clamp(24px, 4vh, 44px); }
+  .jr h2 { font-family: var(--serif); font-weight: 300; font-size: clamp(34px, 4.4vw, 70px); line-height: 1; letter-spacing: -.025em; }
+  .jr-testa a { font-size: 15px; border-bottom: 1px solid currentColor; padding: 6px 0 3px; }
+  .fine { background: var(--green-deep); color: var(--ivory); padding: clamp(80px, 15vh, 160px) var(--pad); }
+  .fine h2 { font-family: var(--serif); font-weight: 300; font-size: clamp(42px, 7.4vw, 120px); line-height: .96; letter-spacing: -.03em; max-width: 11ch; }
+  .fine p { color: rgba(245, 239, 226, .82); max-width: 42ch; margin: 24px 0 30px; font-size: 17px; }
 </style>
-
-<script>
-  // blocco "metodo": la linea si disegna e i nodi si accendono quando entra in vista.
-  const mp = document.getElementById('metodo-passi');
-  if (mp) {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce || !('IntersectionObserver' in window)) {
-      mp.classList.add('drawn');
-    } else {
-      const io = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((e) => {
-            if (e.isIntersecting) {
-              e.target.classList.add('drawn');
-              io.unobserve(e.target);
-            }
-          });
-        },
-        { threshold: 0.35 }
-      );
-      io.observe(mp);
-    }
-  }
-</script>

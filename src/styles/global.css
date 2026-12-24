@@ -20,8 +20,8 @@
   --line: rgba(34, 29, 21, .16);
 
   /* type */
-  --serif: "Fraunces", Georgia, serif;                  /* display, pesi 300–600, con corsivi */
-  --sans: "Instrument Sans", -apple-system, system-ui, sans-serif;  /* corpo, nav, etichette */
+  --serif: "Fraunces Variable", Fraunces, Georgia, serif;                  /* display, pesi 300–600, con corsivi */
+  --sans: "Instrument Sans Variable", "Instrument Sans", -apple-system, system-ui, sans-serif;  /* corpo, nav, etichette */
 
   /* sistema */
   --ease: cubic-bezier(.22, .61, .36, 1);
@@ -57,6 +57,12 @@ body::after {
   mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
+
+/* ---------- passaggio fra pagine: l'immagine toccata diventa l'apertura della pagina ---------- */
+@view-transition { navigation: auto; }
+::view-transition-group(*) { animation-duration: .65s; animation-timing-function: var(--ease); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .4s; }
+#site-nav { view-transition-name: nav; }
 
 /* ---------- eyebrow / stamp editoriale ---------- */
 .eyebrow {
@@ -177,6 +183,7 @@ body::after {
 
 /* ---------- prefers-reduced-motion: disattiva animazioni ---------- */
 @media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
   * { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
   .reveal, .js .reveal { opacity: 1; transform: none; }

@@ -1,0 +1,28 @@
+---
+// Invito alla visita 3D: la casa scoperchiata, si entra da qui.
+import home from '../../content/pagine/home.json';
+---
+<section class="cs">
+  <a class="cs-in" href="/progetti/green-life#vista-3d">
+    <div class="cs-txt"><h2>{home.casaTitolo}</h2><p>{home.casaTesto}</p><span class="btn cs-b">{home.casaCta}</span></div>
+    <div class="cs-fig"><img src="/img/progetti/green-life/vista3d/casa-giorno-cut.webp" alt="Green Life vista dall’alto, senza soffitti" loading="lazy" width="2816" height="1408" /></div>
+  </a>
+</section>
+<style>
+  .cs { background: var(--green-deep); color: var(--ivory); overflow: hidden; }
+  .cs-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); align-items: center; gap: clamp(20px, 3vw, 60px); padding: clamp(70px, 13vh, 140px) 0 clamp(70px, 13vh, 140px) var(--pad); }
+  .cs h2 { font-family: var(--serif); font-weight: 300; font-size: clamp(34px, 4.4vw, 70px); line-height: 1.02; letter-spacing: -.025em; text-wrap: balance; }
+  .cs p { margin: 22px 0 30px; max-width: 36ch; color: rgba(245, 239, 226, .82); font-size: 17px; }
+  .cs-in:hover .cs-b { background: var(--glow); color: var(--ink); border-color: var(--glow); }
+  .cs-fig { margin-right: -5vw; transform: translateX(calc((1 - var(--v, 1)) * 9vw)) rotate(calc((1 - var(--v, 1)) * 2.5deg)); filter: drop-shadow(0 40px 50px rgba(0, 0, 0, .35)); }
+  .cs-fig img { width: 100%; height: auto; transition: transform 1.2s var(--ease); }
+  .cs-in:hover .cs-fig img { transform: scale(1.03); }
+  @media (max-width: 860px) { .cs-in { grid-template-columns: 1fr; padding-right: 0; } .cs-txt { padding-right: var(--pad); } .cs-fig { order: -1; margin: 0 -12vw 0 -6vw; } }
+</style>
+<script>
+  const f = document.querySelector<HTMLElement>('.cs-fig');
+  if (f && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const m = () => { const r = f.getBoundingClientRect(); if (r.top > innerHeight + 100 || r.bottom < 0) return; f.style.setProperty('--v', Math.max(0, Math.min(1, (innerHeight - r.top) / (innerHeight * .75))).toFixed(3)); };
+    addEventListener('scroll', () => requestAnimationFrame(m), { passive: true }); m();
+  }
+</script>

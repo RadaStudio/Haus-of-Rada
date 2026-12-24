@@ -1,0 +1,67 @@
+---
+// I progetti in evidenza: i nomi grandi, l'immagine cambia con quello che guardi.
+// Su telefono diventano schede da scorrere di lato.
+import { getCollection } from 'astro:content';
+import { existsSync } from 'node:fs';
+import home from '../../content/pagine/home.json';
+const tutti = (await getCollection('progetti')).sort((a, b) => a.data.ordine - b.data.ordine);
+const scelti = tutti.slice(0, 6);
+// versione leggera se c'è, altrimenti la copertina del progetto
+const foto = (id: string, cover?: string) => (existsSync(`public/img/home/${id}.webp`) ? `/img/home/${id}.webp` : cover);
+---
+<section class="vt" id="progetti">
+  <div class="vt-testa">
+    <h2>{home.progettiTitolo}</h2>
+    <a class="vt-tutti" href="/progetti">Tutti gli {tutti.length} progetti <span aria-hidden="true">→</span></a>
+  </div>
+  <ul class="vt-lista">
+    {scelti.map(({ id, data: p }, i) => (
+      <li class:list={{ on: i === 0 }}>
+        <a href={`/progetti/${id}`}>
+          <span class="vt-foto"><img src={foto(id, p.cover)} alt={p.titolo} style={`view-transition-name:prog-${id}`} loading={i ? 'lazy' : 'eager'} /></span>
+          <span class="vt-nome">{p.titolo}</span>
+          <span class="vt-info">{p.luogo}{p.stato && <> · {p.stato.split(' · ')[0]}</>}</span>
+          <span class="vt-linea">{p.linea}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .vt { padding: clamp(80px, 14vh, 150px) var(--pad); scroll-margin-top: 0; }
+  .vt-testa { display: flex; justify-content: space-between; align-items: baseline; gap: 16px 30px; flex-wrap: wrap; margin-bottom: clamp(28px, 5vh, 50px); }
+  .vt h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(22px, 2.2vw, 30px); letter-spacing: -.01em; }
+  .vt-tutti { font-size: 15px; border-bottom: 1px solid currentColor; padding: 6px 0 3px; }
+  .vt-lista { list-style: none; position: relative; min-height: min(74vh, 47vw); }
+  .vt-lista a { display: block; width: 44%; padding: clamp(8px, 1.2vh, 14px) 0; }
+  .vt-nome { display: block; font-family: var(--serif); font-weight: 300; font-size: clamp(34px, 4.7vw, 76px); line-height: 1; letter-spacing: -.03em; color: color-mix(in srgb, var(--ink) 34%, var(--ivory)); transition: color .4s var(--ease), transform .6s var(--ease); }
+  .vt-info { display: grid; grid-template-rows: 0fr; font-size: 14px; color: var(--ink-soft); height: 0; opacity: 0; transition: height .5s var(--ease), opacity .4s; overflow: hidden; }
+  .vt-foto { position: absolute; right: 0; top: 0; width: 51%; height: 100%; overflow: hidden; clip-path: inset(0 0 100% 0); transition: clip-path .9s var(--ease); z-index: 0; }
+  .vt-foto img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.12); transition: transform 1.4s var(--ease); }
+  .vt-linea { position: absolute; right: 51%; margin-right: 3vw; display: none; }
+  li.on .vt-nome { color: var(--ink); transform: translateX(clamp(0px, 1.4vw, 24px)); }
+  li.on .vt-info { height: 34px; opacity: 1; padding: 8px 0 0 clamp(0px, 1.4vw, 24px); }
+  li.on .vt-foto { clip-path: inset(0); z-index: 2; }
+  li.on .vt-foto img { transform: scale(1); }
+  li.prima .vt-foto { clip-path: inset(0); z-index: 1; }
+  @media (max-width: 860px) {
+    .vt { padding-right: 0; }
+    .vt-testa { padding-right: var(--pad); }
+    .vt-lista { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 0; padding-right: var(--pad); scrollbar-width: none; min-height: 0; }
+    .vt-lista li { flex: 0 0 78vw; scroll-snap-align: start; }
+    .vt-lista a { width: auto; padding: 0; }
+    .vt-foto, li.on .vt-foto, li.prima .vt-foto { display: block; position: static; width: 100%; height: auto; aspect-ratio: 4 / 5; clip-path: none; margin-bottom: 14px; }
+    .vt-foto img { transform: none; }
+    .vt-nome, li.on .vt-nome { color: var(--ink); font-size: 34px; transform: none; }
+    .vt-info, li.on .vt-info { height: auto; opacity: 1; padding: 6px 0 0; }
+    .vt-linea { display: block; position: static; margin: 8px 0 0; font-size: 15px; color: var(--ink-soft); max-width: 32ch; }
+  }
+</style>
+
+<script>
+  const voci = [...document.querySelectorAll<HTMLElement>('.vt-lista li')];
+  const accendi = (li: HTMLElement) => { if (li.classList.contains('on')) return;
+    voci.forEach((x) => { x.classList.toggle('prima', x.classList.contains('on')); x.classList.remove('on'); }); li.classList.add('on'); };
+  voci.forEach((li) => { const a = li.querySelector('.vt-nome')!; a.addEventListener('pointerenter', () => accendi(li)); li.querySelector('a')!.addEventListener('focus', () => accendi(li)); });
+</script>

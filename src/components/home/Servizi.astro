@@ -1,0 +1,36 @@
+---
+// I servizi, a partire dal bisogno di chi legge. I testi arrivano da "Il percorso" e "Studio".
+import home from '../../content/pagine/home.json';
+import percorso from '../../content/pagine/percorso.json';
+import studio from '../../content/pagine/studio.json';
+const voci = [
+  ...percorso.formule.map((f) => ({ chi: f.perChi, nome: f.formula, cosa: f.comprende, href: '/studio#percorso' })),
+  { chi: 'Chi ha un budget e vuole spenderlo bene', nome: studio.budgetPunti[0].k, cosa: studio.budgetPunti[0].t, href: '/studio#budget' },
+];
+---
+<section class="sv" id="servizi">
+  <h2>{home.serviziTitolo}</h2>
+  <ul>
+    {voci.map((v) => (
+      <li><a href={v.href}><span class="sv-chi">{v.chi}</span><span class="sv-cosa"><b>{v.nome}</b>{v.cosa}</span><i aria-hidden="true">→</i></a></li>
+    ))}
+  </ul>
+  <p class="sv-nota">{percorso.rigaPrezzi}</p>
+</section>
+<style>
+  .sv { padding: clamp(80px, 14vh, 150px) var(--pad) clamp(60px, 10vh, 110px); }
+  .sv h2 { font-family: var(--serif); font-weight: 300; font-size: clamp(34px, 4.4vw, 70px); line-height: 1.02; letter-spacing: -.025em; margin-bottom: clamp(28px, 5vh, 54px); }
+  .sv ul { list-style: none; }
+  .sv li { border-top: 1px solid var(--line); }
+  .sv li:last-child { border-bottom: 1px solid var(--line); }
+  .sv a { position: relative; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 40px; gap: 14px clamp(20px, 4vw, 70px); align-items: center; padding: clamp(20px, 3.2vh, 34px) 0; isolation: isolate; transition: padding .5s var(--ease); }
+  .sv a::before { content: ''; position: absolute; inset: 0 calc(var(--pad) * -1); background: var(--glow); opacity: .55; transform: scaleY(0); transform-origin: bottom; transition: transform .5s var(--ease); z-index: -1; }
+  .sv a:hover::before, .sv a:focus-visible::before { transform: none; }
+  .sv-chi { font-family: var(--serif); font-size: clamp(22px, 2.3vw, 35px); line-height: 1.15; letter-spacing: -.015em; text-wrap: balance; }
+  .sv-cosa { color: var(--ink-soft); max-width: 48ch; }
+  .sv-cosa b { display: block; color: var(--ink); font-weight: 600; margin-bottom: 2px; }
+  .sv i { font-style: normal; font-size: 24px; transition: transform .4s var(--ease); }
+  .sv a:hover i { transform: translateX(8px); }
+  .sv-nota { margin-top: 24px; font-family: var(--serif); font-style: italic; font-size: 18px; color: var(--green); max-width: 50ch; }
+  @media (max-width: 860px) { .sv a { grid-template-columns: 1fr; } .sv i { display: none; } }
+</style>
