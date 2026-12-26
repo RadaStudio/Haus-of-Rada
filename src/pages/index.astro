@@ -20,7 +20,7 @@ const storie = (await getCollection('journal', ({ data }) => !data.bozza && !dat
   <Vetrina />
   <Casa />
   <Servizi />
-  <section class="frase reveal"><p set:html={accentDuo(home.manifestoStatement)}></p></section>
+  <section class="frase"><img src="/img/home/manifesto.webp" alt="Il divano di Green Life verso il terrazzo" width="1440" height="2560" loading="lazy" decoding="async" /><p set:html={accentDuo(home.manifestoStatement)}></p></section>
   <Mensola titolo={home.oggettiTitolo} testo={home.oggettiTesto} />
   <section class="jr">
     <div class="jr-testa"><h2>{home.journalHeading}</h2><a href="/journal">{home.journalCta}</a></div>
@@ -32,8 +32,10 @@ const storie = (await getCollection('journal', ({ data }) => !data.bozza && !dat
 </BaseLayout>
 
 <style>
-  .frase { padding: clamp(30px, 6vh, 70px) var(--pad) clamp(90px, 16vh, 180px); }
-  .frase p { font-family: var(--serif); font-weight: 300; font-size: clamp(26px, 3.4vw, 54px); line-height: 1.2; letter-spacing: -.015em; max-width: 24ch; margin-left: auto; text-wrap: balance; }
+  .frase { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(30px, 7vw, 130px); align-items: end; padding: clamp(30px, 6vh, 70px) var(--pad) clamp(90px, 16vh, 180px) 0; }
+  .frase img { width: 100%; height: clamp(520px, 104vh, 1050px); object-fit: cover; object-position: 50% 60%; }
+  .frase p { font-family: var(--serif); font-weight: 300; font-size: clamp(28px, 3.9vw, 64px); line-height: 1.14; letter-spacing: -.02em; max-width: 21ch; text-wrap: pretty; }
+  @media (max-width: 860px) { .frase { grid-template-columns: 1fr; padding-right: 0; } .frase img { height: auto; aspect-ratio: 4/5; } .frase p { padding: 0 var(--pad); } }
   .jr { padding: clamp(80px, 14vh, 150px) var(--pad); }
   .jr-testa { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; flex-wrap: wrap; margin-bottom: clamp(24px, 4vh, 44px); }
   .jr h2 { font-family: var(--serif); font-weight: 300; font-size: clamp(34px, 4.4vw, 70px); line-height: 1; letter-spacing: -.025em; }

@@ -5,7 +5,7 @@ import home from '../../content/pagine/home.json';
 <section class="cs">
   <a class="cs-in" href="/progetti/green-life">
     <div class="cs-txt"><h2>{home.casaTitolo}</h2><p>{home.casaTesto}</p><span class="btn cs-b">{home.casaCta}</span></div>
-    <div class="cs-fig"><img src="/img/progetti/green-life/casa/alto_g.webp" alt="Green Life vista dall’alto, senza soffitti" loading="lazy" width="2400" height="1350" /></div>
+    <div class="cs-fig"><img src="/img/home/entra.webp" alt="Il soggiorno di Green Life dalla vetrata del terrazzo" loading="lazy" width="2696" height="1507" /></div>
   </a>
 </section>
 <style>
@@ -15,7 +15,7 @@ import home from '../../content/pagine/home.json';
   .cs p { margin: 22px 0 30px; max-width: 36ch; color: rgba(245, 239, 226, .82); font-size: 17px; }
   .cs-in:hover .cs-b { background: var(--glow); color: var(--ink); border-color: var(--glow); }
   .cs-fig { overflow: hidden; height: clamp(420px, 88vh, 900px); }
-  .cs-fig img { width: 100%; height: 100%; object-fit: cover; object-position: 42% 50%; transform: scale(calc(1.18 - var(--v, 1) * .18)); transition: transform 1.2s var(--ease); }
+  .cs-fig img { width: 100%; height: 100%; object-fit: cover; object-position: 34% 50%; transform: scale(calc(1.18 - var(--v, 1) * .18)); transition: transform 1.2s var(--ease); }
   .cs-in:hover .cs-fig img { transform: scale(1.03); }
   @media (max-width: 860px) { .cs-in { grid-template-columns: 1fr; padding-right: 0; } .cs-txt { padding-right: var(--pad); } .cs-fig { order: -1; margin: 0 0 0 calc(var(--pad) * -1); height: 64vw; } .cs-txt { padding-bottom: 64px; } }
 </style>

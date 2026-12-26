@@ -2,7 +2,8 @@
 // Apertura della Home: il nome, poi una finestra che si apre allo scorrimento.
 // Quando la stanza è a tutto schermo, la luce passa dal giorno alla sera.
 import home from '../../content/pagine/home.json';
-const L = '/img/home/luce-';
+const L = '/img/home/casa-';
+const sz = (n: string) => ({ src: `${L}${n}.webp`, srcset: `${L}${n}-m.webp 1920w, ${L}${n}.webp 3200w`, sizes: 'max(100vw, 178svh)' });
 ---
 <header class="hl" id="top">
   <div class="hl-in">
@@ -12,9 +13,9 @@ const L = '/img/home/luce-';
       <p>{home.heroSub}</p>
     </div>
     <div class="hl-casa">
-      <img src={`${L}giorno.webp`} alt="Il soggiorno di Green Life visto dal terrazzo" width="1600" height="1200" fetchpriority="high" />
-      <img class="hl-tenue" src={`${L}tenue.webp`} alt="" width="1600" height="1200" />
-      <img class="hl-sera" src={`${L}sera.webp`} alt="" width="1600" height="1200" />
+      <img {...sz('giorno')} alt="Green Life vista dall’alto, senza soffitti" width="3200" height="1800" fetchpriority="high" />
+      <img class="hl-tenue" {...sz('tenue')} alt="" width="3200" height="1800" />
+      <img class="hl-sera" {...sz('sera')} alt="" width="3200" height="1800" />
       <div class="hl-velo" aria-hidden="true"></div>
     </div>
     <div class="hl-fine">
@@ -39,7 +40,7 @@ const L = '/img/home/luce-';
   .hl-casa { position: absolute; inset: 0; --q: calc(1 - var(--p));
     clip-path: inset(calc(var(--q) * 46svh) calc(var(--q) * var(--pad)) 0 calc(var(--q) * var(--pad))); animation: hl-casa 1.4s .1s var(--ease) backwards; }
   @keyframes hl-casa { from { clip-path: inset(100svh var(--pad) 0 var(--pad)); } }
-  .hl-casa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; transform: scale(calc(1.1 - var(--p) * .1)); }
+  .hl-casa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; transform: translateY(calc(var(--q) * var(--giu, 42%))) scale(calc(1 + var(--q) * .06)); }
   .hl-tenue { opacity: calc(var(--s) * 2.4); }
   .hl-sera { opacity: calc((var(--s) - .35) * 1.55); }
   .hl-velo { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16, 20, 36, .35) 0, transparent 26%, transparent 45%, rgba(12, 15, 30, .78) 100%); opacity: var(--s); }
@@ -53,8 +54,8 @@ const L = '/img/home/luce-';
     .hl-nome { display: block; top: calc(var(--nav-h) + 5svh); }
     .hl-nome p { margin-top: 18px; max-width: 32ch; padding: 0; }
     .hl h1 { font-size: 23vw; white-space: normal; }
-    .hl-casa { --alto: 56svh; clip-path: inset(calc(var(--q) * 58svh) calc(var(--q) * var(--pad)) 0 calc(var(--q) * var(--pad))); }
-    .hl-casa img { object-position: 27% 60%; }
+    .hl-casa { --giu: 55%; clip-path: inset(calc(var(--q) * 58svh) calc(var(--q) * var(--pad)) 0 calc(var(--q) * var(--pad))); }
+    .hl-casa img { object-position: 62% 50%; }
   }
   @media (prefers-reduced-motion: reduce) { .hl { height: 100svh; } }
 </style>
