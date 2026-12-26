@@ -14,7 +14,7 @@ export const mini = (u: string) => u.replace('/casa/', '/casa/m_');
 
 export type Camminata = typeof GREEN_LIFE;
 export const GREEN_LIFE = {
-  base: C, cam: '/video/green-life/cam/', film: '/video/green-life/camminata.mp4', dettagli: '/video/green-life/dettagli.mp4',
+  base: C, cam: '/video/green-life/cam/', film: '/video/green-life/camminata.mp4', dettagli: '/video/green-life/dettagli.mp4', dettagliV: '/video/green-life/dettagli-verticale.mp4',
   indice,
   tappe: [
     { kf: 0, n: 'Green Life', p: '' },

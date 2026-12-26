@@ -14,7 +14,7 @@ const { data } = Astro.props;
 </section>
 
 <section class="vicino" id="foto" aria-label="Da vicino">
-  <video src={data.dettagli} poster={`${data.base}d_l.webp`} muted loop playsinline preload="none" aria-label="Dettagli della casa"></video>
+  <video data-o={data.dettagli} data-v={data.dettagliV} data-po={`${data.base}d_l.webp`} data-pv={`${data.base}dv_l.webp`} muted loop playsinline preload="none" aria-label="Dettagli della casa"></video>
   <div class="vicino-testo"><h2>Da vicino</h2></div>
 </section>
 <div class="pagine">
@@ -26,6 +26,8 @@ const { data } = Astro.props;
   // su telefono la vista dall'alto si trascina: parte dal centro della casa
   const v = a.querySelector<HTMLElement>('.alto-vista')!; v.scrollLeft = (v.scrollWidth - v.clientWidth) * .4;
   const f = document.querySelector<HTMLVideoElement>('.vicino video')!;
+  // sul telefono parte la versione verticale
+  const vert = matchMedia('(max-width: 760px) and (orientation: portrait)').matches; f.poster = (vert ? f.dataset.pv : f.dataset.po)!; f.src = (vert ? f.dataset.v : f.dataset.o)!;
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) new IntersectionObserver(([e]) => { e.isIntersecting ? f.play().catch(() => {}) : f.pause(); }, { threshold: .15 }).observe(f); else f.controls = true;
 </script>
 
@@ -43,6 +45,6 @@ const { data } = Astro.props;
   button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
   @media (max-width: 760px) {
     .alto-vista { overflow-x: auto; scrollbar-width: none; } .alto-piano { height: 66svh; width: calc(66svh * 16 / 9); } .alto-vista img { height: 100%; } .alto-vista button { font-size: 14px; }
-    .vicino video { height: 62svh; } .pagine { grid-template-columns: 1fr 1fr; } .pagine figure { grid-column: span 2; } .pagine figure:nth-child(3n+2) , .pagine figure:nth-child(3n) { grid-column: span 1; } .pagine button { height: 62vw; }
+    .vicino video { height: auto; aspect-ratio: 9/16; max-height: 100svh; } .pagine { grid-template-columns: 1fr 1fr; } .pagine figure { grid-column: span 2; } .pagine figure:nth-child(3n+2) , .pagine figure:nth-child(3n) { grid-column: span 1; } .pagine button { height: 62vw; }
   }
 </style>
