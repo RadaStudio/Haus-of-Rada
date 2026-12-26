@@ -53,7 +53,7 @@ const still = (k: number, v: string) => `${data.base}s${k}_${v}.webp`;
   const I = D.indice as unknown as { n: number; stop: Record<string, number>; l: [number, number, number][][]; p: [number, number, number][][] };
   const chiavi = Object.values(I.stop).sort((a, b) => a - b); const stop = D.tappe.map((t) => chiavi[t.kf]);
   // lo scorrimento: tratti che camminano (in proporzione ai fotogrammi) e soste sulle tappe
-  const SOSTA = 62, PASSO = 1.25; type Tr = { a: number; b: number; f0: number; f1: number };
+  const SOSTA = 90, PASSO = 1.4; type Tr = { a: number; b: number; f0: number; f1: number };
   const tratti: Tr[] = []; const centro: number[] = []; let y = 0;
   stop.forEach((f, i) => {
     const s = i === 0 ? 14 : i === stop.length - 1 ? 40 : SOSTA; tratti.push({ a: y, b: y + s, f0: f, f1: f }); centro.push(i === 0 ? 0 : i === stop.length - 1 ? y + s : y + s * .5); y += s;
@@ -104,7 +104,7 @@ const still = (k: number, v: string) => `${data.base}s${k}_${v}.webp`;
     bot.forEach((b, i) => { const a = stop[i], z = stop[i + 1] ?? a + 1; b.style.setProperty('--q', String(Math.max(0, Math.min(1, (corr - a) / (z - a))))); b.toggleAttribute('data-qui', i === k); });
     invito.style.opacity = String(Math.max(0, 1 - u / 12));
     for (const j of [k, k + 1]) if (j < stop.length && Math.abs(stop[j] - corr) < 40) piena(j);
-    const ferma = m < .35, a1 = ferma ? 1 : Math.max(0, 1 - (m - .35) / 1.2); alfa += (a1 - alfa) * (1 - Math.exp(-dt * (a1 > alfa ? 7 : 22)));
+    const ferma = m < .35, a1 = ferma ? 1 : Math.max(0, 1 - (m - .35) / 1.2); alfa = Math.min(a1, alfa + (a1 - alfa) * (1 - Math.exp(-dt * 7)));
     if (Math.abs(a1 - alfa) > .004) sporco = true;
     if (corr === prima && !sporco) return;
     const i = Math.round(corr), v = meta >= corr ? 1 : -1; decodifica(vicino(i)); for (let j = 1; j < 9; j++) decodifica(i + j * v); decodifica(i - v);
