@@ -73,7 +73,7 @@ export const OGGETTI: Oggetto[] = [
       { n: 'Hues of Blue', hex: '#4F6F92', img: '/img/oggetti/3d/ph-5/var/hues-of-blue.webp' },
       { n: 'Monochrome Black', hex: '#2A2A2A', img: '/img/oggetti/3d/ph-5/var/monochrome-black.webp' },
     ],
-    inCasa: { img: G + 'ph5-in-green-life.jpg', didascalia: 'Hues of Orange sopra il tavolo tondo, al tramonto', progetto: 'Green Life, Monza', url: GL },
+    inCasa: { img: G + 'ph5-in-green-life.jpg', didascalia: 'Hues of Orange sopra il tavolo tondo', progetto: 'Green Life, Monza', url: GL },
     attacco: 'Nel 1958 le lampadine cambiavano forma e misura di continuo. Poul Henningsen, stanco di rincorrerle, disegnò una lampada che non avesse più bisogno di sapere quale lampadina c’era dentro: da qualunque punto la guardi, la luce non ti arriva mai negli occhi.',
     scheda: [['Designer', 'Poul Henningsen'], ['Produttore', 'Louis Poulsen, Danimarca'], ['Anno', '1958'], ['Misure', 'Ø 50 cm · H 26,7 cm'], ['Materiali', 'Alluminio verniciato'], ['Attacco', 'E27, dimmerabile']],
     capitoli: [

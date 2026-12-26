@@ -1,4 +1,5 @@
 ---
+import { existsSync } from 'node:fs';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
 import CollectionFilter from '../../components/CollectionFilter.jsx';
@@ -14,6 +15,8 @@ const FILTERS = [
 const progetti = (await getCollection('progetti')).sort(
   (a, b) => a.data.ordine - b.data.ordine
 );
+// versione leggera della copertina, se c'è
+const foto = (id: string, cover?: string) => (existsSync(`public/img/home/${id}.webp`) ? `/img/home/${id}.webp` : cover);
 ---
 <BaseLayout
   title="Progetti — Interni · Haus of Rada"
@@ -49,7 +52,7 @@ const progetti = (await getCollection('progetti')).sort(
           luogo={p.data.luogo}
           anno={p.data.anno}
           linea={p.data.linea}
-          cover={p.data.cover}
+          cover={foto(p.id, p.data.cover)}
           ruolo={p.data.ruolo}
           tono={p.data.tono}
         />
@@ -78,11 +81,11 @@ const progetti = (await getCollection('progetti')).sort(
     max-width: 1300px;
     margin: clamp(30px, 5vh, 52px) auto clamp(80px, 12vh, 140px);
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: clamp(24px, 3.4vw, 56px);
   }
 
   @media (max-width: 860px) {
-    .grid { grid-template-columns: 1fr; }
+    .grid { grid-template-columns: minmax(0, 1fr); }
   }
 </style>

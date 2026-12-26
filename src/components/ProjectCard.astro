@@ -91,4 +91,5 @@ const hasCover = typeof cover === 'string' && cover.trim();
   }
   .explore span { transition: transform .4s var(--ease); }
   .card:hover .explore span { transform: translateX(6px); }
+  @media (max-width: 560px) { .place { white-space: normal; text-align: right; min-width: 0; } }
 </style>

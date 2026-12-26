@@ -1,0 +1,111 @@
+---
+// I livelli a tutto schermo del progetto: vista a 360° con le foto dentro, foto in grande, film.
+import { mini, type Camminata } from '../../lib/camminata';
+interface Props { data: Camminata }
+const { data } = Astro.props;
+---
+<dialog class="giro" data-giro={JSON.stringify({ stanze: data.stanze, base: data.base, didascalie: data.didascalie })} aria-label="Vista a 360 gradi">
+  <canvas class="giro-tela" tabindex="0" aria-label="Trascina o usa le frecce per guardarti intorno"></canvas>
+  <div class="giro-segni"></div>
+  <header><h2></h2><button type="button" class="giro-x" aria-label="Chiudi la vista a 360 gradi"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" aria-hidden="true"><path d="M2 2l14 14M16 2 2 16" /></svg></button></header>
+  <p class="giro-stato" role="status"></p>
+  <div class="giro-pianta">
+    <svg viewBox="0 0 920 536" role="group" aria-label="Pianta: tocca una stanza"><image href={`${data.base}pianta.webp`} width="920" height="536" /><g class="giro-stanze"></g><g class="giro-qui"><path d="M0 0 L-62 -108 A125 125 0 0 1 62 -108 Z" /><circle r="17" /></g></svg>
+  </div>
+  <label class="giro-ora"><span>Giorno</span><input type="range" min="0" max="100" value="0" aria-label="Dal giorno alla sera" /><span>Sera</span></label>
+</dialog>
+
+<dialog class="fotoria" aria-label="Foto del progetto">
+  <div class="fotoria-nastro" tabindex="0"></div>
+  <button type="button" class="fotoria-x" aria-label="Chiudi le foto"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" aria-hidden="true"><path d="M2 2l14 14M16 2 2 16" /></svg></button>
+  <button type="button" class="fotoria-p" data-d="-1" aria-label="Foto precedente"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l-7 7 7 7" /></svg></button>
+  <button type="button" class="fotoria-s" data-d="1" aria-label="Foto successiva"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3l7 7-7 7" /></svg></button>
+</dialog>
+
+<dialog class="film" aria-label="Il film della camminata"><video controls playsinline preload="none" poster={mini(`${data.base}d_l.webp`)}></video><button type="button" class="film-x" aria-label="Chiudi il film"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" aria-hidden="true"><path d="M2 2l14 14M16 2 2 16" /></svg></button></dialog>
+
+<script>
+  import { creaGiro, type Segno } from '../../lib/giro';
+  import type { StanzaCasa } from '../../lib/camminata';
+  const g = document.querySelector<HTMLDialogElement>('.giro')!, D = JSON.parse(g.dataset.giro!) as { stanze: Record<string, StanzaCasa>; base: string; didascalie: Record<string, string> };
+  const q = <T extends Element>(s: string, r: ParentNode = g) => r.querySelector<T>(s)!;
+  const mini = (u: string) => u.replace('/casa/', '/casa/m_'), GR = 180 / Math.PI;
+  const segniEl = q<HTMLElement>('.giro-segni'), stato = q<HTMLElement>('.giro-stato'), ora = q<HTMLInputElement>('.giro-ora input'), qui = q<SVGGElement>('.giro-qui');
+  let V: ReturnType<typeof creaGiro> | undefined, S = '', occupato = false, caricoSera = 0;
+  const PX = (p: number[]) => [456 + 56.7 * p[0], 151.6 - 56.9 * p[1]];
+  const url = (n: string) => `${D.base}360/${n}.webp`;
+  const verso = (a: number[], b: number[]) => Math.atan2(b[0] - a[0], b[1] - a[1]) * GR;
+
+  function segni(k: string): Segno[] {
+    const s = D.stanze[k]; segniEl.replaceChildren(); const out: Segno[] = [];
+    for (const p of s.passi) { const b = document.createElement('button'); b.type = 'button'; b.className = 'porta fuori'; b.innerHTML = `<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 13.500 11 7l6.500 6.500"/></svg><span>${D.stanze[p.a].n}</span>`;
+      b.addEventListener('click', () => cammina(p.a, [p.x, p.y])); segniEl.append(b); const l = Math.hypot(p.x - s.pos[0], p.y - s.pos[1]); out.push({ el: b, yaw: verso(s.pos, [p.x, p.y]), alt: -Math.atan(.5 / l) * GR }); }
+    for (const p of s.punti) { const b = document.createElement('button'); b.type = 'button'; b.className = 'punto fuori'; b.setAttribute('aria-label', `Foto: ${D.didascalie[p.f]}`); b.innerHTML = `<i aria-hidden="true"></i><span><img src="${mini(p.f)}" alt="">${D.didascalie[p.f]}</span>`; b.addEventListener('click', () => foto(s.foto, s.foto.indexOf(p.f))); segniEl.append(b); out.push({ el: b, yaw: p.yaw, alt: p.alt }); }
+    return out;
+  }
+  function intesta(k: string) {
+    S = k; const s = D.stanze[k]; q('h2').textContent = s.n; q('.giro-ora').classList.toggle('via', !s.sera); const [x, y] = PX(s.pos); qui.dataset.xy = `${x} ${y}`;
+    q('.giro-stanze').querySelectorAll('g').forEach((e) => e.classList.toggle('su', e.dataset.s === k));
+  }
+  const vista = (yaw: number) => qui.setAttribute('transform', `translate(${qui.dataset.xy}) rotate(${yaw.toFixed(1)})`);
+  const coppia = async (k: string) => { const s = D.stanze[k]; return Promise.all([V!.carica(url(s.giorno)), +ora.value > 0 && s.sera ? V!.carica(url(s.sera)) : null]); };
+  async function entra(k: string) {
+    if (!V) { V = creaGiro(q<HTMLCanvasElement>('.giro-tela'), vista); stanze(); }
+    if (!V) { foto(D.stanze[k].foto, 0); return; }
+    if (!g.open) { g.showModal(); document.documentElement.style.overflow = 'hidden'; }
+    occupato = true; g.classList.add('carica'); stato.textContent = 'Apro la vista'; intesta(k); V.avvia();
+    try { const [a, b] = await coppia(k); g.classList.remove('carica'); stato.textContent = ''; const s = D.stanze[k]; V.entra(a, b, s.yaw, s.fov, segni(k)); } catch { stato.textContent = 'La vista non si è caricata. Controlla la connessione e riprova.'; } occupato = false;
+  }
+  async function cammina(k: string, soglia: [number, number]) {
+    if (occupato || !V) return; occupato = true; const da = D.stanze[S].pos; segniEl.replaceChildren();
+    try { const [[a, b]] = await Promise.all([coppia(k), V.versoPorta(verso(da, soglia))]); intesta(k); const s = D.stanze[k]; const v = verso(soglia, s.pos), d = Math.abs((((s.yaw - v) % 360) + 540) % 360 - 180); const e = segni(k); segniEl.classList.add('via'); await V.arriva(a, b, d < 100 ? s.yaw : v, s.fov, e); segniEl.classList.remove('via'); } catch { occupato = false; return entra(S); } occupato = false;
+  }
+  function stanze() {
+    const G = q('.giro-stanze'); for (const [k, s] of Object.entries(D.stanze)) { const [x, y] = PX(s.pos), e = document.createElementNS('http://www.w3.org/2000/svg', 'g'); e.dataset.s = k; e.setAttribute('role', 'button'); e.setAttribute('tabindex', '0'); e.setAttribute('aria-label', s.n); e.innerHTML = `<circle cx="${x}" cy="${y}" r="52" fill="transparent"/><circle class="p" cx="${x}" cy="${y}" r="15"/>`; const f = () => { if (!occupato && k !== S) entra(k); }; e.addEventListener('click', f); e.addEventListener('keydown', (ev) => { if ((ev as KeyboardEvent).key === 'Enter') f(); }); G.append(e); }
+  }
+  ora.addEventListener('input', async () => { V?.notte(+ora.value / 100); g.style.setProperty('--n', String(+ora.value / 100)); const s = D.stanze[S]; if (V && !V.haSera() && s.sera && +ora.value > 0 && caricoSera === 0) { caricoSera = 1; const k = S; try { const t = await V.carica(url(s.sera)); if (k === S) V.sera(t); else V.via(t); } finally { caricoSera = 0; } } });
+  q('.giro-x').addEventListener('click', () => g.close());
+  g.addEventListener('close', () => { V?.ferma(); document.documentElement.style.overflow = ''; });
+  document.addEventListener('click', (e) => { const t = e.target as Element, a = t.closest<HTMLElement>('[data-stanza]'), b = t.closest<HTMLElement>('[data-foto]'), c = t.closest<HTMLElement>('[data-pagina]'), f = t.closest<HTMLElement>('[data-film]');
+    if (a) entra(a.dataset.stanza!); else if (b) foto(D.stanze[b.dataset.foto!].foto, 0); else if (c) { const tutte = [...document.querySelectorAll<HTMLElement>('[data-pagina]')]; foto(tutte.map((x) => x.dataset.pagina!), tutte.indexOf(c)); } else if (f) { film.showModal(); const v = q<HTMLVideoElement>('video', film); if (!v.src) v.src = f.dataset.film!; v.play().catch(() => {}); } });
+
+  // foto in grande
+  const F = document.querySelector<HTMLDialogElement>('.fotoria')!, N = q<HTMLElement>('.fotoria-nastro', F);
+  function foto(l: string[], i: number) {
+    N.replaceChildren(...l.map((u) => { const f = document.createElement('figure'); f.innerHTML = `<img src="${u}" alt="${D.didascalie[u] ?? ''}" decoding="async"><figcaption>${D.didascalie[u] ?? ''}</figcaption>`; return f; }));
+    F.showModal(); N.scrollTo({ left: Math.max(0, i) * N.clientWidth, behavior: 'instant' as ScrollBehavior }); F.classList.toggle('una', l.length < 2);
+  }
+  const sfoglia = (d: number) => N.scrollBy({ left: d * N.clientWidth, behavior: 'smooth' });
+  F.querySelectorAll<HTMLElement>('[data-d]').forEach((b) => b.addEventListener('click', () => sfoglia(+b.dataset.d!)));
+  F.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); sfoglia(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); sfoglia(-1); } });
+  q('.fotoria-x', F).addEventListener('click', () => F.close());
+  const film = document.querySelector<HTMLDialogElement>('dialog.film')!; q('.film-x', film).addEventListener('click', () => film.close()); film.addEventListener('close', () => q<HTMLVideoElement>('video', film).pause());
+</script>
+
+<style is:global>
+  dialog.giro, dialog.fotoria, dialog.film { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; padding: 0; margin: 0; background: #1c1812; color: var(--ivory); overflow: hidden; }
+  dialog.giro[open], dialog.fotoria[open], dialog.film[open] { animation: apri .45s var(--ease); } @keyframes apri { from { opacity: 0; } }
+  .giro-tela { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; transition: opacity .3s; outline-offset: -4px; } .giro-tela:active { cursor: grabbing; } .giro.carica .giro-tela { opacity: .25; }
+  .giro::after { content: ''; position: absolute; inset: 0 0 auto; height: 130px; pointer-events: none; background: linear-gradient(rgba(24, 19, 12, .55), transparent); }
+  .giro header { position: absolute; z-index: 2; top: 0; left: 0; right: 0; padding: 22px 24px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; pointer-events: none; } .giro header button { pointer-events: auto; }
+  .giro h2 { font-family: var(--serif); font-weight: 300; font-size: clamp(28px, 3.4vw, 52px); line-height: 1; letter-spacing: -.02em; }
+  .giro-x, .fotoria button, .film-x { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--ivory); color: var(--ink); }
+  .giro-stato { position: absolute; inset: 50% 24px auto; text-align: center; font-size: 16px; pointer-events: none; }
+  .giro-segni { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .giro-segni button { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; background: none; color: var(--ivory); display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 14px; transition: opacity .25s; } .giro-segni.via { opacity: 0; } .giro-segni .fuori { opacity: 0; pointer-events: none; visibility: hidden; }
+  .porta svg { box-sizing: content-box; padding: 14px; border-radius: 50%; background: var(--ivory); color: var(--ink); box-shadow: 0 4px 18px rgba(20, 15, 8, .3); transition: background .2s; } .porta:hover svg, .porta:hover span { background: var(--glow); }
+  .porta span { white-space: nowrap; background: var(--ivory); color: var(--ink); padding: 3px 11px 4px; border-radius: 99px; transition: background .2s; }
+  .punto { width: 48px; height: 48px; justify-content: center; } .punto i { width: 18px; height: 18px; border-radius: 50%; background: var(--glow); border: 4px solid var(--ink); box-shadow: 0 0 0 2px var(--glow), 0 2px 12px rgba(20, 15, 8, .5); transition: transform .2s var(--ease); } .punto:hover i { transform: scale(1.25); }
+  .punto span { position: absolute; bottom: 48px; width: 190px; padding: 6px 6px 9px; background: var(--ivory); color: var(--ink); border-radius: 5px; line-height: 1.3; opacity: 0; visibility: hidden; transition: opacity .2s; } .punto img { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 2px; margin-bottom: 7px; } .punto:hover span, .punto:focus-visible span { opacity: 1; visibility: visible; }
+  .giro-pianta { position: absolute; left: 24px; bottom: 24px; width: clamp(150px, 19vw, 270px); background: rgba(245, 239, 226, .93); border-radius: 6px; padding: 8px; } .giro-pianta svg { display: block; width: 100%; }
+  .giro-stanze g { cursor: pointer; } .giro-stanze .p { fill: var(--ivory); stroke: var(--ink); stroke-width: 6; } .giro-stanze g:hover .p { fill: var(--glow); } .giro-stanze .su .p { opacity: 0; } .giro-qui { pointer-events: none; } .giro-qui path { fill: var(--glow); opacity: .72; } .giro-qui circle { fill: var(--amber); stroke: var(--ivory); stroke-width: 6; }
+  .giro-ora { position: absolute; right: 24px; bottom: 24px; display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 22px; background: rgba(245, 239, 226, .93); color: var(--ink); border-radius: 99px; font-size: 15px; } .giro-ora.via { visibility: hidden; }
+  .giro-ora input { appearance: none; -webkit-appearance: none; width: clamp(110px, 14vw, 200px); height: 26px; background: linear-gradient(90deg, #e2bd74, #5b6a86) center/100% 4px no-repeat; } .giro-ora input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); border: 0; } .giro-ora input::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--ink); border: 0; }
+  .giro :focus-visible, .fotoria :focus-visible { outline: 2px solid var(--glow); outline-offset: 3px; }
+  .fotoria-nastro { position: absolute; inset: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; outline: none; } .fotoria figure { flex: 0 0 100%; height: 100%; scroll-snap-align: start; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 20px clamp(16px, 7vw, 110px) 22px; gap: 14px; } .fotoria figure img { width: 100%; height: 100%; object-fit: contain; } .fotoria figcaption { text-align: center; font-size: 16px; }
+  .fotoria button { position: absolute; } .fotoria-x { top: 22px; right: 24px; } .fotoria-p { left: 24px; top: calc(50% - 24px); } .fotoria-s { right: 24px; top: calc(50% - 24px); } .fotoria.una [data-d] { display: none; }
+  dialog.film video { width: 100%; height: 100%; object-fit: contain; } .film-x { position: absolute; top: 22px; right: 24px; }
+  @media (max-width: 700px) {
+    .giro header { padding: 18px 16px 0; } .giro-pianta { left: 12px; bottom: 12px; width: 148px; padding: 6px; } .giro-ora { right: 12px; bottom: 12px; min-height: 48px; padding: 0 14px; gap: 9px; font-size: 14px; } .giro-ora input { width: 74px; }
+    .fotoria figure { padding: 84px 0 96px; } .fotoria-p, .fotoria-s { top: auto; bottom: 24px; } .fotoria-x, .film-x { top: 18px; right: 16px; }
+  }
+</style>

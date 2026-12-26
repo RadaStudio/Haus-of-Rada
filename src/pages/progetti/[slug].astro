@@ -11,6 +11,10 @@ import { VISTA3D } from '../../lib/vista3d';
 import { PROCESSO } from '../../lib/processo';
 import Pezzi from '../../components/Pezzi.astro';
 import { PEZZI } from '../../lib/pezzi';
+import Camminata from '../../components/casa/Camminata.astro';
+import Giro from '../../components/casa/Giro.astro';
+import Dentro from '../../components/casa/Dentro.astro';
+import { CAMMINATA } from '../../lib/camminata';
 import { getCollection } from 'astro:content';
 
 export async function getStaticPaths() {
@@ -24,9 +28,54 @@ const CAT_LABEL = { residenziale: 'Residenziale', horeca: 'Horeca' };
 const heroClass = p.categoria === 'horeca' ? 'h-hor' : 'h-res';
 const film = FILM[entry.id];
 const cine = !!film;  // pagina cinematografica: film in testa, sezioni organizzate sotto
+const casa = CAMMINATA[entry.id];  // progetto da percorrere: camminata, 360° e foto
 const passi = PROCESSO[entry.id] ?? [];
 ---
-<BaseLayout title={`${p.titolo} — Haus of Rada`} description={p.linea} activeNav="Portfolio">
+<BaseLayout title={`${p.titolo} — Haus of Rada`} description={p.linea} activeNav="Portfolio" transparentNav={!!casa}>
+  {casa ? (
+  <article class="casa">
+    <Camminata data={casa} titolo={p.titolo} fatti={['Monza', 'trilocale di 78 m² con 34 m² di terrazzo coperto', 'in costruzione']} />
+    <div class="c-dire" id="progetto">
+      <p class="c-linea">{p.linea}</p>
+      <div class="c-concept">{p.concept.map((c) => <p>{c}</p>)}</div>
+    </div>
+    <Dentro data={casa} />
+    <div class="d-body c-body">
+      <div class="c-natura">{p.natura.map((n) => <div><h3>{n.k}</h3><p>{n.t}</p></div>)}</div>
+      {PEZZI[entry.id] && <Pezzi data={PEZZI[entry.id]} />}
+      {passi.length > 0 && (
+        <section id="processo" class="c-processo"><h2 class="d-section-title">Come ci siamo arrivati</h2>
+          <ol>{passi.map((s) => <li><h3>{s.k}</h3><p>{s.t}</p></li>)}</ol></section>
+      )}
+      {p.disegni.length > 0 && (
+        <section class="ds" id="disegni" aria-label="Disegni di progetto">
+          <div class="ds-head">
+            <h2 class="d-section-title">Disegni di progetto</h2>
+            <div class="ds-ctl">
+              <span class="ds-n"><b>01</b> / {String(p.disegni.length).padStart(2, '0')}</span>
+              <button type="button" class="ds-prev" aria-label="Disegno precedente">←</button>
+              <button type="button" class="ds-next" aria-label="Disegno successivo">→</button>
+            </div>
+          </div>
+          <div class="ds-track" tabindex="0">
+            {p.disegni.map((d, i) => (
+              <figure class="ds-slide">
+                <div class="ds-sheet"><img src={d.src} alt={d.didascalia || `Disegno di ${p.titolo}`} loading="lazy" /></div>
+                {d.didascalia && <figcaption><span>{String(i + 1).padStart(2, '0')}</span> {d.didascalia}</figcaption>}
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+      <div class="d-cta">
+        <h3>Vuoi camminare dentro casa tua, prima dei lavori?</h3>
+        <a class="btn" href="/contatti">Scrivimi, ne parliamo</a>
+      </div>
+      <a class="c-tutti" href="/progetti">Tutti i progetti</a>
+    </div>
+    <Giro data={casa} />
+  </article>
+  ) : (
   <article class="detail">
     <header
       class:list={['d-hero', heroClass, p.cover && 'has-photo', cine && 'has-video']}
@@ -168,6 +217,7 @@ const passi = PROCESSO[entry.id] ?? [];
       </div>
     </div>
   </article>
+  )}
 </BaseLayout>
 
 <script>
@@ -203,6 +253,15 @@ const passi = PROCESSO[entry.id] ?? [];
 </script>
 
 <style>
+  /* ---------- progetto da percorrere ---------- */
+  .c-dire { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(28px, 7vw, 130px); align-items: end; padding: clamp(90px, 17vh, 200px) var(--pad) clamp(40px, 8vh, 90px); }
+  .c-linea { font-family: var(--serif); font-weight: 300; font-size: clamp(30px, 4.3vw, 70px); line-height: 1.1; letter-spacing: -.022em; text-wrap: pretty; }
+  .c-concept { display: grid; gap: 14px; color: var(--ink-soft); }
+  .c-natura { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(26px, 4vw, 64px); } .c-natura h3, .c-processo h3 { font-family: var(--serif); font-weight: 400; font-size: 25px; margin-bottom: 10px; } .c-natura p, .c-processo li p { color: var(--ink-soft); }
+  .c-processo ol { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(22px, 3vw, 44px); }
+  .c-tutti { display: inline-block; margin-top: 44px; border-bottom: 1px solid currentColor; padding: 8px 0 3px; }
+  @media (max-width: 860px) { .c-dire, .c-natura { grid-template-columns: 1fr; } .c-processo ol { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .c-processo ol { grid-template-columns: 1fr; } }
   .r-head { display: flex; align-items: end; justify-content: space-between; gap: 14px 30px; flex-wrap: wrap; scroll-margin-top: 110px; }
   .r-head .d-section-title { margin-bottom: 0; }
   .r-mode { display: inline-flex; padding: 4px; border: 1px solid var(--line); border-radius: 999px; margin-bottom: 6px; }
