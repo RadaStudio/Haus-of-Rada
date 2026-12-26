@@ -17,8 +17,7 @@ export const GREEN_LIFE = {
   base: C, cam: '/video/green-life/cam/', film: '/video/green-life/camminata.mp4', dettagli: '/video/green-life/dettagli.mp4', dettagliV: '/video/green-life/dettagli-verticale.mp4',
   indice,
   tappe: [
-    { kf: 0, n: 'Green Life', p: '' },
-    { kf: 2, n: 'Quarto piano, a sud', p: 'Una palazzina di terrazze curve a San Fruttuoso, Monza. L’appartamento è quello dietro il verde, al centro.' },
+    { kf: 4, n: 'Green Life', p: '' },
     { kf: 7, n: 'Il soggiorno', p: 'Il divano panna guarda lo USM verde oliva. La boiserie è disegnata sulla sua larghezza, 227\u00a0cm.', stanza: 'living' },
     { kf: 9, n: 'Cucina e pranzo', p: 'Noce scuro e Calacatta. La PH 5 arancio tiene insieme il tavolo tondo e tutta la stanza.', stanza: 'cucina' },
     { kf: 14, n: 'La camera', p: 'Una parete in noce dietro il letto, un nodo rosso, la panca in velluto dello stesso colore.', stanza: 'camera' },

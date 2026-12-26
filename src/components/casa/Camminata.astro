@@ -7,7 +7,7 @@ const still = (k: number, v: string) => `${data.base}s${k}_${v}.webp`;
 ---
 <section class="cam" id="camminata" data-cam={JSON.stringify(data)} aria-label={`Camminata dentro ${titolo}`}>
   <div class="cam-schermo">
-    <picture><source media="(orientation: portrait)" srcset={still(0, 'p')} /><img class="cam-poster" src={still(0, 'l')} alt={`${titolo} vista dall’alto`} fetchpriority="high" /></picture>
+    <picture><source media="(orientation: portrait)" srcset={still(data.tappe[0].kf, 'p')} /><img class="cam-poster" src={still(data.tappe[0].kf, 'l')} alt={`${titolo} visto dal balcone`} fetchpriority="high" /></picture>
     <canvas class="cam-tela" aria-hidden="true"></canvas>
     <div class="cam-ombra" aria-hidden="true"></div>
 
@@ -36,7 +36,7 @@ const still = (k: number, v: string) => `${data.base}s${k}_${v}.webp`;
     ))}
 
     <nav class="cam-tappe" aria-label="Tappe della camminata">
-      {data.tappe.map((t, i) => <button type="button" data-vai={i} aria-label={i ? t.n : 'Dall’alto'}><i></i><span>{i ? t.n : 'Dall’alto'}</span></button>)}
+      {data.tappe.map((t, i) => <button type="button" data-vai={i} aria-label={i ? t.n : 'Dal balcone'}><i></i><span>{i ? t.n : 'Dal balcone'}</span></button>)}
     </nav>
     <button type="button" class="cam-film" data-film={data.film}><svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path d="M0 0l12 7-12 7z"/></svg>Guarda il film</button>
   </div>
@@ -51,7 +51,7 @@ const still = (k: number, v: string) => `${data.base}s${k}_${v}.webp`;
   const testi = [...sez.querySelectorAll<HTMLElement>('[data-t]')], bot = [...sez.querySelectorAll<HTMLButtonElement>('[data-vai]')];
   const invito = sez.querySelector<HTMLElement>('.cam-invito')!, nav = document.getElementById('site-nav'), ombra = sez.querySelector<HTMLElement>('.cam-ombra')!;
   const I = D.indice as unknown as { n: number; stop: Record<string, number>; l: [number, number, number][][]; p: [number, number, number][][] };
-  const chiavi = Object.values(I.stop).sort((a, b) => a - b); const stop = D.tappe.map((t) => chiavi[t.kf]);
+  const chiavi = Object.values(I.stop).sort((a, b) => a - b); const stop = D.tappe.map((t) => chiavi[t.kf - ((I as unknown as { k0?: number }).k0 ?? 0)]);
   // lo scorrimento: tratti che camminano (in proporzione ai fotogrammi) e soste sulle tappe
   const SOSTA = 90, PASSO = 1.4; type Tr = { a: number; b: number; f0: number; f1: number };
   const tratti: Tr[] = []; const centro: number[] = []; let y = 0;
@@ -139,7 +139,7 @@ const still = (k: number, v: string) => `${data.base}s${k}_${v}.webp`;
   .cam-azioni { display: flex; align-items: center; gap: 18px; margin-top: 26px; flex-wrap: wrap; }
   .cam-360 { display: inline-flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 26px 0 20px; border: 0; border-radius: 99px; background: var(--glow); color: var(--ink); font-size: 16px; font-weight: 500; transition: background .2s; } .cam-360:hover { background: var(--ivory); }
   .cam-foto { display: flex; padding: 0; border: 0; background: none; } .cam-foto img { width: 74px; height: 54px; object-fit: cover; border: 2px solid var(--ivory); border-radius: 3px; margin-left: -22px; transition: margin .3s var(--ease); } .cam-foto img:first-child { margin-left: 0; } .cam-foto:hover img + img, .cam-foto:focus-visible img + img { margin-left: 6px; }
-  .cam-invito { position: absolute; right: var(--pad); bottom: clamp(92px, 13vh, 132px); font-size: 15px; display: flex; align-items: center; gap: 14px; } .cam-invito i { width: 1px; height: 52px; background: linear-gradient(currentColor, currentColor) 0 0/1px 40% no-repeat; animation: goccia 2.2s var(--ease) infinite; }
+  .cam-invito { text-shadow: 0 0 3px rgba(20, 15, 8, .8), 0 0 18px rgba(20, 15, 8, .9); font-weight: 500; position: absolute; right: var(--pad); bottom: clamp(92px, 13vh, 132px); font-size: 15px; display: flex; align-items: center; gap: 14px; } .cam-invito i { width: 1px; height: 52px; background: linear-gradient(currentColor, currentColor) 0 0/1px 40% no-repeat; animation: goccia 2.2s var(--ease) infinite; }
   @keyframes goccia { from { background-position: 0 -30px; } to { background-position: 0 60px; } }
   .cam-tappe { position: absolute; left: var(--pad); right: calc(var(--pad) + 170px); bottom: 26px; display: flex; gap: 6px; }
   .cam-tappe button { flex: 1; min-width: 0; padding: 12px 0 8px; border: 0; background: none; color: inherit; text-align: left; font-size: 13px; }
