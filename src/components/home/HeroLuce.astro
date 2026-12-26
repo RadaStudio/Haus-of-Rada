@@ -1,9 +1,8 @@
 ---
-// Apertura della Home: il nome, poi una finestra che si apre allo scorrimento.
-// Quando la stanza è a tutto schermo, la luce passa dal giorno alla sera.
+// Apertura della Home: il nome, poi una finestra che si apre a tutto schermo sul lago.
+// "Luce sulle cose belle." resta ferma mentre l'immagine passa dal lago all'Engadina.
 import home from '../../content/pagine/home.json';
-const L = '/img/home/casa-';
-const sz = (n: string) => ({ src: `${L}${n}.webp`, srcset: `${L}${n}-m.webp 1920w, ${L}${n}.webp 3200w`, sizes: 'max(100vw, 178svh)' });
+const sz = (n: string) => ({ src: `/img/home/${n}.webp`, srcset: `/img/home/${n}-m.webp 1920w, /img/home/${n}.webp 3200w`, sizes: 'max(100vw, 178svh)', width: 3200, height: 1800 });
 ---
 <header class="hl" id="top">
   <div class="hl-in">
@@ -13,21 +12,21 @@ const sz = (n: string) => ({ src: `${L}${n}.webp`, srcset: `${L}${n}-m.webp 1920
       <p>{home.heroSub}</p>
     </div>
     <div class="hl-casa">
-      <img {...sz('giorno')} alt="Green Life vista dall’alto, senza soffitti" width="3200" height="1800" fetchpriority="high" />
-      <img class="hl-tenue" {...sz('tenue')} alt="" width="3200" height="1800" />
-      <img class="hl-sera" {...sz('sera')} alt="" width="3200" height="1800" />
+      <img class="hl-lago" {...sz('lago')} alt="Salotto in pietra affacciato sul lago di Como, al tramonto" fetchpriority="high" />
+      <img class="hl-monte" {...sz('engadina')} alt="Salotto in legno con camino davanti alle montagne innevate dell’Engadina" decoding="async" />
       <div class="hl-velo" aria-hidden="true"></div>
     </div>
     <div class="hl-fine">
       <p class="hl-tag">{home.heroTagline}</p>
-      <div class="hl-cta"><a class="btn hl-b1" href="#progetti">Guarda i progetti</a><a class="btn" href="/progetti/green-life">Entra in questa casa</a></div>
+      <div class="hl-lato"><div class="hl-cta"><a class="btn hl-b1" href="#progetti">Guarda i progetti</a><a class="btn" href="/progetti/green-life">Entra in Green Life</a></div>
+      <p class="hl-nota"><span>Concept, lago di Como</span><span>Concept, Engadina</span></p></div>
     </div>
   </div>
 </header>
 
 <style>
-  .hl { height: 250svh; background: #F7EED9; }
-  .hl-in { position: sticky; top: 0; height: 100svh; overflow: hidden; --p: 0; --s: 0; }
+  .hl { height: 330svh; background: #F7EED9; }
+  .hl-in { position: sticky; top: 0; height: 100svh; overflow: hidden; --p: 0; --s: 0; --m: 0; }
   .hl-raggi { position: absolute; inset: 0; background:
       radial-gradient(90% 80% at 50% 0%, rgba(244, 217, 160, .75), rgba(244, 217, 160, 0) 60%),
       linear-gradient(180deg, #F7EED9, #F2E7D0); }
@@ -40,22 +39,25 @@ const sz = (n: string) => ({ src: `${L}${n}.webp`, srcset: `${L}${n}-m.webp 1920
   .hl-casa { position: absolute; inset: 0; --q: calc(1 - var(--p));
     clip-path: inset(calc(var(--q) * 46svh) calc(var(--q) * var(--pad)) 0 calc(var(--q) * var(--pad))); animation: hl-casa 1.4s .1s var(--ease) backwards; }
   @keyframes hl-casa { from { clip-path: inset(100svh var(--pad) 0 var(--pad)); } }
-  .hl-casa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; transform: translateY(calc(var(--q) * var(--giu, 42%))) scale(calc(1 + var(--q) * .06)); }
-  .hl-tenue { opacity: calc(var(--s) * 2.4); }
-  .hl-sera { opacity: calc((var(--s) - .35) * 1.55); }
-  .hl-velo { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16, 20, 36, .35) 0, transparent 26%, transparent 45%, rgba(12, 15, 30, .78) 100%); opacity: var(--s); }
+  .hl-casa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hl-lago { object-position: 50% 45%; transform: translateY(calc(var(--q) * var(--giu, 14%))) scale(calc(1.04 + var(--m) * .07)); }
+  /* l'Engadina nasce dentro l'arco e si allarga fino a riempire lo schermo */
+  .hl-monte { object-position: 50% 55%; --r: calc(1 - var(--m)); opacity: calc(var(--m) * 14); transform: scale(calc(1 + var(--r) * .10));
+    clip-path: inset(calc(var(--r) * 27%) calc(var(--r) * 34%) calc(var(--r) * 33%) calc(var(--r) * 34%) round calc(var(--r) * 17vw) calc(var(--r) * 17vw) 0 0); }
+  .hl-velo { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 16, 12, .42) 0, transparent 20%, transparent 46%, rgba(20, 16, 12, .8) 100%); opacity: var(--s); }
   .hl-fine { position: absolute; left: var(--pad); right: var(--pad); bottom: clamp(34px, 7svh, 76px); display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 24px; color: var(--ivory);
-    opacity: calc((var(--s) - .5) * 2.4); transform: translateY(calc((1 - var(--s)) * 30px)); }
-  .hl-in:not(.sera) .hl-fine { visibility: hidden; }
+    opacity: calc((var(--s) - .3) * 1.8); transform: translateY(calc((1 - var(--s)) * 30px)); }
+  .hl-in:not(.dentro) .hl-fine { visibility: hidden; }
   .hl-tag { font-family: var(--serif); font-weight: 300; font-size: clamp(40px, 6.6vw, 104px); line-height: .96; letter-spacing: -.025em; max-width: 10ch; }
+  .hl-nota { display: grid; justify-items: end; margin-top: 14px; font-size: 14px; } .hl-nota span { grid-area: 1/1; opacity: calc(1 - var(--m) * 2); } .hl-nota span + span { opacity: calc(var(--m) * 2 - 1); }
   .hl-cta { display: flex; gap: 10px; flex-wrap: wrap; }
   .hl-b1 { background: var(--glow); color: var(--ink); border-color: var(--glow); }
   @media (max-width: 860px) {
     .hl-nome { display: block; top: calc(var(--nav-h) + 5svh); }
     .hl-nome p { margin-top: 18px; max-width: 32ch; padding: 0; }
     .hl h1 { font-size: 23vw; white-space: normal; }
-    .hl-casa { --giu: 55%; clip-path: inset(calc(var(--q) * 58svh) calc(var(--q) * var(--pad)) 0 calc(var(--q) * var(--pad))); }
-    .hl-casa img { object-position: 62% 50%; }
+    .hl-casa { --giu: 30%; clip-path: inset(calc(var(--q) * 58svh) calc(var(--q) * var(--pad)) 0 calc(var(--q) * var(--pad))); }
+    .hl-monte { object-position: 29% 50%; clip-path: inset(calc(var(--r) * 24%) calc(var(--r) * 4%) calc(var(--r) * 40%) calc(var(--r) * 4%) round calc(var(--r) * 40vw) calc(var(--r) * 40vw) 0 0); } .hl-nota { justify-items: start; }
   }
   @media (prefers-reduced-motion: reduce) { .hl { height: 100svh; } }
 </style>
@@ -65,9 +67,9 @@ const sz = (n: string) => ({ src: `${L}${n}.webp`, srcset: `${L}${n}-m.webp 1920
   if (hl && dentro && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const c = (x: number) => Math.max(0, Math.min(1, x)); let raf = 0;
     const giro = () => { raf = 0;
-      const v = c(scrollY / Math.max(1, hl.offsetHeight - innerHeight)), a = c(v / .42), p = a * a * (3 - 2 * a), s = c((v - .42) / .46);
-      dentro.style.setProperty('--p', p.toFixed(4)); dentro.style.setProperty('--s', s.toFixed(4)); dentro.classList.toggle('sera', s > .5);
-      document.getElementById('site-nav')?.classList.toggle('su-scuro', s > .45 && scrollY < hl.offsetHeight - 60);
+      const v = c(scrollY / Math.max(1, hl.offsetHeight - innerHeight)), a = c(v / .32), p = a * a * (3 - 2 * a), s = c((v - .28) / .14), t = c((v - .56) / .32), m = t * t * (3 - 2 * t);
+      dentro.style.setProperty('--p', p.toFixed(4)); dentro.style.setProperty('--s', s.toFixed(4)); dentro.style.setProperty('--m', m.toFixed(4)); dentro.classList.toggle('dentro', s > .3);
+      document.getElementById('site-nav')?.classList.toggle('su-scuro', s > .3 && scrollY < hl.offsetHeight - 60);
     };
     addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(giro); }, { passive: true }); addEventListener('resize', giro); giro();
   }
