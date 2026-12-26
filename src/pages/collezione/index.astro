@@ -5,7 +5,7 @@ import { getCollection } from 'astro:content';
 import pagina from '../../content/pagine/collezione.json';
 import { accent } from '../../lib/text';
 
-const pezzi = (await getCollection('collezione')).sort(
+const pezzi = (await getCollection('collezione', ({ data }) => !!data.cover)).sort(
   (a, b) => a.data.ordine - b.data.ordine
 );
 ---
@@ -13,6 +13,7 @@ const pezzi = (await getCollection('collezione')).sort(
   title="Collezione — Haus of Rada"
   description="Oggetti d'arredo e opere d'arte scelti uno a uno. Oggi da ammirare, presto da portare a casa."
   activeNav="Collezione"
+  noindex={pezzi.length === 0}
 >
   <div class="page">
     <div class="page-head">
@@ -23,7 +24,7 @@ const pezzi = (await getCollection('collezione')).sort(
 
     <div class="note-bar">
       <span class="eyebrow">{pagina.noteEyebrow}</span>
-      <span class="note">{pagina.noteTesto} <a href="/contatti">scrivici</a>.</span>
+      <span class="note">{pagina.noteTesto} <a href="/contatti">scrivimi</a>.</span>
     </div>
 
     <div class="grid">

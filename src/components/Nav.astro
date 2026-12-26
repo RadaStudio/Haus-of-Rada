@@ -5,13 +5,16 @@ interface Props {
   transparent?: boolean;
   active?: string;
 }
+import { getCollection } from 'astro:content';
 const { transparent = false, active } = Astro.props;
+// la Collezione entra nel menu da sola appena un pezzo ha la sua foto (campo Cover nel pannello)
+const collezione = (await getCollection('collezione', ({ data }) => !!data.cover)).length > 0;
 
 const links = [
   { label: 'Portfolio', href: '/progetti', nome: 'Progetti' },
   { label: 'Studio', href: '/studio', nome: 'Studio e servizi' },
   { label: 'Journal', href: '/journal', nome: 'Journal' },
-  { label: 'Collezione', href: '/collezione', nome: 'Collezione' },
+  ...(collezione ? [{ label: 'Collezione', href: '/collezione', nome: 'Collezione' }] : []),
   { label: 'Contatti', href: '/contatti', nome: 'Contatti' },
 ];
 ---

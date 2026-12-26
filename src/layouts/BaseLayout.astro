@@ -12,13 +12,17 @@ interface Props {
   transparentNav?: boolean;
   activeNav?: string;
   footer?: boolean;
+  noindex?: boolean;
+  immagine?: string;
 }
 const {
   title = 'Haus of Rada — Luce sulle cose belle',
-  description = "Atelier editoriale di Marianna Radaelli: progettazione d'interni residenziale e horeca, collezione di oggetti e arte, e un journal di racconto del design.",
+  description = "Atelier editoriale di Marianna Radaelli: progettazione d'interni residenziale e horeca, render e visite a 360°, e un journal di racconto del design.",
   transparentNav = false,
   activeNav,
   footer = true,
+  noindex = false,
+  immagine = '/img/home/condividi.jpg',
 } = Astro.props;
 ---
 <!doctype html>
@@ -38,6 +42,10 @@ const {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:locale" content="it_IT" />
+    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
+    <meta property="og:image" content={new URL(immagine, Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {noindex && <meta name="robots" content="noindex" />}
 
   </head>
   <body>
