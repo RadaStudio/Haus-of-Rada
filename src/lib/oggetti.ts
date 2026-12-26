@@ -199,6 +199,15 @@ export const OGGETTI: Oggetto[] = [
     fondo: '#EEE7DC',
     inchiostro: '#151413',
     img: '/img/progetti/green-life/pezzi/tucroma.webp',
+    seq: 48,
+    hero: '/img/oggetti/3d/tucroma/var/pelle-nera-hero.webp',
+    varianti: [
+      { n: 'Pelle nera', hex: '#1A1A1A', img: '/img/oggetti/3d/tucroma/var/pelle-nera.webp' },
+      { n: 'Cognac', hex: '#8A4B23', img: '/img/oggetti/3d/tucroma/var/cognac.webp' },
+      { n: 'Rosso', hex: '#8E1B22', img: '/img/oggetti/3d/tucroma/var/rosso.webp' },
+      { n: 'Verde smeraldo', hex: '#1F5A44', img: '/img/oggetti/3d/tucroma/var/verde-smeraldo.webp' },
+      { n: 'Bianco latte', hex: '#EDE7DC', img: '/img/oggetti/3d/tucroma/var/bianco-latte.webp' },
+    ],
     manifesto: { t: 'Un tubo cromato che non si interrompe mai, due cuscini di pelle appesi come una sella: la Brianza degli anni Settanta attorno a un tavolo tondo.', img: [] },
     inCasa: { img: G + 'tucroma-in-green-life.jpg', didascalia: 'Pelle nera e cromo attorno al tavolo tondo', progetto: 'Green Life, Monza', url: GL },
     attacco: 'Un solo tubo d’acciaio piegato fa da gambe, braccioli e schienale. Due cuscini di pelle ci sono appesi sopra, come in sella. Presentata nel 1971, la Tucroma è ancora una delle sedie da pranzo più cercate da chi fa il nostro mestiere.',
@@ -218,7 +227,7 @@ export const OGGETTI: Oggetto[] = [
       { a: 'anni ’70', t: 'Distribuita in America dalla Pace Collection' },
       { a: 'oggi', t: 'Ancora in produzione, anche in versione sgabello' },
     ],
-    anatomia: { titolo: 'Telaio e sella', testo: 'Scorri: i cuscini si sganciano dal telaio e mostrano come sono appesi.', parti: ['Telaio continuo in tubo cromato', 'Cuscino dello schienale, appeso', 'Cinghie in cuoio con occhielli', 'Seduta imbottita e trapuntata', 'Base a slitta'] },
+    anatomia: { titolo: 'Telaio e sella', testo: 'Scorri: si alzano i cuscini, si sfilano le cinghie e resta il tubo, piegato da terra allo schienale. Poi si rimonta.', parti: ['Cuscino dello schienale', 'Seduta imbottita e trapuntata', 'Cinghie in cuoio con occhielli', 'Telaio in tubo cromato', 'Traversa sotto la seduta'], soglie: [0.04, 0.12, 0.19, 0.33, 0.38] },
     doveLoTrovi: [
       { k: 'Il Salone del Mobile', t: 'i4 Mariani la presenta ancora oggi come uno dei pezzi più richiesti della collezione casa.', url: 'https://www.salonemilano.it/en/brands/i-4-mariani' },
       { k: 'Il mercato del vintage', t: 'Le serie anni Settanta, spesso in pelli colorate, passano di mano tra i grandi mercanti di design.', url: 'https://www.1stdibs.com/creators/guido-faleschini/furniture/seating' },
@@ -251,6 +260,14 @@ export const OGGETTI: Oggetto[] = [
     fondo: '#E8E3DA',
     inchiostro: '#1C1C1B',
     hero: '/img/oggetti/foto/wassily/scontornata.webp',
+    seq: 48,
+    varianti: [
+      { n: 'Pelle nera', hex: '#151515', img: '/img/oggetti/3d/wassily/var/pelle-nera.webp' },
+      { n: 'Pelle bianca', hex: '#EEE9E0', img: '/img/oggetti/3d/wassily/var/pelle-bianca.webp' },
+      { n: 'Pelle cuoio', hex: '#9C6436', img: '/img/oggetti/3d/wassily/var/pelle-cuoio.webp' },
+      { n: 'Tela', hex: '#CFC7B5', img: '/img/oggetti/3d/wassily/var/tela.webp' },
+      { n: 'Onyx ultra matt', hex: '#2A2A2A', img: '/img/oggetti/3d/wassily/var/onyx.webp' },
+    ],
     manifesto: { t: 'Il manubrio di una bicicletta, un tubo d’acciaio piegato e quattro fasce di tela: nel 1925 la poltrona perde il suo peso e diventa un disegno nello spazio.', img: [] },
     foto: [
       { src: '/img/oggetti/foto/wassily/02.jpg', alt: 'Wassily nella sede del Bauhaus a Dessau, dove è nata', credito: 'Lorkan', url: 'https://commons.wikimedia.org/wiki/File:Bauhaus_3_Chair.jpg', licenza: 'CC BY 2.0' },
@@ -284,7 +301,7 @@ export const OGGETTI: Oggetto[] = [
       { a: '1962', t: 'Gavina la riedita e la chiama Wassily' },
       { a: '1968', t: 'Knoll acquisisce Gavina' },
     ],
-    anatomia: { titolo: 'Linee nello spazio', testo: 'Scorri: il telaio si disegna da solo, poi arrivano le quattro fasce di pelle.', parti: ['Telaio in tubo d’acciaio piegato', 'Fascia dello schienale', 'Seduta sospesa', 'Braccioli in cinghia', 'Pattini a terra'] },
+    anatomia: { titolo: 'Linee nello spazio', testo: 'Scorri: le fasce si sfilano una a una e resta solo il disegno del tubo. Poi si rimonta.', parti: ['Braccioli e fianchi, in fasce tese', 'Schienale, fascia alta e fascia bassa', 'Seduta sospesa', 'Telai laterali, da terra al bracciolo', 'Scocca e traverse'], soglie: [0.05, 0.14, 0.23, 0.30, 0.36] },
     doveLoTrovi: [
       { k: 'MoMA, New York', t: 'Club chair modello B3, in tubo cromato e tela.', url: 'https://www.moma.org/collection/works/2851' },
       { k: 'The Met, New York', t: 'Nella collezione del museo, con la storia della bicicletta.', url: 'https://www.metmuseum.org/art/collection/search/485067' },
