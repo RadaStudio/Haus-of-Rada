@@ -1,0 +1,319 @@
+---
+// "Il metodo": la stanza in cantiere che si completa allo scroll. Il parquet si posa, le pareti si vestono,
+// poi ogni mobile entra in scena e viene appoggiato al suo posto, fino alla luce del tramonto.
+// Testi in src/content/pagine/studio.json (Keystatic → Studio). Ordine e movimenti dei pezzi in src/lib/metodo.ts.
+// Immagini in public/img/studio/metodo, tutte a registro (stessa camera, 1600×1200):
+//   grezzo.webp  cantiere · guscio.webp  finita ma vuota · tenue.webp  arredata · tramonto.webp  la sera
+//   mappa.webp   quando arriva ogni finitura · pezzi.webp  i mobili ritagliati, con le loro ombre
+import studio from '../content/pagine/studio.json';
+import { accent } from '../lib/text';
+const m = studio.metodo;
+const DIR = '/img/studio/metodo/';
+---
+<section class="metodo" id="metodo" data-dir={DIR} aria-label={m.eyebrow}>
+  <div class="mt-stage">
+    <div class="mt-view">
+      <img class="mt-img" src={`${DIR}grezzo.webp`} data-finale={`${DIR}tramonto.webp`} alt="Una zona giorno che prende forma: dal cantiere alla casa arredata, al tramonto" width="1600" height="1200" loading="lazy" />
+      <canvas class="mt-canvas" aria-hidden="true"></canvas>
+      {m.didascalia && <p class="mt-dida">{m.didascalia}</p>}
+    </div>
+    <div class="mt-copy">
+      <p class="eyebrow">{m.eyebrow}</p>
+      <div class="mt-fasi">
+        {m.fasi.map((f, i) => (
+          <div class:list={['mt-fase', { on: i === 0 }]}>
+            <h2 set:html={accent(f.titolo)}></h2>
+            <p>{f.testo}</p>
+            {i === m.fasi.length - 1 && m.ctaHref && <a class="mt-cta" href={m.ctaHref}>{m.ctaLabel}</a>}
+          </div>
+        ))}
+      </div>
+    </div>
+    <ol class="mt-indice">
+      {m.fasi.map((f, i) => (
+        <li><button type="button" data-i={i} aria-current={i === 0 ? 'step' : undefined}>{f.nome}</button></li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<script>
+  import { ATLANTE, MONTAGGIO, PROFONDITA, RITAGLI, type Montaggio, type Riquadro } from '../lib/metodo';
+
+  // --- la stanza: cantiere → finita, e alla fine render → tramonto
+  const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
+  const FRAG = `
+  precision highp float;
+  uniform sampler2D uMappa, uGrezzo, uGuscio, uGiorno, uSera;
+  uniform vec2 uRes, uScale, uOff;
+  uniform float uFinit, uLuce, uFinale;
+  void main(){
+    vec2 s = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uRes;
+    vec2 uv = uOff + s * uScale;
+    if (uFinale > 0.) {
+      // il sole entra dalla vetrata
+      float dist = distance(uv * vec2(1.333, 1.), vec2(1.62, .42));
+      float l = smoothstep(0., .45, uLuce * 2.15 - dist);
+      gl_FragColor = vec4(mix(texture2D(uGiorno, uv).rgb, texture2D(uSera, uv).rgb, l), 1.) * uFinale;
+      return;
+    }
+    // le finiture avanzano: il parquet doga per doga, le pareti a stesure
+    float f = uFinit * 1.02 - .01 - texture2D(uMappa, uv).r;
+    vec3 grezzo = texture2D(uGrezzo, uv).rgb * (1. - .22 * smoothstep(-.02, 0., f) * step(.001, uFinit));
+    gl_FragColor = vec4(mix(grezzo, texture2D(uGuscio, uv).rgb, smoothstep(0., .004, f)), 1.);
+  }`;
+
+  // --- i pezzi: rettangoli dell'atlante, in pixel della stanza
+  const VERT_P = `
+  attribute vec2 p;
+  uniform vec4 uBox, uTex; uniform vec2 uSpost, uScale, uOff; uniform float uTira, uPerno;
+  varying vec2 vT, vR;
+  void main(){
+    vec2 r = uBox.xy + p * uBox.zw;
+    vR = r;
+    r.x = uPerno + (r.x - uPerno) * uTira;
+    vec2 s = ((r + uSpost) / vec2(1600., 1200.) - uOff) / uScale;
+    vT = uTex.xy + p * uTex.zw;
+    gl_Position = vec4(s.x * 2. - 1., 1. - s.y * 2., 0., 1.);
+  }`;
+  const FRAG_P = `
+  precision highp float;
+  uniform sampler2D uPezzi; uniform vec4 uBox, uTex; uniform float uForza, uRotolo, uTira;
+  varying vec2 vT, vR;
+  vec4 a(float y){ return texture2D(uPezzi, vec2(vT.x, uTex.y + (y - uBox.y) / uBox.w * uTex.w)); }
+  void main(){
+    vec4 c = texture2D(uPezzi, vT);
+    if (uRotolo >= 0.) {
+      // srotolare: steso fino al fronte, poi il cilindro che rimpicciolisce avanzando
+      float fronte = uBox.y + uBox.w * uRotolo * 1.25, r = 46. * (1. - uRotolo * .75);
+      float k = (vR.y - (fronte - r)) / (2. * r);
+      if (k > 1.) c = vec4(0.);
+      else if (k > 0.) {
+        float ang = asin(clamp(k * 2. - 1., -1., 1.));
+        // sagoma dal bordo del tappeto in quel punto, trama dal suo centro
+        float bordo = a(clamp(fronte - r, uBox.y + 14., uBox.y + uBox.w - 2.)).a;
+        vec2 trama = uTex.xy + uTex.zw * vec2(.55 + (vT.x - uTex.x - uTex.z * .5) / uTex.z * .55, .7 + ang * r * .8 / uBox.w);
+        c = vec4(texture2D(uPezzi, trama).rgb, 1.) * bordo;
+        c.rgb *= .42 + .85 * pow(max(0., cos(ang + .55)), .8);
+      } else if (k > -.35) c.rgb *= 1. - .35 * (1. + k / .35);
+    }
+    // la tenda raccolta ha pieghe piu' fitte e scure
+    c.rgb *= 1. - .25 * (1. - uTira);
+    gl_FragColor = c * uForza;
+  }`;
+
+  const clamp = (v: number) => Math.max(0, Math.min(1, v));
+  const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
+  const liscia = (x: number) => x * x * (3 - 2 * x);
+  // ritmo: [scroll, racconto]. Agli arredi va piu' di meta' dello scorrimento
+  const TEMPO = [[0, 0], [0.06, 0.045], [0.15, 0.2], [0.27, 0.37], [0.34, 0.45], [0.87, 0.862], [1, 1]];
+  const lungo = (x: number, da: 0 | 1) => {
+    const i = Math.max(1, TEMPO.findIndex((k) => k[da] >= x)), a = TEMPO[i - 1], b = TEMPO[i], v = da ? 0 : 1;
+    return a[v] + (b[v] - a[v]) * seg(x, a[da], b[da]);
+  };
+  // inizio di ogni fase (0–1 del racconto)
+  const INIZI = [0, 0.05, 0.22, 0.45, 0.865];
+  // su schermi stretti l'inquadratura segue il lavoro: [racconto, posizione 0–1]
+  const CAMERA = [[0, 0.3], [0.05, 0.3], [0.2, 0.55], [0.34, 0.45], [0.38, 0], [0.405, 0], [0.43, 0.7], [0.45, 0.62],
+    ...MONTAGGIO.filter((m) => m.vista !== undefined).map((m) => [m.da + (m.a - m.da) * 0.6, m.vista!]), [1, 0.62]];
+  const camera = (p: number) => {
+    const i = Math.max(1, CAMERA.findIndex(([t]) => t >= p));
+    const [a, b] = [CAMERA[i - 1], CAMERA[i]];
+    return a[1] + (b[1] - a[1]) * liscia(seg(p, a[0], b[0]));
+  };
+  // dove si trova un pezzo mentre viene portato: viaggia sollevato, poi si appoggia
+  const posa = (m: Montaggio, p: number) => {
+    const t = seg(p, m.da, m.a);
+    const v = 1 - Math.pow(1 - clamp(t / 0.8), 2.4);
+    const giu = m.modo === 'cala' ? 0 : 1 - Math.pow(seg(t, 0.74, 1), 1.6);
+    return { t, x: (m.dx ?? 0) * (1 - v), y: (m.dy ?? 0) * (1 - v), alza: (m.alza ?? 0) * giu, v };
+  };
+
+  document.querySelectorAll<HTMLElement>('.metodo').forEach((root) => {
+    const img = root.querySelector('.mt-img') as HTMLImageElement;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const statico = () => { root.classList.remove('viva', 'pronta'); root.classList.add('ferma'); img.src = img.dataset.finale!; };
+    const canvas = root.querySelector('canvas') as HTMLCanvasElement;
+    const gl = reduce ? null : canvas.getContext('webgl', { alpha: false, antialias: false });
+    if (!gl) { statico(); return; }
+    root.classList.add('viva');
+
+    const fasi = [...root.querySelectorAll<HTMLElement>('.mt-fase')];
+    const tasti = [...root.querySelectorAll<HTMLButtonElement>('.mt-indice button')];
+    let fase = -1;
+    const mostra = (i: number) => {
+      if (i === fase) return; fase = i;
+      fasi.forEach((f, k) => { f.classList.toggle('on', k === i); f.toggleAttribute('inert', k !== i); });
+      tasti.forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+    };
+    const corsa = () => root.offsetHeight - innerHeight;
+    const leggi = () => lungo(clamp(-root.getBoundingClientRect().top / Math.max(1, corsa())), 0);
+    tasti.forEach((b, i) => b.addEventListener('click', () => {
+      const fine = i < INIZI.length - 1 ? INIZI[i + 1] - 0.012 : 0.99; // a fase compiuta
+      scrollTo({ top: scrollY + root.getBoundingClientRect().top + corsa() * lungo(fine, 1), behavior: 'smooth' });
+    }));
+
+    const PEZZI = new Map(MONTAGGIO.map((m) => [m.id, m]));
+    type Uni = Record<string, WebGLUniformLocation | null>;
+    const u: Uni = {}, w: Uni = {};
+    let prS: WebGLProgram, prP: WebGLProgram;
+    let pronta = false, avviata = false, p = leggi(), raf = 0, prima = 0;
+    mostra(INIZI.findLastIndex((x) => p >= x));
+
+    const misura = () => {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+      if (w !== canvas.width || h !== canvas.height) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
+    };
+    const disegna = () => {
+      if (!pronta || !canvas.width || !canvas.height) return;
+      const ar = canvas.width / canvas.height, IA = 4 / 3;
+      const sx = ar > IA ? 1 : ar / IA, sy = ar > IA ? IA / ar : 1;
+      // su schermi stretti l'inquadratura segue il lavoro
+      const fx = camera(p);
+      const ox = (1 - sx) * fx, oy = (1 - sy) * 0.55;
+      const stanza = (finale: number) => {
+        gl.useProgram(prS);
+        gl.uniform2f(u.uRes, canvas.width, canvas.height); gl.uniform2f(u.uScale, sx, sy); gl.uniform2f(u.uOff, ox, oy);
+        gl.uniform1f(u.uFinit, p < 0.22 ? 0.47 * seg(p, 0.04, 0.2) : 0.47 + 0.53 * seg(p, 0.22, 0.37));
+        gl.uniform1f(u.uLuce, seg(p, 0.875, 0.98)); gl.uniform1f(u.uFinale, finale);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      };
+      const finale = seg(p, 0.856, 0.872);
+      if (finale < 1) {
+        stanza(0);
+        gl.useProgram(prP); gl.uniform2f(w.uScale, sx, sy); gl.uniform2f(w.uOff, ox, oy);
+        for (const id of PROFONDITA) {
+          const m = PEZZI.get(id)!;
+          if (p <= m.da) continue;
+          const { t, x, y, alza, v } = posa(m, p), rit = RITAGLI[id];
+          const tira = m.modo === 'tira' ? Math.max(0.02, v) : 1, rotolo = m.modo === 'srotola' && t < 1 ? liscia(t) : -1;
+          gl.uniform1f(w.uTira, tira); gl.uniform1f(w.uPerno, m.perno ?? 0); gl.uniform1f(w.uRotolo, rotolo);
+          const quad = (r: Riquadro, dy: number, forza: number) => {
+            gl.uniform4f(w.uBox, r[0], r[1], r[2], r[3]);
+            gl.uniform4f(w.uTex, r[4] / ATLANTE.w, r[5] / ATLANTE.h, r[6] / ATLANTE.w, r[7] / ATLANTE.h);
+            gl.uniform2f(w.uSpost, x, dy); gl.uniform1f(w.uForza, forza);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          };
+          // l'ombra resta a terra e si fa piena quando il pezzo tocca
+          if (rit.o && m.modo !== 'cala') quad(rit.o, y, (b => b + (1 - b) * seg(t, 0.78, 1))(m.modo === 'srotola' || (m.alza ?? 0) > 30 ? 0 : 0.35));
+          if (rit.p) quad(rit.p, y - alza, 1);
+        }
+      }
+      if (finale > 0) stanza(finale);
+    };
+    // insegue lo scroll con un po' di inerzia; si ferma da solo quando arriva
+    const passo = (t: number) => {
+      const dt = Math.min(64, t - (prima || t - 16)); prima = t;
+      const meta = leggi();
+      p += (meta - p) * (1 - Math.exp(-dt / 110));
+      if (Math.abs(meta - p) < 0.0004) p = meta;
+      mostra(INIZI.findLastIndex((x) => p >= x));
+      disegna();
+      if (p !== meta) raf = requestAnimationFrame(passo); else { raf = 0; prima = 0; }
+    };
+    const sveglia = () => { if (!raf) raf = requestAnimationFrame(passo); };
+
+    const carica = async () => {
+      const dir = root.dataset.dir!;
+      const imm = await Promise.all(['mappa', 'grezzo', 'guscio', 'tenue', 'tramonto', 'pezzi'].map(async (n) => {
+        const i = new Image(); i.src = `${dir}${n}.webp`; await i.decode(); return i;
+      }));
+      const sh = (tipo: number, src: string) => {
+        const s = gl.createShader(tipo)!; gl.shaderSource(s, src); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader');
+        return s;
+      };
+      const programma = (vs: string, fs: string, dove: Uni, nomi: string[]) => {
+        const pr = gl.createProgram()!;
+        gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+        gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr);
+        if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr) || 'link');
+        nomi.forEach((k) => (dove[k] = gl.getUniformLocation(pr, k)));
+        return pr;
+      };
+      prS = programma(VERT, FRAG, u, ['uRes', 'uScale', 'uOff', 'uFinit', 'uLuce', 'uFinale']);
+      prP = programma(VERT_P, FRAG_P, w, ['uBox', 'uTex', 'uSpost', 'uScale', 'uOff', 'uTira', 'uPerno', 'uForza', 'uRotolo']);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+      ['uMappa', 'uGrezzo', 'uGuscio', 'uGiorno', 'uSera', 'uPezzi'].forEach((k, i) => {
+        const pr = k === 'uPezzi' ? prP : prS, f = k === 'uPezzi' ? gl.RGBA : gl.RGB;
+        gl.useProgram(pr);
+        gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        gl.texImage2D(gl.TEXTURE_2D, 0, f, f, gl.UNSIGNED_BYTE, imm[i]);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.uniform1i(gl.getUniformLocation(pr, k), i);
+      });
+      pronta = true; misura(); p = leggi(); disegna(); root.classList.add('pronta'); sveglia();
+    };
+    // le immagini si caricano solo quando la sezione si avvicina
+    new IntersectionObserver((e, io) => {
+      if (!e.some((x) => x.isIntersecting) || avviata) return;
+      avviata = true; io.disconnect(); carica().catch(statico);
+    }, { rootMargin: '100% 0px' }).observe(root);
+    canvas.addEventListener('webglcontextlost', statico);
+    addEventListener('scroll', sveglia, { passive: true });
+    new ResizeObserver(() => { misura(); disegna(); sveglia(); }).observe(canvas);
+  });
+</script>
+
+<style>
+  .metodo { position: relative; background: var(--ivory); border-top: 1px solid var(--line); }
+  .metodo.viva { height: 600vh; }
+  .mt-stage { position: relative; overflow: hidden; }
+  .viva .mt-stage { position: sticky; top: 0; height: 100vh; height: 100svh; }
+  .mt-view { position: absolute; inset: 0; }
+  .mt-img, .mt-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .mt-img { object-fit: cover; object-position: 50% 55%; }
+  .mt-canvas { opacity: 0; transition: opacity .6s var(--ease); }
+  .pronta .mt-canvas { opacity: 1; }
+
+  .viva .mt-view { left: 36vw; top: var(--nav-h); }
+  .mt-copy { position: absolute; left: var(--pad); top: calc(var(--nav-h) + 12vh); width: calc(36vw - var(--pad) - 36px); }
+  .mt-copy .eyebrow { color: var(--ink); }
+  .mt-fasi { display: grid; margin-top: 14px; }
+  .mt-fase h2 {
+    font-family: var(--serif); font-weight: 300; line-height: 1.02; letter-spacing: -.02em;
+    font-size: clamp(30px, 3.5vw, 58px); text-wrap: balance;
+  }
+  .mt-fase h2 :global(i) { font-style: italic; }
+  .mt-fase p { margin-top: 14px; max-width: 38ch; line-height: 1.55; }
+  .mt-cta { display: inline-block; margin-top: 16px; padding-bottom: 3px; border-bottom: 1px solid currentColor; font-size: 12.5px; letter-spacing: .12em; text-transform: uppercase; }
+  .viva .mt-fase {
+    grid-area: 1 / 1; opacity: 0; visibility: hidden; transform: translateY(14px);
+    transition: opacity .3s var(--ease), transform .3s var(--ease), visibility 0s .3s;
+  }
+  .viva .mt-fase.on { opacity: 1; visibility: visible; transform: none; transition: opacity .6s var(--ease) .22s, transform .6s var(--ease) .22s, visibility 0s .22s; }
+
+  .mt-indice { list-style: none; position: absolute; left: var(--pad); bottom: 5vh; width: calc(36vw - var(--pad) - 36px); }
+  .mt-indice button {
+    width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line);
+    padding: 10px 0; font-size: 13.5px; color: var(--ink-soft); transition: border-color .4s var(--ease), color .4s var(--ease);
+  }
+  .mt-indice button:hover { color: var(--ink); }
+  .mt-indice button[aria-current] { color: var(--ink); border-color: var(--amber); box-shadow: inset 0 1px 0 var(--amber); }
+  .mt-dida { position: absolute; right: 18px; bottom: 16px; font-size: 12px; color: var(--ink); background: rgba(245, 239, 226, .85); padding: 4px 12px; border-radius: 100px; }
+
+  /* senza animazione (JS o WebGL assenti, movimento ridotto): immagine e testi in fila */
+  .metodo:not(.viva) .mt-view { position: relative; aspect-ratio: 16 / 9; }
+  .metodo:not(.viva) .mt-copy { position: static; width: auto; padding: 40px var(--pad); }
+  .metodo:not(.viva) .mt-fasi { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 32px; }
+  .metodo:not(.viva) .mt-fase h2 { font-size: 26px; }
+  .metodo:not(.viva) .mt-indice { display: none; }
+
+  @media (max-width: 860px) {
+    .viva .mt-stage { display: flex; flex-direction: column; padding-top: var(--nav-h); }
+    .viva .mt-copy { order: 0; position: static; width: auto; padding: 22px var(--pad) 18px; }
+    .viva .mt-view { order: 1; position: relative; left: 0; top: 0; flex: 1; min-height: 0; }
+    .viva .mt-indice { order: 2; position: static; width: auto; display: flex; gap: 6px; padding: 14px var(--pad) 16px; }
+    .viva .mt-indice li { flex: 1; }
+    .viva .mt-indice button { font-size: 12px; padding: 10px 0 6px; }
+    .mt-dida { bottom: 10px; right: 12px; font-size: 11px; padding: 3px 9px; }
+  }
+</style>

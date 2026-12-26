@@ -27,5 +27,38 @@
   "budgetCta": "Richiedi una consulenza →",
   "ctaEyebrow": "Lavoriamo insieme",
   "ctaTitolo": "Raccontami il *tuo* spazio.",
-  "ctaLabel": "Richiedi una consulenza →"
+  "ctaLabel": "Richiedi una consulenza →",
+  "metodo": {
+    "eyebrow": "Il metodo",
+    "fasi": [
+      {
+        "nome": "Spazio",
+        "titolo": "Si parte dallo spazio *com’è.*",
+        "testo": "Lo guardo, lo misuro, ascolto come vuoi viverci."
+      },
+      {
+        "nome": "Basi",
+        "titolo": "Prima, le *basi.*",
+        "testo": "La distribuzione, i pavimenti: le scelte che reggono tutte le altre."
+      },
+      {
+        "nome": "Materia",
+        "titolo": "Poi, la *materia.*",
+        "testo": "Pareti, legni, pietre, tessuti. Scelti insieme, perché dovranno stare insieme."
+      },
+      {
+        "nome": "Arredi",
+        "titolo": "I pezzi, uno *a uno.*",
+        "testo": "Quelli da cercare e quelli da tenere. Ti seguo anche negli acquisti."
+      },
+      {
+        "nome": "Luce",
+        "titolo": "E alla fine, la *luce.*",
+        "testo": "È lei che rende una stanza casa tua."
+      }
+    ],
+    "didascalia": "",
+    "ctaLabel": "Guarda i progetti →",
+    "ctaHref": "/progetti"
+  }
 }
