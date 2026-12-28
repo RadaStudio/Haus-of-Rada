@@ -112,5 +112,26 @@ const STALLA: Casa = {
   },
   pagina: [[t('r2'), 7], [t('f01'), 5], [t('f03'), 5], [t('r3'), 7], [t('r4'), 7], [t('f02'), 5], [t('r5'), 12]],
 };
+// ---------- La Caletta: dal tramonto in terrazzo al mare di mattina, la tavola da otto, e di nuovo la sera ----------
+const K = '/img/progetti/la-caletta/casa/', c = (k: string) => `${K}${k}.webp`;
+const mc = (x: number, y: number): [number, number] => [(x - 1000) / 102.8, -(y - 360) / 102.8];
+const portaC = (a: string, x: number, y: number): Passo => ({ a, x: mc(x, y)[0], y: mc(x, y)[1] });
+const CALETTA: Casa = {
+  base: K, fatti: ['La Caletta, Sardegna', 'casa al mare con soppalco e terrazzo coperto', 'in esecuzione'], pianta: { w: 1000, h: 433, x: 521.7, y: 196.1, k: 49.2, r: 15 },
+  apertura: { foto: '/img/progetti/la-caletta/la-caletta-01.jpg', fuoco: [31, 50], stanza: 'terrazzo', da: { fov: 68, alt: -2 },
+    giri: [[0, 183], [.26, 183], [.42, 106], [.6, -16], [.8, 96], [1, 112]],
+    testi: [{ da: .34, a: .49, t: 'La mattina, il mare.' }, { da: .55, a: .68, t: 'Una tavola da otto, all’ombra.' }, { da: .77, a: .95, t: 'La sera si resta fuori.' }] },
+  stanze: {
+    terrazzo: { n: 'Il terrazzo', yaw: 100, fov: 88, pos: mc(1690, 560), giorno: 'terrazzo_g', sera: 'terrazzo_s', passi: [portaC('living', 1433, 316)], punti: [], foto: [c('r1'), c('f01'), c('f02'), c('f06')] },
+    living: { n: 'Il soggiorno', yaw: 34, fov: 92, pos: mc(1120, 395), giorno: 'living_g', sera: 'living_s', passi: [portaC('terrazzo', 1433, 316), portaC('cucina', 965, 445)], punti: [], foto: [c('r2'), c('r4'), c('f03'), c('f04')] },
+    cucina: { n: 'La cucina', yaw: 4, fov: 96, pos: mc(850, 420), giorno: 'cucina_g', sera: 'cucina_s', passi: [portaC('living', 1005, 440)], punti: [], foto: [c('r3'), c('f05')] },
+  },
+  alto: [['cucina', 44, 49], ['living', 62, 47], ['terrazzo', 86, 59]],
+  didascalie: {
+    [c('r1')]: 'Il terrazzo al tramonto', [c('r2')]: 'Il soggiorno verso il terrazzo', [c('r3')]: 'La cucina azzurro polvere', [c('r4')]: 'Il mobile sottoscala in rovere e paglia di Vienna',
+    [c('f01')]: 'La mattina in terrazzo', [c('f02')]: 'L’angolo dei divani in corda', [c('f03')]: 'Paglia, lino e travertino', [c('f04')]: 'Il soppalco in rovere sopra la cucina', [c('f05')]: 'Il cannettato e l’alzatina in travertino', [c('f06')]: 'La tavola la sera',
+  },
+  pagina: [[c('f01'), 12], [c('r2'), 5], [c('f04'), 7], [c('f05'), 7], [c('r3'), 5], [c('r4'), 7], [c('f03'), 5], [c('f02'), 5], [c('f06'), 7]],
+};
 export const CAMMINATA: Record<string, Camminata> = { 'green-life': GREEN_LIFE };
-export const CASE: Record<string, Casa> = { 'green-life': GREEN_LIFE, leucum: LEUCUM, 'la-stalla': STALLA };
+export const CASE: Record<string, Casa> = { 'green-life': GREEN_LIFE, leucum: LEUCUM, 'la-stalla': STALLA, 'la-caletta': CALETTA };
