@@ -13,7 +13,7 @@ const d = (k: string) => `${C}d_${k}.webp`, f = (k: string) => `${C}f${k}.webp`;
 export const mini = (u: string) => u.replace('/casa/', '/casa/m_');
 
 // Un progetto da visitare: sempre stanze a 360° e vista dall'alto; la camminata e il video solo dove ci sono.
-export type Apertura = { foto: string; fuoco: [number, number]; stanza: string; giri: [number, number][]; testi: { da: number; a: number; t: string }[] };
+export type Apertura = { foto: string; fuoco: [number, number]; stanza: string; giri: [number, number][]; da?: { fov: number; alt: number }; testi: { da: number; a: number; t: string }[] };
 export type Casa = {
   base: string; fatti: string[]; stanze: Record<string, StanzaCasa>; alto: [string, number, number][]; pianta: { w: number; h: number; x: number; y: number; k: number; r: number };
   didascalie: Record<string, string>; pagina: [string, number][]; apertura?: Apertura; film?: string; dettagli?: string; dettagliV?: string; invito?: string;
@@ -91,5 +91,26 @@ const LEUCUM: Casa = {
   },
   pagina: [[l('r2'), 7], [l('f01'), 5], [l('f03'), 5], [l('r4'), 7], [l('f06'), 8], [l('f02'), 4], [l('f04'), 5], [l('f05'), 7], [l('r5'), 12]],
 };
+// ---------- La Stalla: dal pranzo verso il camino, poi la cucina, il tavolo, e la sera davanti al fuoco ----------
+const T = '/img/progetti/la-stalla/casa/', t = (k: string) => `${T}${k}.webp`;
+const ms = (x: number, y: number): [number, number] => [(x - 560) / 125, -(y - 450) / 125];
+const portaS = (a: string, x: number, y: number): Passo => ({ a, x: ms(x, y)[0], y: ms(x, y)[1] });
+const STALLA: Casa = {
+  base: T, fatti: ['Madesimo', 'casa di montagna di circa 90\u00a0m²', 'concept'], pianta: { w: 1000, h: 449, x: 280, y: 225, k: 62.5, r: 15 },
+  apertura: { foto: '/img/progetti/la-stalla/la-stalla-01.jpg', fuoco: [62.5, 52.7], stanza: 'pranzo', da: { fov: 55, alt: -3 },
+    giri: [[0, -102], [.26, -102], [.42, -28], [.6, 170], [.8, 252], [1, 262]],
+    testi: [{ da: .34, a: .49, t: 'La cucina triangolare, tutta in acciaio.' }, { da: .55, a: .68, t: 'Il pranzo, in noce massello.' }, { da: .77, a: .95, t: 'La sera resta il fuoco.' }] },
+  stanze: {
+    living: { n: 'Il soggiorno', yaw: -92, fov: 90, pos: ms(445, 405), giorno: 'living_g', sera: 'living_s', passi: [portaS('pranzo', 720, 450)], punti: [], foto: [t('r2'), t('f01'), t('f02'), t('r5')] },
+    pranzo: { n: 'Il pranzo', yaw: -118, fov: 92, pos: ms(900, 470), giorno: 'pranzo_g', sera: 'pranzo_s', passi: [portaS('living', 640, 425), portaS('camera', 1250, 483)], punti: [], foto: [t('r1'), t('r3'), t('f03')] },
+    camera: { n: 'La camera', yaw: 2, fov: 96, pos: ms(1605, 368), giorno: 'camera_g', sera: 'camera_s', passi: [portaS('pranzo', 1356, 420)], punti: [], foto: [t('r4'), t('f04')] },
+  },
+  alto: [['living', 27, 51], ['pranzo', 44, 63], ['camera', 74, 37]],
+  didascalie: {
+    [t('r1')]: 'Il pranzo verso il camino', [t('r2')]: 'Il soggiorno', [t('r3')]: 'La cucina in acciaio sul bosco innevato', [t('r4')]: 'La camera in larice antico', [t('r5')]: 'Il soggiorno la sera',
+    [t('f01')]: 'La parete del camino', [t('f02')]: 'Le poltrone in velluto verde e la madia antica', [t('f03')]: 'La tavola sotto il lampadario di corna', [t('f04')]: 'Il letto sotto i cassettoni in larice',
+  },
+  pagina: [[t('r2'), 7], [t('f01'), 5], [t('f03'), 5], [t('r3'), 7], [t('r4'), 7], [t('f02'), 5], [t('r5'), 12]],
+};
 export const CAMMINATA: Record<string, Camminata> = { 'green-life': GREEN_LIFE };
-export const CASE: Record<string, Casa> = { 'green-life': GREEN_LIFE, leucum: LEUCUM };
+export const CASE: Record<string, Casa> = { 'green-life': GREEN_LIFE, leucum: LEUCUM, 'la-stalla': STALLA };

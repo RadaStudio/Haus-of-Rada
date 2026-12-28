@@ -5,7 +5,7 @@ interface Props { data: Casa; titolo: string }
 const { data, titolo } = Astro.props;
 const a = data.apertura!, s = data.stanze[a.stanza];
 ---
-<section class="apre" data-apre={JSON.stringify({ giri: a.giri, giorno: `${data.base}360/${s.giorno}.webp`, sera: `${data.base}360/${s.sera}.webp` })} aria-label={titolo}>
+<section class="apre" data-apre={JSON.stringify({ giri: a.giri, da: a.da ?? { fov: 66, alt: -6 }, giorno: `${data.base}360/${s.giorno}.webp`, sera: `${data.base}360/${s.sera}.webp` })} aria-label={titolo}>
   <div class="apre-schermo">
     <canvas class="apre-tela" aria-hidden="true"></canvas>
     <img class="apre-foto" src={a.foto} alt={data.didascalie[`${data.base}r1.webp`] ?? titolo} fetchpriority="high" style={`transform-origin:${a.fuoco[0]}% ${a.fuoco[1]}%`} />
@@ -22,7 +22,7 @@ const a = data.apertura!, s = data.stanze[a.stanza];
 
 <script>
   import { creaGiro } from '../../lib/giro';
-  const sez = document.querySelector<HTMLElement>('.apre')!, D = JSON.parse(sez.dataset.apre!) as { giri: [number, number][]; giorno: string; sera: string };
+  const sez = document.querySelector<HTMLElement>('.apre')!, D = JSON.parse(sez.dataset.apre!) as { giri: [number, number][]; da: { fov: number; alt: number }; giorno: string; sera: string };
   const q = <T extends Element>(s: string) => sez.querySelector<T>(s)!;
   const foto = q<HTMLImageElement>('.apre-foto'), titolo = q<HTMLElement>('.apre-titolo'), invito = q<HTMLElement>('.apre-invito'), bot = q<HTMLButtonElement>('.apre-360'), sch = q<HTMLElement>('.apre-schermo'), nav = document.getElementById('site-nav');
   const testi = [...sez.querySelectorAll<HTMLElement>('.apre-testo')], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -31,7 +31,7 @@ const a = data.apertura!, s = data.stanze[a.stanza];
   let pronto = false, corr = -1, vista = false, prima = 0;
   if (!V) sez.classList.add('ferma');
   // il 360° si carica dopo la foto; finché non c'è, la foto resta
-  else (async () => { if (!foto.complete) await new Promise((r) => { foto.onload = foto.onerror = r; }); try { const g = await V.carica(D.giorno); V.entra(g, null, 0, 66, []); V.guarda(D.giri[0][1], -6, 66); pronto = true; corr = -1; V.sera(await V.carica(D.sera)); } catch { /* resta la foto */ } })();
+  else (async () => { if (!foto.complete) await new Promise((r) => { foto.onload = foto.onerror = r; }); try { const g = await V.carica(D.giorno); V.entra(g, null, 0, D.da.fov, []); V.guarda(D.giri[0][1], D.da.alt, D.da.fov); pronto = true; corr = -1; V.sera(await V.carica(D.sera)); } catch { /* resta la foto */ } })();
   const giro = (p: number) => { const G = D.giri; for (let i = 1; i < G.length; i++) if (p <= G[i][0]) { const w = stringi((p - G[i - 1][0]) / (G[i][0] - G[i - 1][0])); return G[i - 1][1] + (G[i][1] - G[i - 1][1]) * (w * .4 + liscio(w) * .6); } return G[G.length - 1][1]; };
   function passo(ora: number) {
     if (!vista) return; requestAnimationFrame(passo); const dt = Math.min(.05, (ora - prima) / 1000); prima = ora;
@@ -40,7 +40,7 @@ const a = data.apertura!, s = data.stanze[a.stanza];
     foto.style.transform = `scale(${1 + z * 1.15})`; foto.style.opacity = String(pronto ? 1 - liscio((p - .17) / .08) : 1); foto.style.visibility = pronto && p > .26 ? 'hidden' : '';
     const t = 1 - liscio(p / .1); titolo.style.opacity = invito.style.opacity = String(t); sez.classList.toggle('dentro', pronto && p > .26);
     for (const e of testi) { const a = +e.dataset.da!, b = +e.dataset.a!; e.style.opacity = String(pronto ? Math.min(liscio((p - a) / .035), 1 - liscio((p - b + .035) / .035)) : 0); }
-    if (pronto) { V!.guarda(giro(p), -6, 66 + 18 * liscio((p - .22) / .16)); V!.notte(liscio((p - .54) / .22)); }
+    if (pronto) { { const w = liscio((p - .22) / .16); V!.guarda(giro(p), D.da.alt + (-6 - D.da.alt) * w, D.da.fov + (84 - D.da.fov) * w); } V!.notte(liscio((p - .54) / .22)); }
   }
   passo.fatto = false;
   if (V) new IntersectionObserver(([e]) => { const v = e.isIntersecting; if (v && !vista) { vista = true; prima = performance.now(); corr = -1; V.avvia(); requestAnimationFrame(passo); } vista = v; if (!v) V.ferma(); }).observe(sez);
