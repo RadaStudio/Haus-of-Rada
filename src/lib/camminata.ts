@@ -72,7 +72,7 @@ const LEUCUM: Casa = {
   base: L, fatti: ['Rione Acquate, Lecco', 'trilocale di circa 73\u00a0m² con un lungo terrazzo coperto', 'in completamento'], pianta: { w: 889, h: 750, x: 688, y: 330, k: 58.4, r: 18 },
   apertura: { foto: '/img/progetti/leucum/leucum-01.jpg', fuoco: [50, 50.3], stanza: 'living',
     giri: [[0, 15], [.26, 15], [.44, 62], [.6, 172], [.78, 238], [.92, 246], [1, 262]],
-    testi: [{ da: .33, a: .5, t: 'Noce, velluto ocra, vetro ambra.' }, { da: .55, a: .69, t: 'Fuori, il terrazzo verso le montagne.' }, { da: .76, a: .95, t: 'La sera si accende la Nesso.' }] },
+    testi: [{ da: .33, a: .5, t: 'Noce, velluto ocra, vetro ambra.' }, { da: .55, a: .69, t: 'Fuori, il terrazzo verso le montagne.' }, { da: .76, a: .95, t: 'La sera si accende la Nessino.' }] },
   stanze: {
     living: { n: 'Il soggiorno', yaw: -18, fov: 86, pos: m(1330, 800), giorno: 'living_g', sera: 'living_s', passi: [porta('terrazzo', 1370, 1075), porta('disimpegno', 1165, 531)],
       punti: [{ f: l('f01'), yaw: -103, alt: -20 }, { f: l('r2'), yaw: 21, alt: -9 }, { f: l('f02'), yaw: 78, alt: -13 }], foto: [l('r1'), l('r2'), l('f01'), l('f02'), l('r5')] },
