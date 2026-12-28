@@ -22,20 +22,22 @@ const a = data.apertura!, s = data.stanze[a.stanza];
 
 <script>
   import { creaGiro } from '../../lib/giro';
+  import { molla } from '../../lib/molla';
   const sez = document.querySelector<HTMLElement>('.apre')!, D = JSON.parse(sez.dataset.apre!) as { giri: [number, number][]; da: { fov: number; alt: number }; giorno: string; sera: string };
   const q = <T extends Element>(s: string) => sez.querySelector<T>(s)!;
   const foto = q<HTMLImageElement>('.apre-foto'), titolo = q<HTMLElement>('.apre-titolo'), invito = q<HTMLElement>('.apre-invito'), bot = q<HTMLButtonElement>('.apre-360'), sch = q<HTMLElement>('.apre-schermo'), nav = document.getElementById('site-nav');
   const testi = [...sez.querySelectorAll<HTMLElement>('.apre-testo')], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stringi = (v: number) => Math.max(0, Math.min(1, v)), liscio = (v: number) => { v = stringi(v); return v * v * (3 - 2 * v); };
   const V = calm ? null : creaGiro(q<HTMLCanvasElement>('.apre-tela'), () => {});
+  const M = molla(10); let alto = 1, cima = 0; const misura = () => { alto = Math.max(1, sez.offsetHeight - sch.offsetHeight); cima = sez.getBoundingClientRect().top + scrollY; }; new ResizeObserver(misura).observe(sez); misura();
   let pronto = false, corr = -1, vista = false, prima = 0;
   if (!V) sez.classList.add('ferma');
   // il 360° si carica dopo la foto; finché non c'è, la foto resta
-  else (async () => { if (!foto.complete) await new Promise((r) => { foto.onload = foto.onerror = r; }); try { const g = await V.carica(D.giorno); V.entra(g, null, 0, D.da.fov, []); V.guarda(D.giri[0][1], D.da.alt, D.da.fov); pronto = true; corr = -1; V.sera(await V.carica(D.sera)); } catch { /* resta la foto */ } })();
+  else (async () => { if (!foto.complete) await new Promise((r) => { foto.onload = foto.onerror = r; }); try { const g = await V.carica(D.giorno); V.entra(g, null, 0, D.da.fov, []); V.guarda(D.giri[0][1], D.da.alt, D.da.fov); pronto = true; corr = -1; passo.fatto = false; V.sera(await V.carica(D.sera)); } catch { /* resta la foto */ } })();
   const giro = (p: number) => { const G = D.giri; for (let i = 1; i < G.length; i++) if (p <= G[i][0]) { const w = stringi((p - G[i - 1][0]) / (G[i][0] - G[i - 1][0])); return G[i - 1][1] + (G[i][1] - G[i - 1][1]) * (w * .4 + liscio(w) * .6); } return G[G.length - 1][1]; };
   function passo(ora: number) {
     if (!vista) return; requestAnimationFrame(passo); const dt = Math.min(.05, (ora - prima) / 1000); prima = ora;
-    const m = stringi(-sez.getBoundingClientRect().top / Math.max(1, sez.offsetHeight - sch.offsetHeight)); if (corr < 0) corr = m; const p0 = corr; corr += (m - corr) * (1 - Math.exp(-dt * 8)); if (Math.abs(m - corr) < 2e-4) corr = m;
+    const m = stringi((scrollY - cima) / alto); if (corr < 0) { corr = m; M.porta(m); } const p0 = corr; corr = M.passo(m, dt, 1e-5);
     if (corr === p0 && passo.fatto === pronto) return; passo.fatto = pronto; const p = corr, z = liscio(p / .26);
     foto.style.transform = `scale(${1 + z * 1.15})`; foto.style.opacity = String(pronto ? 1 - liscio((p - .17) / .08) : 1); foto.style.visibility = pronto && p > .26 ? 'hidden' : '';
     const t = 1 - liscio(p / .1); titolo.style.opacity = invito.style.opacity = String(t); sez.classList.toggle('dentro', pronto && p > .26);
@@ -43,7 +45,7 @@ const a = data.apertura!, s = data.stanze[a.stanza];
     if (pronto) { { const w = liscio((p - .22) / .16); V!.guarda(giro(p), D.da.alt + (-6 - D.da.alt) * w, D.da.fov + (84 - D.da.fov) * w); } V!.notte(liscio((p - .54) / .22)); }
   }
   passo.fatto = false;
-  if (V) new IntersectionObserver(([e]) => { const v = e.isIntersecting; if (v && !vista) { vista = true; prima = performance.now(); corr = -1; V.avvia(); requestAnimationFrame(passo); } vista = v; if (!v) V.ferma(); }).observe(sez);
+  if (V) new IntersectionObserver(([e]) => { const v = e.isIntersecting; if (v && !vista) { vista = true; misura(); prima = performance.now(); corr = -1; V.avvia(); requestAnimationFrame(passo); } vista = v; if (!v) V.ferma(); }).observe(sez);
   const barra = () => { const v = sez.getBoundingClientRect().bottom > 70; nav?.classList.toggle('su-scuro', v); nav?.classList.toggle('sulla-camminata', v); };
   addEventListener('scroll', barra, { passive: true }); barra();
 </script>
@@ -54,7 +56,7 @@ const a = data.apertura!, s = data.stanze[a.stanza];
   .apre-schermo { position: sticky; top: 0; height: 100svh; overflow: hidden; }
   .apre-tela, .apre-foto { position: absolute; inset: 0; width: 100%; height: 100%; } .apre-tela { pointer-events: none; } .apre-foto { object-fit: cover; will-change: transform, opacity; }
   .apre-ombra { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(24, 19, 12, .5) 0, rgba(24, 19, 12, 0) 18%), linear-gradient(0deg, rgba(24, 19, 12, .82), rgba(24, 19, 12, .5) 26%, rgba(24, 19, 12, 0) 58%); }
-  .apre-titolo { position: absolute; left: var(--pad); right: var(--pad); bottom: clamp(56px, 9vh, 96px); text-shadow: 0 1px 24px rgba(20, 15, 8, .45); }
+  .apre-titolo, .apre-testo, .apre-invito { will-change: opacity; } .apre-titolo { position: absolute; left: var(--pad); right: var(--pad); bottom: clamp(56px, 9vh, 96px); text-shadow: 0 1px 24px rgba(20, 15, 8, .45); }
   h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(66px, 15.5vw, 270px); line-height: .86; letter-spacing: -.045em; margin-left: -.05em; white-space: nowrap; }
   .apre-titolo p { margin-top: 1.4em; font-size: clamp(15px, 1.2vw, 18px); max-width: 48ch; }
   .apre-invito { position: absolute; right: var(--pad); bottom: clamp(56px, 9vh, 96px); font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 14px; text-shadow: 0 0 18px rgba(20, 15, 8, .9); } .apre-invito i { width: 1px; height: 52px; background: linear-gradient(currentColor, currentColor) 0 0/1px 40% no-repeat; animation: goccia 2.2s var(--ease) infinite; }

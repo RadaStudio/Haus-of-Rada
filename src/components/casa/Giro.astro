@@ -48,18 +48,20 @@ const P = data.pianta;
     S = k; const s = D.stanze[k]; q('h2').textContent = s.n; q('.giro-ora').classList.toggle('via', !s.sera); const [x, y] = PX(s.pos); qui.dataset.xy = `${x} ${y}`;
     q('.giro-stanze').querySelectorAll('g').forEach((e) => e.classList.toggle('su', e.dataset.s === k));
   }
-  const vista = (yaw: number) => qui.setAttribute('transform', `translate(${qui.dataset.xy}) rotate(${yaw.toFixed(1)})`);
+  let quiT = ''; const vista = (yaw: number) => { const t = `translate(${qui.dataset.xy}) rotate(${yaw.toFixed(1)})`; if (t !== quiT) qui.setAttribute('transform', quiT = t); };
+  // scarica in anticipo le stanze collegate, quando il browser è libero
+  const viste = new Set<string>(); const anticipa = (k: string) => { const f = () => { for (const p of D.stanze[k].passi) { const u = url(D.stanze[p.a].giorno); if (!viste.has(u)) { viste.add(u); fetch(u, { priority: 'low' } as RequestInit).then((r) => r.blob()).catch(() => viste.delete(u)); } } }; if (!(navigator as any).connection?.saveData) setTimeout(f, 900); };
   const coppia = async (k: string) => { const s = D.stanze[k]; return Promise.all([V!.carica(url(s.giorno)), +ora.value > 0 && s.sera ? V!.carica(url(s.sera)) : null]); };
   async function entra(k: string) {
     if (!V) { V = creaGiro(q<HTMLCanvasElement>('.giro-tela'), vista); stanze(); }
     if (!V) { foto(D.stanze[k].foto, 0); return; }
     if (!g.open) { g.showModal(); document.documentElement.style.overflow = 'hidden'; }
     occupato = true; g.classList.add('carica'); stato.textContent = 'Apro la vista'; intesta(k); V.avvia();
-    try { const [a, b] = await coppia(k); g.classList.remove('carica'); stato.textContent = ''; const s = D.stanze[k]; V.entra(a, b, s.yaw, s.fov, segni(k)); } catch { stato.textContent = 'La vista non si è caricata. Controlla la connessione e riprova.'; } occupato = false;
+    try { const [a, b] = await coppia(k); g.classList.remove('carica'); stato.textContent = ''; const s = D.stanze[k]; V.entra(a, b, s.yaw, s.fov, segni(k)); anticipa(k); } catch { stato.textContent = 'La vista non si è caricata. Controlla la connessione e riprova.'; } occupato = false;
   }
   async function cammina(k: string, soglia: [number, number]) {
     if (occupato || !V) return; occupato = true; const da = D.stanze[S].pos; segniEl.replaceChildren();
-    try { const [[a, b]] = await Promise.all([coppia(k), V.versoPorta(verso(da, soglia))]); intesta(k); const s = D.stanze[k]; const v = verso(soglia, s.pos), d = Math.abs((((s.yaw - v) % 360) + 540) % 360 - 180); const e = segni(k); segniEl.classList.add('via'); await V.arriva(a, b, d < 100 ? s.yaw : v, s.fov, e); segniEl.classList.remove('via'); } catch { occupato = false; return entra(S); } occupato = false;
+    try { const [[a, b]] = await Promise.all([coppia(k), V.versoPorta(verso(da, soglia))]); intesta(k); const s = D.stanze[k]; const v = verso(soglia, s.pos), d = Math.abs((((s.yaw - v) % 360) + 540) % 360 - 180); const e = segni(k); segniEl.classList.add('via'); await V.arriva(a, b, d < 100 ? s.yaw : v, s.fov, e); segniEl.classList.remove('via'); anticipa(k); } catch { occupato = false; return entra(S); } occupato = false;
   }
   function stanze() {
     const G = q('.giro-stanze'); for (const [k, s] of Object.entries(D.stanze)) { const [x, y] = PX(s.pos), e = document.createElementNS('http://www.w3.org/2000/svg', 'g'); e.dataset.s = k; e.setAttribute('role', 'button'); e.setAttribute('tabindex', '0'); e.setAttribute('aria-label', s.n); e.innerHTML = `<circle cx="${x}" cy="${y}" r="52" fill="transparent"/><circle class="p" cx="${x}" cy="${y}" r="15"/>`; const f = () => { if (!occupato && k !== S) entra(k); }; e.addEventListener('click', f); e.addEventListener('keydown', (ev) => { if ((ev as KeyboardEvent).key === 'Enter') f(); }); G.append(e); }
@@ -92,7 +94,7 @@ const P = data.pianta;
   .giro h2 { font-family: var(--serif); font-weight: 300; font-size: clamp(28px, 3.4vw, 52px); line-height: 1; letter-spacing: -.02em; }
   .giro-x, .fotoria button, .film-x { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--ivory); color: var(--ink); }
   .giro-stato { position: absolute; inset: 50% 24px auto; text-align: center; font-size: 16px; pointer-events: none; }
-  .giro-segni { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .giro-segni button { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; background: none; color: var(--ivory); display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 14px; transition: opacity .25s; } .giro-segni.via { opacity: 0; } .giro-segni .fuori { opacity: 0; pointer-events: none; visibility: hidden; }
+  .giro-segni { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .giro-segni button { will-change: transform; position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; background: none; color: var(--ivory); display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 14px; transition: opacity .25s; } .giro-segni.via { opacity: 0; } .giro-segni .fuori { opacity: 0; pointer-events: none; visibility: hidden; }
   .porta svg { box-sizing: content-box; padding: 14px; border-radius: 50%; background: var(--ivory); color: var(--ink); box-shadow: 0 4px 18px rgba(20, 15, 8, .3); transition: background .2s; } .porta:hover svg, .porta:hover span { background: var(--glow); }
   .porta span { white-space: nowrap; background: var(--ivory); color: var(--ink); padding: 3px 11px 4px; border-radius: 99px; transition: background .2s; }
   .punto { width: 48px; height: 48px; justify-content: center; } .punto i { width: 18px; height: 18px; border-radius: 50%; background: var(--glow); border: 4px solid var(--ink); box-shadow: 0 0 0 2px var(--glow), 0 2px 12px rgba(20, 15, 8, .5); transition: transform .2s var(--ease); } .punto:hover i { transform: scale(1.25); }

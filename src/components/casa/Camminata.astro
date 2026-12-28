@@ -44,13 +44,15 @@ const still = (k: number, v: string) => `${data.base}s${k}_${v}.webp`;
 
 <script>
   import type { Camminata } from '../../lib/camminata';
+  import { molla } from '../../lib/molla';
+  import { creaRipresa } from '../../lib/ripresa';
   const sez = document.querySelector<HTMLElement>('.cam')!;
   const D = JSON.parse(sez.dataset.cam!) as Camminata;
-  const sch = sez.querySelector<HTMLElement>('.cam-schermo')!, cv = sez.querySelector<HTMLCanvasElement>('.cam-tela')!, cx = cv.getContext('2d')!;
+  const sch = sez.querySelector<HTMLElement>('.cam-schermo')!, cv = sez.querySelector<HTMLCanvasElement>('.cam-tela')!, G = creaRipresa(cv);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const testi = [...sez.querySelectorAll<HTMLElement>('[data-t]')], bot = [...sez.querySelectorAll<HTMLButtonElement>('[data-vai]')];
   const invito = sez.querySelector<HTMLElement>('.cam-invito')!, nav = document.getElementById('site-nav'), ombra = sez.querySelector<HTMLElement>('.cam-ombra')!;
-  const I = D.indice as unknown as { n: number; stop: Record<string, number>; l: [number, number, number][][]; p: [number, number, number][][] };
+  const I = D.indice as unknown as { n: number; stop: Record<string, number>; l: [number, number, number][][]; p: [number, number, number][][]; ml: number[]; mp: number[]; g: number[] };
   const chiavi = Object.values(I.stop).sort((a, b) => a - b); const stop = D.tappe.map((t) => chiavi[t.kf - ((I as unknown as { k0?: number }).k0 ?? 0)]);
   // lo scorrimento: tratti che camminano (in proporzione ai fotogrammi) e soste sulle tappe
   const SOSTA = 90, PASSO = 1.4; type Tr = { a: number; b: number; f0: number; f1: number };
@@ -60,66 +62,81 @@ const still = (k: number, v: string) => `${data.base}s${k}_${v}.webp`;
     if (i < stop.length - 1) { const l = (stop[i + 1] - f) * PASSO; tratti.push({ a: y, b: y + l, f0: f, f1: stop[i + 1] }); y += l; }
   });
   const TOT = y; sez.style.height = `calc(${TOT} * var(--vh, 1svh) + 100svh)`;
-  const vh = () => (sez.offsetHeight - sch.offsetHeight) / TOT;
-  const frameA = (u: number) => { const t = tratti.find((q) => u <= q.b) ?? tratti[tratti.length - 1]; const w = Math.max(0, Math.min(1, (u - t.a) / Math.max(.001, t.b - t.a))); const e = w < .5 ? 2 * w * w : 1 - 2 * (1 - w) * (1 - w); return t.f0 + (t.f1 - t.f0) * (w * .45 + e * .55); };
+  let alto = 1, cima = 0; const vh = () => alto;
+  const frameA = (u: number) => { const t = tratti.find((q) => u <= q.b) ?? tratti[tratti.length - 1]; const w = Math.max(0, Math.min(1, (u - t.a) / Math.max(.001, t.b - t.a))); const e = w < .5 ? 2 * w * w : 1 - 2 * (1 - w) * (1 - w); const a = I.g[t.f0], z = I.g[t.f1]; return a + (z - a) * (w * .4 + e * .6); };
+  // i fotogrammi salvati non sono equidistanti: si scorre sulla distanza percorsa e da lì si ricava il fotogramma (con la parte decimale)
+  const indiceA = (x: number) => { let a = 0, z = I.g.length - 1; while (z - a > 1) { const m = (a + z) >> 1; if (I.g[m] <= x) a = m; else z = m; } return x >= I.g[z] ? z : a + Math.max(0, (x - I.g[a]) / Math.max(1e-6, I.g[z] - I.g[a])); };
 
   // fotogrammi: pochi subito, poi tutti gli altri a pacchetti a partire dal punto in cui ti trovi
-  let V: 'l' | 'p' = 'l'; let pezzi: (Blob | null)[] = [], bmp = new Map<number, ImageBitmap>(), attesa = new Set<number>(), giroN = 0;
-  const FINE = 34;
+  type Tex = ReturnType<NonNullable<typeof G>['fotogramma']>;
+  let V: 'l' | 'p' = 'l'; let pezzi: (Blob | null)[] = [], tex = new Map<number, Tex>(), attesa = new Set<number>(), pronti: [number, ImageBitmap][] = [], giroN = 0;
+  const FINE = 26, OPZ: ImageBitmapOptions = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
   async function pacchetto(g: number, n: number) {
     const r = await fetch(`${D.cam}${V}${g}.bin`); if (!r.ok) throw new Error('pacchetto'); const b = await r.arrayBuffer(); if (n !== giroN) return;
     for (const [i, o, l] of I[V][g]) pezzi[i] = new Blob([new Uint8Array(b, o, l)], { type: 'image/webp' }); sporco = true;
   }
+  async function movimento(n: number) {
+    const v = V, r = await fetch(`${D.cam}moto_${v}.webp`); if (!r.ok) return; const im = await createImageBitmap(await r.blob(), OPZ); if (n !== giroN) return im.close();
+    G!.moto(im, { colonne: 20, righe: Math.ceil(I.n / 20), cella: v === 'l' ? [80, 45] : [40, 60], dim: v === 'l' ? [1280, 720] : [480, 720], max: v === 'l' ? I.ml : I.mp }); sporco = true;
+  }
   async function scarica() {
-    const n = ++giroN; pezzi = new Array(I.n).fill(null); bmp.forEach((b) => b.close()); bmp.clear(); attesa.clear();
-    try { await pacchetto(0, n); const g = I[V].map((_, i) => i).slice(1);
+    if (!G) return; const n = ++giroN; pezzi = new Array(I.n).fill(null); tex.forEach((t) => G.lascia(t)); tex.clear(); pronti.forEach(([, b]) => b.close()); pronti = []; attesa.clear(); G.moto(null);
+    try { await pacchetto(0, n); movimento(n).catch(() => {}); const g = I[V].map((_, i) => i).slice(1);
       while (g.length && n === giroN) { g.sort((a, b) => dist(a) - dist(b)); await pacchetto(g.shift()!, n); } } catch { /* resta l'immagine della tappa */ }
   }
   const dist = (g: number) => { const q = I[V][g]; const a = q[0][0], b = q[q.length - 1][0]; return corr < a ? (a - corr) * .8 : corr > b ? corr - b : 0; };
   function vicino(i: number) { for (let d = 0; d < 9; d++) { if (pezzi[i - d]) return i - d; if (pezzi[i + d]) return i + d; } return -1; }
   function decodifica(i: number) {
-    if (i < 0 || i >= I.n || bmp.has(i) || attesa.has(i) || !pezzi[i] || attesa.size > 5) return; attesa.add(i); const n = giroN;
-    createImageBitmap(pezzi[i]!).then((b) => { if (n !== giroN) return b.close(); attesa.delete(i); bmp.set(i, b); sporco = true;
-      if (bmp.size > FINE) { let w = -1, m = 0; bmp.forEach((_, k) => { const q = Math.abs(k - corr); if (q > m) { m = q; w = k; } }); if (w >= 0 && w !== i) { bmp.get(w)!.close(); bmp.delete(w); } } }).catch(() => attesa.delete(i));
+    if (i < 0 || i >= I.n || tex.has(i) || attesa.has(i) || !pezzi[i] || attesa.size > 5) return; attesa.add(i); const n = giroN;
+    createImageBitmap(pezzi[i]!, OPZ).then((b) => { if (n !== giroN) return b.close(); pronti.push([i, b]); sporco = true; }).catch(() => attesa.delete(i));
   }
-  // immagini piene delle tappe
-  const piene = new Map<string, HTMLImageElement>();
-  function piena(k: number) { const c = `${k}${V}`; let im = piene.get(c); if (!im) { im = new Image(); im.decoding = 'async'; im.src = `${D.base}s${D.tappe[k].kf}_${V}.webp`; im.onload = () => (sporco = true); piene.set(c, im); } return im; }
-  const copri = (s: CanvasImageSource, w: number, h: number) => { const W = cv.width, H = cv.height, r = Math.max(W / w, H / h); cx.drawImage(s, (W - w * r) / 2, (H - h * r) / 2, w * r, h * r); };
+  // alla scheda grafica ne passano al massimo due per volta, prima quelli più vicini
+  function consegna() {
+    if (!pronti.length) return; pronti.sort((a, b) => Math.abs(a[0] - corr) - Math.abs(b[0] - corr));
+    for (const [i, b] of pronti.splice(0, 2)) { attesa.delete(i);
+      if (tex.size >= FINE) { let w = -1, m = 0; tex.forEach((_, k) => { const q = Math.abs(k - corr); if (q > m) { m = q; w = k; } }); if (m < Math.abs(i - corr)) { b.close(); continue; } G!.lascia(tex.get(w)!); tex.delete(w); }
+      tex.set(i, G!.fotogramma(b)); }
+  }
+  // immagini piene delle tappe, decodificate fuori dal disegno
+  const piene = new Map<string, Tex | null>();
+  function piena(k: number) { const c = `${k}${V}`; if (!piene.has(c)) { piene.set(c, null); fetch(`${D.base}s${D.tappe[k].kf}_${V}.webp`).then((r) => r.blob()).then((b) => createImageBitmap(b, OPZ)).then((im) => { piene.set(c, G!.piena(im)); sporco = true; }).catch(() => {}); } return piene.get(c) ?? null; }
 
-  let corr = 0, meta = 0, sporco = true, tappa = -1, alfa = 0, ultimo = 0, vista = false;
+  const M = molla(11); let corr = 0, meta = 0, sporco = true, tappa = -1, alfa = 0, acceso = false, ultimo = 0, vista = false; const scritto = new Map<HTMLElement, string>(); const scrivi = (e: HTMLElement, p: string, v: string) => { if (scritto.get(e) !== v) { scritto.set(e, v); e.style.setProperty(p, v); } };
   function misura() {
-    const w = sch.clientWidth, h = sch.clientHeight, r = Math.min(devicePixelRatio || 1, 2, 2200 / Math.max(w, h)); cv.width = Math.round(w * r); cv.height = Math.round(h * r); sporco = true;
+    const w = sch.clientWidth, h = sch.clientHeight, r = Math.min(devicePixelRatio || 1, 2, 2200 / Math.max(w, h)); cv.width = Math.round(w * r); cv.height = Math.round(h * r); sporco = true; alto = (sez.offsetHeight - h) / TOT; cima = sez.getBoundingClientRect().top + scrollY;
     const v = w / h < .85 ? 'p' : 'l'; if (v !== V || !pezzi.length) { V = v; scarica(); }
   }
   function passo(now: number) {
     if (!vista) return; requestAnimationFrame(passo); const dt = Math.min(.05, (now - ultimo) / 1000); ultimo = now;
-    const u = Math.max(0, Math.min(TOT, -sez.getBoundingClientRect().top / vh()));
-    meta = frameA(u); const prima = corr;
-    if (calm) corr = stop.reduce((a, b) => (Math.abs(b - meta) < Math.abs(a - meta) ? b : a)); else corr += (meta - corr) * (1 - Math.exp(-dt * 9)); if (Math.abs(meta - corr) < .02) corr = calm ? corr : meta;
+    const u = Math.max(0, Math.min(TOT, (scrollY - cima) / alto));
+    const mira = frameA(u); meta = indiceA(mira); const prima = corr;
+    if (calm) corr = stop.reduce((a, b) => (Math.abs(b - meta) < Math.abs(a - meta) ? b : a)); else { corr = indiceA(M.passo(mira, dt, .004)); const q = Math.round(corr); if (Math.abs(corr - q) < 1e-4) corr = q; }
     // testo della tappa più vicina
     let k = 0, m = 1e9; stop.forEach((f, i) => { const q = Math.abs(f - corr); if (q < m) { m = q; k = i; } });
     const on = m < 9 ? k : -1;
     if (on !== tappa) { tappa = on; testi.forEach((e) => { const s = +e.dataset.t! === on; e.classList.toggle('su', s); e.inert = !s; }); ombra.classList.toggle('su', on >= 0); }
-    bot.forEach((b, i) => { const a = stop[i], z = stop[i + 1] ?? a + 1; b.style.setProperty('--q', String(Math.max(0, Math.min(1, (corr - a) / (z - a))))); b.toggleAttribute('data-qui', i === k); });
-    invito.style.opacity = String(Math.max(0, 1 - u / 12));
+    bot.forEach((b, i) => { const a = stop[i], z = stop[i + 1] ?? a + 1; scrivi(b, '--q', Math.max(0, Math.min(1, (corr - a) / (z - a))).toFixed(3)); b.toggleAttribute('data-qui', i === k); });
+    scrivi(invito, 'opacity', Math.max(0, 1 - u / 12).toFixed(2)); if (!G) return;
     for (const j of [k, k + 1]) if (j < stop.length && Math.abs(stop[j] - corr) < 40) piena(j);
     const ferma = m < .35, a1 = ferma ? 1 : Math.max(0, 1 - (m - .35) / 1.2); alfa = Math.min(a1, alfa + (a1 - alfa) * (1 - Math.exp(-dt * 7)));
     if (Math.abs(a1 - alfa) > .004) sporco = true;
     if (corr === prima && !sporco) return;
-    const i = Math.round(corr), v = meta >= corr ? 1 : -1; decodifica(vicino(i)); for (let j = 1; j < 9; j++) decodifica(i + j * v); decodifica(i - v);
-    // il fotogramma pronto più vicino
-    let b: ImageBitmap | undefined, q = 99; bmp.forEach((x, n) => { const w = Math.abs(n - corr); if (w < q) { q = w; b = x; } });
-    if (!b) { const im = piena(k); if (im.complete && im.naturalWidth && m < 9) { cx.globalAlpha = 1; copri(im, im.naturalWidth, im.naturalHeight); } sporco = pezzi.some(Boolean); return; }
-    cx.globalAlpha = 1; copri(b, b.width, b.height); const im = alfa > .01 ? piena(k) : null;
-    if (im?.complete && im.naturalWidth) { cx.globalAlpha = Math.min(1, alfa); copri(im, im.naturalWidth, im.naturalHeight); cx.globalAlpha = 1; }
-    cv.classList.add('su'); sporco = q > .6;
+    sporco = false; consegna(); const i = Math.floor(corr), t = corr - i, v = meta >= corr ? 1 : -1; decodifica(vicino(Math.round(corr))); decodifica(i); decodifica(i + 1); for (let j = 1; j < 9; j++) decodifica(v > 0 ? i + 1 + j : i - j); decodifica(v > 0 ? i - 1 : i + 2);
+    if (pronti.length) sporco = true;
+    const f = alfa > .01 ? piena(k) : null, a = tex.get(i), b = t > 0 ? tex.get(i + 1) : undefined;
+    if (a && (b || t === 0)) G.disegna(a, b ?? null, i, t, f, Math.min(1, alfa));
+    else { // manca ancora qualcosa: il fotogramma pronto più vicino
+      let c: Tex | undefined, q = 99; tex.forEach((x, n) => { const w = Math.abs(n - corr); if (w < q) { q = w; c = x; } });
+      if (c) G.disegna(c, null, 0, 0, f, Math.min(1, alfa)); else if (f) G.disegna(f, null, 0, 0, null, 0); else { sporco = pezzi.some(Boolean); return; }
+      if (q > .6 && pezzi.some(Boolean)) sporco = true;
+    }
+    if (!acceso) { acceso = true; cv.classList.add('su'); }
   }
-  new IntersectionObserver(([e]) => { const v = e.isIntersecting; if (v && !vista) { vista = true; ultimo = performance.now(); sporco = true; requestAnimationFrame(passo); } vista = v; }, {}).observe(sez);
+  new IntersectionObserver(([e]) => { const v = e.isIntersecting; if (v && !vista) { vista = true; ultimo = performance.now(); sporco = true; cima = sez.getBoundingClientRect().top + scrollY; requestAnimationFrame(passo); } vista = v; }, {}).observe(sez);
   const barra = () => { const v = sez.getBoundingClientRect().bottom > 70; nav?.classList.toggle('su-scuro', v); nav?.classList.toggle('sulla-camminata', v); };
   addEventListener('scroll', barra, { passive: true }); barra();
   new ResizeObserver(misura).observe(sch); misura();
-  const vai = (i: number) => scrollTo({ top: sez.offsetTop + centro[i] * vh(), behavior: calm ? 'auto' : 'smooth' });
+  const vai = (i: number) => scrollTo({ top: cima + centro[i] * vh(), behavior: calm ? 'auto' : 'smooth' });
   bot.forEach((b) => b.addEventListener('click', () => vai(+b.dataset.vai!)));
 </script>
 
@@ -130,7 +147,7 @@ const still = (k: number, v: string) => `${data.base}s${k}_${v}.webp`;
   .cam-tela { opacity: 0; transition: opacity .4s; } .cam-tela.su { opacity: 1; }
   .cam-ombra { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(24, 19, 12, .5) 0, rgba(24, 19, 12, 0) 18%); }
   .cam-ombra::after { content: ''; position: absolute; inset: 0; background: radial-gradient(82% 92% at 0% 100%, rgba(24, 19, 12, .88), rgba(24, 19, 12, .6) 42%, rgba(24, 19, 12, 0) 78%), linear-gradient(0deg, rgba(24, 19, 12, .55), transparent 20%); opacity: 0; transition: opacity .5s; } .cam-ombra.su::after { opacity: 1; }
-  .cam-titolo, .cam-testo { position: absolute; left: var(--pad); bottom: clamp(92px, 13vh, 132px); max-width: min(620px, calc(100% - 2 * var(--pad))); opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; text-shadow: 0 1px 24px rgba(20, 15, 8, .45); }
+  .cam-titolo, .cam-testo { will-change: opacity; position: absolute; left: var(--pad); bottom: clamp(92px, 13vh, 132px); max-width: min(620px, calc(100% - 2 * var(--pad))); opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; text-shadow: 0 1px 24px rgba(20, 15, 8, .45); }
   .cam-titolo.su, .cam-testo.su { opacity: 1; visibility: visible; transition: opacity .55s .08s; }
   .cam h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(66px, 13.5vw, 230px); line-height: .86; letter-spacing: -.045em; margin-left: -.05em; white-space: nowrap; }
   .cam-titolo { max-width: none; } .cam-titolo p { margin-top: 1.4em; font-size: clamp(15px, 1.2vw, 18px); max-width: 44ch; }

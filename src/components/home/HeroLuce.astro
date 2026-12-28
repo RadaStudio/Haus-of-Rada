@@ -36,6 +36,7 @@ const sz = (n: string) => ({ src: `/img/home/${n}.webp`, srcset: `/img/home/${n}
   .hl-raggi { position: absolute; inset: 0; background:
       radial-gradient(90% 80% at 50% 0%, rgba(244, 217, 160, .75), rgba(244, 217, 160, 0) 60%),
       linear-gradient(180deg, #F7EED9, #F2E7D0); }
+  .hl-lago, .hl-monte { will-change: transform; } .hl-nome, .hl-velo, .hl-fine { will-change: opacity; }
   .hl-nome { position: absolute; left: var(--pad); right: var(--pad); top: calc(var(--nav-h) + 6svh); display: flex; justify-content: space-between; align-items: flex-end; gap: 30px;
     transform: translateY(calc(var(--p) * -16svh)); opacity: calc(1 - var(--p) * 1.6); }
   .hl h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(58px, 12.4vw, 200px); line-height: .86; letter-spacing: -.035em; white-space: nowrap; animation: hl-su 1.2s var(--ease) both; }
@@ -47,7 +48,7 @@ const sz = (n: string) => ({ src: `/img/home/${n}.webp`, srcset: `/img/home/${n}
   @keyframes hl-casa { from { clip-path: inset(100svh var(--pad) 0 var(--pad)); } }
   .hl-lago, .hl-monte { position: absolute; inset: 0; }
   /* riquadro 16:9 che copre lo schermo, come object-fit: cover: cosi' acqua e fuoco restano al loro posto */
-  .hl-foto { --w: max(100cqw, 177.778cqh); --h: calc(var(--w) * .5625); position: absolute; width: var(--w); height: var(--h); left: calc((100cqw - var(--w)) * var(--x, .5)); top: calc((100cqh - var(--h)) * var(--y, .5)); }
+  .hl-foto { will-change: transform; --w: max(100cqw, 177.778cqh); --h: calc(var(--w) * .5625); position: absolute; width: var(--w); height: var(--h); left: calc((100cqw - var(--w)) * var(--x, .5)); top: calc((100cqh - var(--h)) * var(--y, .5)); }
   .hl-foto img { position: absolute; inset: 0; width: 100%; height: 100%; }
   .hl-vivo { position: absolute; opacity: 0; transition: opacity .9s linear; pointer-events: none; -webkit-mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent), linear-gradient(transparent, #000 7%, #000 93%, transparent); mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent), linear-gradient(transparent, #000 7%, #000 93%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
   .hl-vivo.va { opacity: 1; }
@@ -76,9 +77,11 @@ const sz = (n: string) => ({ src: `/img/home/${n}.webp`, srcset: `/img/home/${n}
 </style>
 
 <script>
+  import { molla } from '../../lib/molla';
   const hl = document.querySelector<HTMLElement>('.hl'), dentro = hl?.querySelector<HTMLElement>('.hl-in');
   if (hl && dentro && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const c = (x: number) => Math.max(0, Math.min(1, x)); let raf = 0;
+    const c = (x: number) => Math.max(0, Math.min(1, x)); let raf = 0, prima = 0, alto = 1; const M = molla(13); const misura = () => { alto = Math.max(1, hl.offsetHeight - innerHeight); }; misura();
+    const nav = document.getElementById('site-nav'); const vecchi: Record<string, string> = {}; const metti = (k: string, x: number) => { const t = x.toFixed(4); if (vecchi[k] !== t) dentro.style.setProperty(k, vecchi[k] = t); };
     // l'acqua e il fuoco: si caricano a pagina pronta e girano solo quando si vedono
     const vivi = [...hl.querySelectorAll<HTMLVideoElement>('.hl-vivo')], risparmio = (navigator as any).connection?.saveData;
     let pronti = false;
@@ -86,13 +89,14 @@ const sz = (n: string) => ({ src: `/img/home/${n}.webp`, srcset: `/img/home/${n}
       if (!pronti || risparmio) return;
       if (su && v.paused) { if (!v.src) { v.src = v.dataset.src!; v.addEventListener('playing', () => v.classList.add('va'), { once: true }); } v.play().catch(() => {}); } else if (!su && !v.paused) v.pause();
     };
-    const giro = () => { raf = 0;
-      const v = c(scrollY / Math.max(1, hl.offsetHeight - innerHeight)), a = c(v / .32), p = a * a * (3 - 2 * a), s = c((v - .28) / .14), t = c((v - .56) / .32), m = t * t * (3 - 2 * t);
-      dentro.style.setProperty('--p', p.toFixed(4)); dentro.style.setProperty('--s', s.toFixed(4)); dentro.style.setProperty('--m', m.toFixed(4)); dentro.classList.toggle('dentro', s > .3);
-      document.getElementById('site-nav')?.classList.toggle('su-scuro', s > .3 && scrollY < hl.offsetHeight - 60);
+    const giro = (ora = performance.now()) => { raf = 0;
+      const meta = Math.min(1.05, scrollY / alto), dt = prima ? Math.min(.05, (ora - prima) / 1000) : .016; prima = ora; const y = M.passo(meta, dt, 2e-5); if (!M.ferma || y !== meta) raf = requestAnimationFrame(giro); else prima = 0;
+      const v = c(y), a = c(v / .32), p = a * a * (3 - 2 * a), s = c((v - .28) / .14), t = c((v - .56) / .32), m = t * t * (3 - 2 * t);
+      metti('--p', p); metti('--s', s); metti('--m', m); dentro.classList.toggle('dentro', s > .3);
+      nav?.classList.toggle('su-scuro', s > .3 && scrollY < hl.offsetHeight - 60);
       const vicino = scrollY < hl.offsetHeight && !document.hidden; if (vivi[0]) vita(vivi[0], vicino && m < .98); if (vivi[1]) vita(vivi[1], vicino && m > .01);
     };
-    addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(giro); }, { passive: true }); addEventListener('resize', giro); document.addEventListener('visibilitychange', giro); giro();
+    addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(giro); }, { passive: true }); const sveglia = () => { misura(); if (!raf) raf = requestAnimationFrame(giro); }; addEventListener('resize', sveglia); document.addEventListener('visibilitychange', sveglia); M.porta(Math.min(1.05, scrollY / alto)); giro();
     const via = () => { pronti = true; giro(); }; if (document.readyState === 'complete') via(); else addEventListener('load', via);
   }
 </script>

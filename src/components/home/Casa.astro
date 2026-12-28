@@ -15,14 +15,18 @@ import home from '../../content/pagine/home.json';
   .cs p { margin: 22px 0 30px; max-width: 36ch; color: rgba(245, 239, 226, .82); font-size: 17px; }
   .cs-in:hover .cs-b { background: var(--glow); color: var(--ink); border-color: var(--glow); }
   .cs-fig { overflow: hidden; height: clamp(420px, 88vh, 900px); }
-  .cs-fig img { width: 100%; height: 100%; object-fit: cover; object-position: 38% 50%; transform: scale(calc(1.18 - var(--v, 1) * .18)); transition: transform 1.2s var(--ease); }
+  .cs-fig img { width: 100%; height: 100%; object-fit: cover; object-position: 38% 50%; scale: calc(1.18 - var(--v, 1) * .18); will-change: scale, transform; transition: transform 1.2s var(--ease); }
   .cs-in:hover .cs-fig img { transform: scale(1.03); }
   @media (max-width: 860px) { .cs-in { grid-template-columns: 1fr; padding-right: 0; } .cs-txt { padding-right: var(--pad); } .cs-fig { order: -1; margin: 0 0 0 calc(var(--pad) * -1); height: 64vw; } .cs-txt { padding-bottom: 64px; } }
 </style>
 <script>
+  import { molla } from '../../lib/molla';
   const f = document.querySelector<HTMLElement>('.cs-fig');
   if (f && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const m = () => { const r = f.getBoundingClientRect(); if (r.top > innerHeight + 100 || r.bottom < 0) return; f.style.setProperty('--v', Math.max(0, Math.min(1, (innerHeight - r.top) / (innerHeight * .75))).toFixed(3)); };
-    addEventListener('scroll', () => requestAnimationFrame(m), { passive: true }); m();
+    const M = molla(9); let raf = 0, prima = 0, vista = false, nuova = true;
+    const passo = (ora: number) => { raf = 0; if (!vista) { prima = 0; return; } const r = f.getBoundingClientRect(), meta = Math.max(0, Math.min(1, (innerHeight - r.top) / (innerHeight * .75))), dt = prima ? Math.min(.05, (ora - prima) / 1000) : .016; prima = ora;
+      if (nuova) { M.porta(meta); nuova = false; } f.style.setProperty('--v', M.passo(meta, dt, 1e-4).toFixed(4)); if (!M.ferma) raf = requestAnimationFrame(passo); else prima = 0; };
+    const sveglia = () => { if (!raf) raf = requestAnimationFrame(passo); };
+    new IntersectionObserver(([e]) => { vista = e.isIntersecting; if (vista) sveglia(); }, { rootMargin: '10% 0px' }).observe(f); addEventListener('scroll', sveglia, { passive: true });
   }
 </script>
