@@ -12,9 +12,15 @@ const C = '/img/progetti/green-life/casa/';
 const d = (k: string) => `${C}d_${k}.webp`, f = (k: string) => `${C}f${k}.webp`;
 export const mini = (u: string) => u.replace('/casa/', '/casa/m_');
 
+// Un progetto da visitare: sempre stanze a 360° e vista dall'alto; la camminata e il video solo dove ci sono.
+export type Apertura = { foto: string; fuoco: [number, number]; stanza: string; giri: [number, number][]; testi: { da: number; a: number; t: string }[] };
+export type Casa = {
+  base: string; fatti: string[]; stanze: Record<string, StanzaCasa>; alto: [string, number, number][]; pianta: { w: number; h: number; x: number; y: number; k: number; r: number };
+  didascalie: Record<string, string>; pagina: [string, number][]; apertura?: Apertura; film?: string; dettagli?: string; dettagliV?: string; invito?: string;
+};
 export type Camminata = typeof GREEN_LIFE;
 export const GREEN_LIFE = {
-  base: C, cam: '/video/green-life/cam/', film: '/video/green-life/camminata.mp4', dettagli: '/video/green-life/dettagli.mp4', dettagliV: '/video/green-life/dettagli-verticale.mp4',
+  base: C, fatti: ['Monza', 'trilocale di 78 m² con 34 m² di terrazzo coperto', 'in costruzione'], pianta: { w: 920, h: 536, x: 456, y: 151.6, k: 56.8, r: 17 }, cam: '/video/green-life/cam/', film: '/video/green-life/camminata.mp4', dettagli: '/video/green-life/dettagli.mp4', dettagliV: '/video/green-life/dettagli-verticale.mp4',
   indice,
   tappe: [
     { kf: 4, n: 'Green Life', p: '' },
@@ -57,4 +63,31 @@ export const GREEN_LIFE = {
   // impaginato delle foto: larghezza in colonne su 12
   pagina: [[d('d'), 8], [d('b'), 4], [d('a'), 5], [d('c'), 7], [f('02'), 6], [d('f'), 6], [d('h'), 7], [f('05'), 5], [d('m'), 4], [d('j'), 8]] as [string, number][],
 };
+
+// ---------- Leucum: si entra dalla vetrata, poi ci si guarda intorno mentre scende la sera ----------
+const L = '/img/progetti/leucum/casa/', l = (k: string) => `${L}${k}.webp`;
+const m = (x: number, y: number): [number, number] => [(x - 1376) / 116.8, -(y - 660) / 116.8];   // punti letti sulla pianta
+const porta = (a: string, x: number, y: number): Passo => ({ a, x: m(x, y)[0], y: m(x, y)[1] });
+const LEUCUM: Casa = {
+  base: L, fatti: ['Rione Acquate, Lecco', 'trilocale di circa 73\u00a0m² con un lungo terrazzo coperto', 'in completamento'], pianta: { w: 889, h: 750, x: 688, y: 330, k: 58.4, r: 18 },
+  apertura: { foto: '/img/progetti/leucum/leucum-01.jpg', fuoco: [50, 50.3], stanza: 'living',
+    giri: [[0, 15], [.26, 15], [.44, 62], [.6, 172], [.78, 238], [.92, 246], [1, 262]],
+    testi: [{ da: .33, a: .5, t: 'Noce, velluto ocra, vetro ambra.' }, { da: .55, a: .69, t: 'Fuori, il terrazzo verso le montagne.' }, { da: .76, a: .95, t: 'La sera si accende la Nesso.' }] },
+  stanze: {
+    living: { n: 'Il soggiorno', yaw: -18, fov: 86, pos: m(1330, 800), giorno: 'living_g', sera: 'living_s', passi: [porta('terrazzo', 1370, 1075), porta('camera', 1165, 531)],
+      punti: [{ f: l('f01'), yaw: -103, alt: -20 }, { f: l('r2'), yaw: 21, alt: -9 }, { f: l('f02'), yaw: 78, alt: -13 }], foto: [l('r1'), l('r2'), l('f01'), l('f02'), l('r5')] },
+    camera: { n: 'La camera', yaw: -100, fov: 86, pos: m(500, 760), giorno: 'camera_g', sera: 'camera_s', passi: [porta('living', 664, 523), porta('terrazzo', 395, 1075)],
+      punti: [{ f: l('f04'), yaw: 104, alt: 22 }], foto: [l('f03'), l('f04'), l('f07')] },
+    terrazzo: { n: 'Il terrazzo', yaw: 84, fov: 84, pos: m(900, 1190), giorno: 'terrazzo_g', sera: 'terrazzo_s', passi: [porta('living', 1288, 1075), porta('camera', 449, 1075)],
+      punti: [{ f: l('r3'), yaw: 84, alt: -9 }, { f: l('f06'), yaw: -158, alt: -14 }], foto: [l('r3'), l('f05'), l('f06'), l('f08')] },
+  },
+  alto: [['camera', 28, 49], ['living', 62, 47], ['terrazzo', 48, 74]],
+  didascalie: {
+    [l('r1')]: 'Il soggiorno dal terrazzo', [l('r2')]: 'Pranzo e cucina', [l('r3')]: 'Il terrazzo coperto verso le montagne', [l('r4')]: 'Il bagno cieco con pavimento a scacchiera verde', [l('r5')]: 'Il soggiorno la sera',
+    [l('f01')]: 'La parete blu petrolio e lo specchio bombato', [l('f02')]: 'Bouclé e velluto ocra', [l('f03')]: 'La testiera in noce', [l('f04')]: 'Ocra e bordeaux, i colori del tappeto', [l('f05')]: 'La tavola da sei e il frangisole in noce',
+    [l('f06')]: 'Le fioriere davanti alle montagne', [l('f07')]: 'La camera la sera', [l('f08')]: 'La tavola la sera',
+  },
+  pagina: [[l('r2'), 7], [l('f01'), 5], [l('f03'), 5], [l('r4'), 7], [l('f06'), 8], [l('f02'), 4], [l('f04'), 5], [l('f05'), 7], [l('r5'), 12]],
+};
 export const CAMMINATA: Record<string, Camminata> = { 'green-life': GREEN_LIFE };
+export const CASE: Record<string, Casa> = { 'green-life': GREEN_LIFE, leucum: LEUCUM };

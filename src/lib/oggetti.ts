@@ -208,6 +208,10 @@ export const OGGETTI: Oggetto[] = [
       { n: 'Verde smeraldo', hex: '#1F5A44', img: '/img/oggetti/3d/tucroma/var/verde-smeraldo.webp' },
       { n: 'Bianco latte', hex: '#EDE7DC', img: '/img/oggetti/3d/tucroma/var/bianco-latte.webp' },
     ],
+    foto: [
+      { src: '/img/oggetti/foto/tucroma/retro.webp', alt: 'Le cinghie di cuoio con gli occhielli, appese al tubo', credito: 'Immagine Haus of Rada, dal modello 3D' },
+      { src: '/img/oggetti/foto/tucroma/davanti.webp', alt: 'Tucroma in pelle nera e cromo', credito: 'Immagine Haus of Rada, dal modello 3D' },
+    ],
     manifesto: { t: 'Un tubo cromato che non si interrompe mai, due cuscini di pelle appesi come una sella: la Brianza degli anni Settanta attorno a un tavolo tondo.', img: [] },
     inCasa: { img: G + 'tucroma-in-green-life.jpg', didascalia: 'Pelle nera e cromo attorno al tavolo tondo', progetto: 'Green Life, Monza', url: GL },
     attacco: 'Un solo tubo d’acciaio piegato fa da gambe, braccioli e schienale. Due cuscini di pelle ci sono appesi sopra, come in sella. Presentata nel 1971, la Tucroma è ancora una delle sedie da pranzo più cercate da chi fa il nostro mestiere.',

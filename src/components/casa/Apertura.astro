@@ -1,0 +1,73 @@
+---
+// Apertura senza video: la foto dal terrazzo, la vetrata si avvicina, si entra nel 360° e la stanza gira con lo scorrimento mentre scende la sera.
+import type { Casa } from '../../lib/camminata';
+interface Props { data: Casa; titolo: string }
+const { data, titolo } = Astro.props;
+const a = data.apertura!, s = data.stanze[a.stanza];
+---
+<section class="apre" data-apre={JSON.stringify({ giri: a.giri, giorno: `${data.base}360/${s.giorno}.webp`, sera: `${data.base}360/${s.sera}.webp` })} aria-label={titolo}>
+  <div class="apre-schermo">
+    <canvas class="apre-tela" aria-hidden="true"></canvas>
+    <img class="apre-foto" src={a.foto} alt={data.didascalie[`${data.base}r1.webp`] ?? titolo} fetchpriority="high" style={`transform-origin:${a.fuoco[0]}% ${a.fuoco[1]}%`} />
+    <div class="apre-ombra" aria-hidden="true"></div>
+    <div class="apre-titolo"><h1>{titolo}</h1><p>{data.fatti.join(', ')}</p></div>
+    <p class="apre-invito" aria-hidden="true">Scorri per entrare<i></i></p>
+    {a.testi.map((t) => <p class="apre-testo" data-da={t.da} data-a={t.a}>{t.t}</p>)}
+    <button type="button" class="apre-360" data-stanza={a.stanza}>
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 9.6C4.2 10.4 2 11.7 2 13.2 2 15.8 7 18 13 18s11-2.200 11-4.800c0-1.500-2.200-2.800-5.500-3.600"/><path d="M10.200 15.400 13 18l-2.800 2.700"/></svg>
+      Guardati intorno
+    </button>
+  </div>
+</section>
+
+<script>
+  import { creaGiro } from '../../lib/giro';
+  const sez = document.querySelector<HTMLElement>('.apre')!, D = JSON.parse(sez.dataset.apre!) as { giri: [number, number][]; giorno: string; sera: string };
+  const q = <T extends Element>(s: string) => sez.querySelector<T>(s)!;
+  const foto = q<HTMLImageElement>('.apre-foto'), titolo = q<HTMLElement>('.apre-titolo'), invito = q<HTMLElement>('.apre-invito'), bot = q<HTMLButtonElement>('.apre-360'), sch = q<HTMLElement>('.apre-schermo'), nav = document.getElementById('site-nav');
+  const testi = [...sez.querySelectorAll<HTMLElement>('.apre-testo')], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stringi = (v: number) => Math.max(0, Math.min(1, v)), liscio = (v: number) => { v = stringi(v); return v * v * (3 - 2 * v); };
+  const V = calm ? null : creaGiro(q<HTMLCanvasElement>('.apre-tela'), () => {});
+  let pronto = false, corr = -1, vista = false, prima = 0;
+  if (!V) sez.classList.add('ferma');
+  // il 360° si carica dopo la foto; finché non c'è, la foto resta
+  else (async () => { if (!foto.complete) await new Promise((r) => { foto.onload = foto.onerror = r; }); try { const g = await V.carica(D.giorno); V.entra(g, null, 0, 66, []); V.guarda(D.giri[0][1], -6, 66); pronto = true; corr = -1; V.sera(await V.carica(D.sera)); } catch { /* resta la foto */ } })();
+  const giro = (p: number) => { const G = D.giri; for (let i = 1; i < G.length; i++) if (p <= G[i][0]) { const w = stringi((p - G[i - 1][0]) / (G[i][0] - G[i - 1][0])); return G[i - 1][1] + (G[i][1] - G[i - 1][1]) * (w * .4 + liscio(w) * .6); } return G[G.length - 1][1]; };
+  function passo(ora: number) {
+    if (!vista) return; requestAnimationFrame(passo); const dt = Math.min(.05, (ora - prima) / 1000); prima = ora;
+    const m = stringi(-sez.getBoundingClientRect().top / Math.max(1, sez.offsetHeight - sch.offsetHeight)); if (corr < 0) corr = m; const p0 = corr; corr += (m - corr) * (1 - Math.exp(-dt * 8)); if (Math.abs(m - corr) < 2e-4) corr = m;
+    if (corr === p0 && passo.fatto === pronto) return; passo.fatto = pronto; const p = corr, z = liscio(p / .26);
+    foto.style.transform = `scale(${1 + z * 1.15})`; foto.style.opacity = String(pronto ? 1 - liscio((p - .17) / .08) : 1); foto.style.visibility = pronto && p > .26 ? 'hidden' : '';
+    const t = 1 - liscio(p / .1); titolo.style.opacity = invito.style.opacity = String(t); sez.classList.toggle('dentro', pronto && p > .26);
+    for (const e of testi) { const a = +e.dataset.da!, b = +e.dataset.a!; e.style.opacity = String(pronto ? Math.min(liscio((p - a) / .035), 1 - liscio((p - b + .035) / .035)) : 0); }
+    if (pronto) { V!.guarda(giro(p), -6, 66 + 18 * liscio((p - .22) / .16)); V!.notte(liscio((p - .54) / .22)); }
+  }
+  passo.fatto = false;
+  if (V) new IntersectionObserver(([e]) => { const v = e.isIntersecting; if (v && !vista) { vista = true; prima = performance.now(); corr = -1; V.avvia(); requestAnimationFrame(passo); } vista = v; if (!v) V.ferma(); }).observe(sez);
+  const barra = () => { const v = sez.getBoundingClientRect().bottom > 70; nav?.classList.toggle('su-scuro', v); nav?.classList.toggle('sulla-camminata', v); };
+  addEventListener('scroll', barra, { passive: true }); barra();
+</script>
+
+<style>
+  .apre { position: relative; height: 520svh; background: #1c1812; color: var(--ivory); }
+  .apre.ferma { height: 100svh; }
+  .apre-schermo { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+  .apre-tela, .apre-foto { position: absolute; inset: 0; width: 100%; height: 100%; } .apre-tela { pointer-events: none; } .apre-foto { object-fit: cover; will-change: transform, opacity; }
+  .apre-ombra { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(24, 19, 12, .5) 0, rgba(24, 19, 12, 0) 18%), linear-gradient(0deg, rgba(24, 19, 12, .82), rgba(24, 19, 12, .5) 26%, rgba(24, 19, 12, 0) 58%); }
+  .apre-titolo { position: absolute; left: var(--pad); right: var(--pad); bottom: clamp(56px, 9vh, 96px); text-shadow: 0 1px 24px rgba(20, 15, 8, .45); }
+  h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(66px, 15.5vw, 270px); line-height: .86; letter-spacing: -.045em; margin-left: -.05em; white-space: nowrap; }
+  .apre-titolo p { margin-top: 1.4em; font-size: clamp(15px, 1.2vw, 18px); max-width: 48ch; }
+  .apre-invito { position: absolute; right: var(--pad); bottom: clamp(56px, 9vh, 96px); font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 14px; text-shadow: 0 0 18px rgba(20, 15, 8, .9); } .apre-invito i { width: 1px; height: 52px; background: linear-gradient(currentColor, currentColor) 0 0/1px 40% no-repeat; animation: goccia 2.2s var(--ease) infinite; }
+  @keyframes goccia { from { background-position: 0 -30px; } to { background-position: 0 60px; } }
+  .apre-testo { position: absolute; left: var(--pad); bottom: clamp(56px, 9vh, 96px); max-width: min(13em, calc(100% - 2 * var(--pad) - 250px)); font-family: var(--serif); font-weight: 300; font-size: clamp(36px, 5vw, 84px); line-height: 1; letter-spacing: -.025em; text-wrap: balance; opacity: 0; text-shadow: 0 1px 24px rgba(20, 15, 8, .45); pointer-events: none; }
+  .apre-360 { position: absolute; right: var(--pad); bottom: clamp(56px, 9vh, 96px); display: inline-flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 26px 0 20px; border: 0; border-radius: 99px; background: var(--glow); color: var(--ink); font-size: 16px; font-weight: 500; opacity: 0; visibility: hidden; transition: background .2s, opacity .4s, visibility 0s .4s; } .apre-360:hover { background: var(--ivory); }
+  .dentro .apre-360, .ferma .apre-360 { opacity: 1; visibility: visible; transition: background .2s, opacity .4s; } .ferma .apre-invito { display: none; }
+  .apre-360:focus-visible { outline: 2px solid var(--glow); outline-offset: 4px; }
+  :global(#site-nav.sulla-camminata), :global(#site-nav.sulla-camminata.scrolled) { background: none !important; backdrop-filter: none !important; box-shadow: none !important; color: var(--ivory); }
+  @media (max-width: 860px) {
+    .apre { height: 460svh; } h1 { font-size: 22vw; } .apre-titolo { bottom: 64px; } .apre-titolo p { max-width: 30ch; }
+    .apre-invito { bottom: auto; top: 50%; right: 18px; writing-mode: vertical-rl; font-size: 13px; }
+    .apre-testo { bottom: 116px; max-width: calc(100% - 2 * var(--pad)); font-size: clamp(34px, 10vw, 56px); } .apre-360 { right: auto; left: var(--pad); bottom: 40px; } .ferma .apre-titolo { bottom: 124px; }
+  }
+  @media (max-height: 520px) { .apre-testo { font-size: 32px; } }
+</style>

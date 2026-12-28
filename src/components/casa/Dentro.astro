@@ -1,7 +1,7 @@
 ---
 // Dopo la camminata: la casa dall'alto con le stanze da aprire, il video dei dettagli, le foto.
-import { mini, type Camminata } from '../../lib/camminata';
-interface Props { data: Camminata }
+import type { Casa } from '../../lib/camminata';
+interface Props { data: Casa }
 const { data } = Astro.props;
 ---
 <section class="alto" id="dall-alto" aria-label="La casa dall’alto">
@@ -13,10 +13,10 @@ const { data } = Astro.props;
   <label class="alto-ora"><span>Giorno</span><input type="range" min="0" max="100" value="0" aria-label="Dal giorno alla sera" /><span>Sera</span></label>
 </section>
 
-<section class="vicino" id="foto" aria-label="Da vicino">
+{data.dettagli ? <section class="vicino" id="foto" aria-label="Da vicino">
   <video data-o={data.dettagli} data-v={data.dettagliV} data-po={`${data.base}d_l.webp`} data-pv={`${data.base}dv_l.webp`} muted loop playsinline preload="none" aria-label="Dettagli della casa"></video>
   <div class="vicino-testo"><h2>Da vicino</h2></div>
-</section>
+</section> : <h2 class="foto-testa" id="foto">Da vicino</h2>}
 <div class="pagine">
   {data.pagina.map(([f, w]) => <figure style={`--w:${w}`}><button type="button" data-pagina={f} aria-label={`Ingrandisci: ${data.didascalie[f]}`}><img src={f} alt={data.didascalie[f]} loading="lazy" decoding="async" /></button><figcaption>{data.didascalie[f]}</figcaption></figure>)}
 </div>
@@ -25,10 +25,12 @@ const { data } = Astro.props;
   const a = document.querySelector<HTMLElement>('.alto')!; a.querySelector('input')!.addEventListener('input', (e) => a.style.setProperty('--n', String(+(e.target as HTMLInputElement).value / 100)));
   // su telefono la vista dall'alto si trascina: parte dal centro della casa
   const v = a.querySelector<HTMLElement>('.alto-vista')!; v.scrollLeft = (v.scrollWidth - v.clientWidth) * .4;
-  const f = document.querySelector<HTMLVideoElement>('.vicino video')!;
+  const f = document.querySelector<HTMLVideoElement>('.vicino video');
+  if (f) {
   // sul telefono parte la versione verticale
   const vert = matchMedia('(max-width: 760px) and (orientation: portrait)').matches; f.poster = (vert ? f.dataset.pv : f.dataset.po)!; f.src = (vert ? f.dataset.v : f.dataset.o)!;
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) new IntersectionObserver(([e]) => { e.isIntersecting ? f.play().catch(() => {}) : f.pause(); }, { threshold: .15 }).observe(f); else f.controls = true;
+  }
 </script>
 
 <style>
@@ -38,6 +40,7 @@ const { data } = Astro.props;
   .alto-piano { position: relative; overflow: hidden; } .alto-vista img { width: 100%; aspect-ratio: 16/9; object-fit: cover; } .alto-sera { position: absolute; inset: 0; height: 100%; opacity: var(--n); }
   .alto-vista button { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 9px; border: 0; border-radius: 99px; min-height: 44px; padding: 0 17px 0 13px; background: var(--ivory); color: var(--ink); font-size: 15px; white-space: nowrap; box-shadow: 0 6px 22px rgba(30, 22, 10, .28); transition: background .2s; } .alto-vista button:hover, .alto-vista button:focus-visible { background: var(--glow); } .alto-vista i { width: 9px; height: 9px; border-radius: 50%; background: var(--amber); }
   .alto-ora { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 26px var(--pad) 0; font-size: 16px; } .alto-ora input { appearance: none; -webkit-appearance: none; width: min(420px, 56vw); height: 30px; background: linear-gradient(90deg, #dfb667, #44557a) center/100% 4px no-repeat; } .alto-ora input::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); } .alto-ora input::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--ink); }
+  .foto-testa { scroll-margin-top: 110px; padding: 0 var(--pad) clamp(18px, 3vh, 34px); }
   .vicino { position: relative; background: #1c1812; } .vicino video { display: block; width: 100%; height: min(100svh, 56.25vw); object-fit: cover; }
   .vicino-testo { position: absolute; left: var(--pad); bottom: clamp(24px, 5vh, 56px); color: var(--ivory); text-shadow: 0 2px 30px rgba(20, 15, 8, .6); pointer-events: none; }
   .pagine { display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(10px, 1.4vw, 22px); padding: clamp(10px, 1.4vw, 22px) clamp(10px, 1.4vw, 22px) 0; }

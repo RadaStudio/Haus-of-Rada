@@ -94,7 +94,7 @@ const anello = `${o.nome} · ${o.designer} · ${o.anno} · ${o.marchio} · `.toU
           <span class="ch-k">{c.k}</span>
           <div><h3>{c.titolo}</h3>{c.testo.map((t) => <p>{t}</p>)}</div>
         </div>
-        {(k === 1 || k === 3) && fasce[k === 1 ? 0 : 1] && (() => { const f = fasce[k === 1 ? 0 : 1]; return (
+        {(k === 1 || k === 3 || (k === 2 && foto.length === 2)) && fasce[k === 1 ? 0 : 1] && (() => { const f = fasce[k === 1 ? 0 : 1]; return (
           <figure class="band">
             <div class="band-in"><img src={f.src} alt={f.alt} loading="lazy" /></div>
             <figcaption>{f.alt}{f.credito && <span> · {f.url ? <a href={f.url} target="_blank" rel="noopener">{f.credito}</a> : f.credito}{f.licenza && `, ${f.licenza}`}</span>}</figcaption>

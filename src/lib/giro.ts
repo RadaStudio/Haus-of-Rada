@@ -85,6 +85,8 @@ export function creaGiro(cv: HTMLCanvasElement, onVista: (yaw: number) => void) 
       return anima(800, (e) => { misto = e; yaw = y0 + (y1 - y0) * e; fov = f0 + (f - f0) * e; }).then(() => { via(C); C = vuota; misto = 1; segni = s; sporco = true; });
     },
     sera(t: WebGLTexture | null) { via(B); B = t ?? vuota; sporco = true; }, haSera: () => B !== vuota,
+    // sguardo guidato da fuori (apertura che segue lo scorrimento)
+    guarda(y: number, a: number, f: number) { yaw = y; alt = a; fov = f; vy = va = 0; anim = null; sporco = true; },
     notte(v: number) { notte = v; sporco = true; },
     ridisegna() { sporco = true; },
   };
