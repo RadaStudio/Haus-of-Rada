@@ -156,4 +156,20 @@ const PASCOLO: Casa = {
   },
   pagina: [[pa('r1'), 12], [pa('f01'), 7], [pa('f02'), 5], [pa('f04'), 7], [pa('r2'), 5], [pa('f06'), 12], [pa('f07'), 5], [pa('f09'), 7], [pa('f08'), 7], [pa('f03'), 5]],
 };
-export const CASE: Record<string, Casa> = { 'green-life': GREEN_LIFE, leucum: LEUCUM, 'la-stalla': STALLA, 'la-caletta': CALETTA, 'casa-pascolo': PASCOLO };
+const CR = '/img/progetti/casa-carenno/casa/', cr = (k: string) => `${CR}${k}.webp`;
+const CARENNO: Casa = {
+  base: CR, fatti: ['Carenno, Calolziocorte (LC)', 'un appartamento riordinato con poche opere murarie', 'concept'], pianta: { w: 1000, h: 1107, x: 500, y: 570.9, k: 67.1, r: 18 },
+  apertura: { foto: '/img/progetti/casa-carenno/casa-carenno-01.jpg', fuoco: [58, 45], stanza: 'living', da: { fov: 62, alt: -4 },
+    giri: [[0, -106], [.26, -106], [.42, -78], [.6, 24], [.74, 30], [.88, -74], [1, -78]],
+    testi: [{ da: .34, a: .49, t: 'Una vetrata nera tra il corridoio e il pranzo.' }, { da: .55, a: .68, t: 'Il bordeaux, solo sul divano.' }, { da: .82, a: .96, t: 'La sera si accende la tavola.' }] },
+  stanze: {
+    living: { n: 'Soggiorno e pranzo', yaw: -62, fov: 92, pos: [2.315, -4.398], giorno: 'living_g', sera: 'living_s', passi: [], punti: [], foto: [cr('r1'), cr('r2'), cr('f01'), cr('f02'), cr('f03'), cr('f05'), cr('r3')] },
+  },
+  alto: [['living', 61, 66.5]],
+  didascalie: {
+    [cr('r1')]: 'Il soggiorno con la boiserie in noce', [cr('r2')]: 'Pranzo e vetrata a telaio nero', [cr('r3')]: 'Il soggiorno la sera',
+    [cr('f01')]: 'Bouclé, pietra chiara e ortensie', [cr('f02')]: 'Il divano bordeaux', [cr('f03')]: 'La finestra sui boschi', [cr('f04')]: 'Dalla TV al pranzo', [cr('f05')]: 'Il pranzo la sera', [cr('f06')]: 'La lampada accanto al divano',
+  },
+  pagina: [[cr('r1'), 12], [cr('f01'), 7], [cr('f03'), 5], [cr('r2'), 12], [cr('f02'), 5], [cr('f05'), 7], [cr('f06'), 5], [cr('r3'), 7]],
+};
+export const CASE: Record<string, Casa> = { 'green-life': GREEN_LIFE, leucum: LEUCUM, 'la-stalla': STALLA, 'la-caletta': CALETTA, 'casa-pascolo': PASCOLO, 'casa-carenno': CARENNO };

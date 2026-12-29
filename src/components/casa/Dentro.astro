@@ -24,7 +24,7 @@ const { data } = Astro.props;
 <script>
   const a = document.querySelector<HTMLElement>('.alto')!; a.querySelector('input')!.addEventListener('input', (e) => a.style.setProperty('--n', String(+(e.target as HTMLInputElement).value / 100)));
   // su telefono la vista dall'alto si trascina: parte dal centro della casa
-  const v = a.querySelector<HTMLElement>('.alto-vista')!; v.scrollLeft = (v.scrollWidth - v.clientWidth) * .4;
+  const v = a.querySelector<HTMLElement>('.alto-vista')!; const xs = [...v.querySelectorAll<HTMLElement>('button')].map((b) => parseFloat(b.style.left)); v.scrollLeft = v.scrollWidth * (xs.reduce((q, x) => q + x, 0) / xs.length + 50) / 200 - v.clientWidth / 2;
   const f = document.querySelector<HTMLVideoElement>('.vicino video');
   if (f) {
   // sul telefono parte la versione verticale

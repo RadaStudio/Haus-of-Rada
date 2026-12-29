@@ -10,7 +10,7 @@ const a = data.apertura!, s = data.stanze[a.stanza];
     <canvas class="apre-tela" aria-hidden="true"></canvas>
     <img class="apre-foto" src={a.foto} alt={data.didascalie[`${data.base}r1.webp`] ?? titolo} fetchpriority="high" style={`transform-origin:${a.fuoco[0]}% ${a.fuoco[1]}%`} />
     <div class="apre-ombra" aria-hidden="true"></div>
-    <div class="apre-titolo"><h1>{titolo}</h1><p>{data.fatti.join(', ')}</p></div>
+    <div class="apre-titolo"><h1 style={`--n:${titolo.length}`}>{titolo}</h1><p>{data.fatti.join(', ')}</p></div>
     <p class="apre-invito" aria-hidden="true">Scorri per entrare<i></i></p>
     {a.testi.map((t) => <p class="apre-testo" data-da={t.da} data-a={t.a}>{t.t}</p>)}
     <button type="button" class="apre-360" data-stanza={a.stanza}>
@@ -67,7 +67,7 @@ const a = data.apertura!, s = data.stanze[a.stanza];
   .apre-360:focus-visible { outline: 2px solid var(--glow); outline-offset: 4px; }
   :global(#site-nav.sulla-camminata), :global(#site-nav.sulla-camminata.scrolled) { background: none !important; backdrop-filter: none !important; box-shadow: none !important; color: var(--ivory); }
   @media (max-width: 860px) {
-    .apre { height: 460svh; } h1 { font-size: 22vw; } .apre-titolo { bottom: 64px; } .apre-titolo p { max-width: 30ch; }
+    .apre { height: 460svh; } h1 { font-size: min(22vw, calc(218vw / var(--n))); } .apre-titolo { bottom: 64px; } .apre-titolo p { max-width: 30ch; }
     .apre-invito { bottom: auto; top: 50%; right: 18px; writing-mode: vertical-rl; font-size: 13px; }
     .apre-testo { bottom: 116px; max-width: calc(100% - 2 * var(--pad)); font-size: clamp(34px, 10vw, 56px); } .apre-360 { right: auto; left: var(--pad); bottom: 40px; } .ferma .apre-titolo { bottom: 124px; }
   }
