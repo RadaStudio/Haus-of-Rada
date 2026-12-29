@@ -7,7 +7,7 @@ const still = (k: number, v: string) => `${data.base}s${k}_${v}.webp`;
 ---
 <section class="cam" id="camminata" data-cam={JSON.stringify(data)} aria-label={`Camminata dentro ${titolo}`}>
   <div class="cam-schermo">
-    <picture><source media="(orientation: portrait)" srcset={still(data.tappe[0].kf, 'p')} /><img class="cam-poster" src={still(data.tappe[0].kf, 'l')} alt={`${titolo} visto dal balcone`} fetchpriority="high" /></picture>
+    <picture><source media="(orientation: portrait)" srcset={still(data.tappe[0].kf, 'p')} /><img class="cam-poster" src={still(data.tappe[0].kf, 'l')} alt={`${titolo}, il fronte dei balconi`} fetchpriority="high" /></picture>
     <canvas class="cam-tela" aria-hidden="true"></canvas>
     <div class="cam-ombra" aria-hidden="true"></div>
 
@@ -36,7 +36,7 @@ const still = (k: number, v: string) => `${data.base}s${k}_${v}.webp`;
     ))}
 
     <nav class="cam-tappe" aria-label="Tappe della camminata">
-      {data.tappe.map((t, i) => <button type="button" data-vai={i} aria-label={i ? t.n : 'Dal balcone'}><i></i><span>{i ? t.n : 'Dal balcone'}</span></button>)}
+      {data.tappe.map((t, i) => <button type="button" data-vai={i} aria-label={i ? t.n : 'La palazzina'}><i></i><span>{i ? t.n : 'La palazzina'}</span></button>)}
     </nav>
     <button type="button" class="cam-film" data-film={data.film}><svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path d="M0 0l12 7-12 7z"/></svg>Guarda il film</button>
   </div>

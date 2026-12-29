@@ -23,7 +23,7 @@ export const GREEN_LIFE = {
   base: C, fatti: ['Monza', 'trilocale di 78 m² con 34 m² di terrazzo coperto', 'in costruzione'], pianta: { w: 920, h: 536, x: 456, y: 151.6, k: 56.8, r: 17 }, cam: '/video/green-life/cam/', film: '/video/green-life/camminata.mp4', dettagli: '/video/green-life/dettagli.mp4', dettagliV: '/video/green-life/dettagli-verticale.mp4',
   indice,
   tappe: [
-    { kf: 4, n: 'Green Life', p: '' },
+    { kf: 3, n: 'Green Life', p: '' },
     { kf: 7, n: 'Il soggiorno', p: 'Il divano panna guarda lo USM verde oliva. La boiserie è disegnata sulla sua larghezza, 227\u00a0cm.', stanza: 'living' },
     { kf: 9, n: 'Cucina e pranzo', p: 'Noce scuro e Calacatta. La PH 5 arancio tiene insieme il tavolo tondo e tutta la stanza.', stanza: 'cucina' },
     { kf: 14, n: 'La camera', p: 'Una parete in noce dietro il letto, un nodo rosso, la panca in velluto dello stesso colore.', stanza: 'camera' },
