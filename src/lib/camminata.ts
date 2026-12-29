@@ -5,7 +5,7 @@ import indice from './camminata-indice.json';
 export type Foto = { f: string; t: string };
 export type Punto = { f: string; yaw: number; alt: number };              // dettaglio visibile nel 360°, apre la foto
 export type Passo = { a: string; x: number; y: number };                  // porta verso un'altra stanza (coordinate in metri)
-export type StanzaCasa = { n: string; yaw: number; fov: number; pos: [number, number]; giorno: string; sera?: string; passi: Passo[]; punti: Punto[]; foto: string[] };
+export type StanzaCasa = { n: string; yaw: number; fov: number; gira?: boolean; pos: [number, number]; giorno: string; sera?: string; passi: Passo[]; punti: Punto[]; foto: string[] };
 export type Tappa = { kf: number; n: string; p: string; stanza?: string };
 
 const C = '/img/progetti/green-life/casa/';
@@ -134,4 +134,26 @@ const CALETTA: Casa = {
   pagina: [[c('f01'), 12], [c('r2'), 5], [c('f04'), 7], [c('f05'), 7], [c('r3'), 5], [c('r4'), 7], [c('f03'), 5], [c('f02'), 5], [c('f06'), 7]],
 };
 export const CAMMINATA: Record<string, Camminata> = { 'green-life': GREEN_LIFE };
-export const CASE: Record<string, Casa> = { 'green-life': GREEN_LIFE, leucum: LEUCUM, 'la-stalla': STALLA, 'la-caletta': CALETTA };
+const PA = '/img/progetti/casa-pascolo/casa/', pa = (k: string) => `${PA}${k}.webp`;
+const mp = (x: number, y: number): [number, number] => [(x - 690) / 110, -(y - 750) / 110];
+const portaP = (a: string, x: number, y: number): Passo => ({ a, x: mp(x, y)[0], y: mp(x, y)[1] });
+const PASCOLO: Casa = {
+  base: PA, fatti: ['Pascolo, Calolziocorte (LC)', 'una casa per una famiglia con due bambine', 'concept'], pianta: { w: 1000, h: 1057, x: 494.3, y: 539, k: 71.9, r: 18 },
+  apertura: { foto: '/img/progetti/casa-pascolo/casa-pascolo-01.jpg', fuoco: [70, 45], stanza: 'living', da: { fov: 60, alt: -4 },
+    giri: [[0, -135], [.26, -135], [.42, -112], [.6, -10], [.74, -10], [.88, -114], [1, -120]],
+    testi: [{ da: .34, a: .49, t: 'Sei sedie terracotta, una sola lampada verde.' }, { da: .55, a: .68, t: 'Il camino al centro della parete scura.' }, { da: .82, a: .96, t: 'La sera si torna a tavola.' }] },
+  stanze: {
+    living: { n: 'Il soggiorno', yaw: -12, fov: 92, gira: true, pos: mp(470, 590), giorno: 'living_g', sera: 'living_s', passi: [portaP('cucina', 777, 623), portaP('camera', 650, 680)], punti: [], foto: [pa('r1'), pa('r2'), pa('f01'), pa('f02'), pa('f03'), pa('r4')] },
+    cucina: { n: 'La cucina', yaw: -48, fov: 96, gira: true, pos: mp(1098, 605), giorno: 'cucina_g', sera: 'cucina_s', passi: [portaP('living', 777, 623)], punti: [], foto: [pa('f04'), pa('f05')] },
+    camera: { n: 'La camera', yaw: 6, fov: 92, gira: true, pos: mp(985, 1045), giorno: 'camera_g', sera: 'camera_s', passi: [portaP('cameretta', 789, 1043)], punti: [], foto: [pa('f06'), pa('f07'), pa('f08')] },
+    cameretta: { n: 'La cameretta', yaw: -78, fov: 98, gira: true, pos: mp(455, 1105), giorno: 'cameretta_g', sera: 'cameretta_s', passi: [portaP('living', 586, 1040)], punti: [], foto: [pa('f09'), pa('f10')] },
+  },
+  alto: [['living', 38.5, 27], ['cucina', 61.5, 32], ['camera', 62, 56], ['cameretta', 37, 72]],
+  didascalie: {
+    [pa('r1')]: 'Il pranzo e l’armadio a muro in rovere', [pa('r2')]: 'Il soggiorno con la parete camino', [pa('r4')]: 'Il soggiorno la sera',
+    [pa('f01')]: 'Lino, noce e travertino', [pa('f02')]: 'La lampada verde sopra il tavolo', [pa('f03')]: 'Il camino la sera', [pa('f04')]: 'La cucina, con il pranzo oltre la porta', [pa('f05')]: 'La cucina la sera',
+    [pa('f06')]: 'La camera, grigio blu e terracotta', [pa('f07')]: 'La luce attraverso il lino', [pa('f08')]: 'Le applique accese', [pa('f09')]: 'La cameretta per due, con le cornici alle pareti', [pa('f10')]: 'La cameretta la sera',
+  },
+  pagina: [[pa('r1'), 12], [pa('f01'), 7], [pa('f02'), 5], [pa('f04'), 7], [pa('r2'), 5], [pa('f06'), 12], [pa('f07'), 5], [pa('f09'), 7], [pa('f08'), 7], [pa('f03'), 5]],
+};
+export const CASE: Record<string, Casa> = { 'green-life': GREEN_LIFE, leucum: LEUCUM, 'la-stalla': STALLA, 'la-caletta': CALETTA, 'casa-pascolo': PASCOLO };

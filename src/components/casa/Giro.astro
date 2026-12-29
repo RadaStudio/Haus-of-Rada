@@ -61,14 +61,14 @@ const P = data.pianta;
   }
   async function cammina(k: string, soglia: [number, number]) {
     if (occupato || !V) return; occupato = true; const da = D.stanze[S].pos; segniEl.replaceChildren();
-    try { const [[a, b]] = await Promise.all([coppia(k), V.versoPorta(verso(da, soglia))]); intesta(k); const s = D.stanze[k]; const v = verso(soglia, s.pos), d = Math.abs((((s.yaw - v) % 360) + 540) % 360 - 180); const e = segni(k); segniEl.classList.add('via'); await V.arriva(a, b, d < 100 ? s.yaw : v, s.fov, e); segniEl.classList.remove('via'); anticipa(k); } catch { occupato = false; return entra(S); } occupato = false;
+    try { const [[a, b]] = await Promise.all([coppia(k), V.versoPorta(verso(da, soglia))]); intesta(k); const s = D.stanze[k]; const v = verso(soglia, s.pos), d = Math.abs((((s.yaw - v) % 360) + 540) % 360 - 180); const e = segni(k); segniEl.classList.add('via'); await V.arriva(a, b, s.gira || d < 100 ? s.yaw : v, s.fov, e); segniEl.classList.remove('via'); anticipa(k); } catch { occupato = false; return entra(S); } occupato = false;
   }
   function stanze() {
     const G = q('.giro-stanze'); for (const [k, s] of Object.entries(D.stanze)) { const [x, y] = PX(s.pos), e = document.createElementNS('http://www.w3.org/2000/svg', 'g'); e.dataset.s = k; e.setAttribute('role', 'button'); e.setAttribute('tabindex', '0'); e.setAttribute('aria-label', s.n); e.innerHTML = `<circle cx="${x}" cy="${y}" r="52" fill="transparent"/><circle class="p" cx="${x}" cy="${y}" r="15"/>`; const f = () => { if (!occupato && k !== S) entra(k); }; e.addEventListener('click', f); e.addEventListener('keydown', (ev) => { if ((ev as KeyboardEvent).key === 'Enter') f(); }); G.append(e); }
   }
   ora.addEventListener('input', async () => { V?.notte(+ora.value / 100); g.style.setProperty('--n', String(+ora.value / 100)); const s = D.stanze[S]; if (V && !V.haSera() && s.sera && +ora.value > 0 && caricoSera === 0) { caricoSera = 1; const k = S; try { const t = await V.carica(url(s.sera)); if (k === S) V.sera(t); else V.via(t); } finally { caricoSera = 0; } } });
   q('.giro-x').addEventListener('click', () => g.close());
-  g.addEventListener('close', () => { V?.ferma(); document.documentElement.style.overflow = ''; });
+  g.addEventListener('close', () => { if (g.open) return; V?.ferma(); document.documentElement.style.overflow = ''; });
   document.addEventListener('click', (e) => { const t = e.target as Element, a = t.closest<HTMLElement>('[data-stanza]'), b = t.closest<HTMLElement>('[data-foto]'), c = t.closest<HTMLElement>('[data-pagina]'), f = t.closest<HTMLElement>('[data-film]');
     if (a) entra(a.dataset.stanza!); else if (b) foto(D.stanze[b.dataset.foto!].foto, 0); else if (c) { const tutte = [...document.querySelectorAll<HTMLElement>('[data-pagina]')]; foto(tutte.map((x) => x.dataset.pagina!), tutte.indexOf(c)); } else if (f && film) { film.showModal(); const v = q<HTMLVideoElement>('video', film); if (!v.src) v.src = f.dataset.film!; v.play().catch(() => {}); } });
 
