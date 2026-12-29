@@ -172,4 +172,23 @@ const CARENNO: Casa = {
   },
   pagina: [[cr('r1'), 12], [cr('f01'), 7], [cr('f03'), 5], [cr('r2'), 12], [cr('f02'), 5], [cr('f05'), 7], [cr('f06'), 5], [cr('r3'), 7]],
 };
-export const CASE: Record<string, Casa> = { 'green-life': GREEN_LIFE, leucum: LEUCUM, 'la-stalla': STALLA, 'la-caletta': CALETTA, 'casa-pascolo': PASCOLO, 'casa-carenno': CARENNO };
+const LR = '/img/progetti/ca-del-lario/casa/', lr = (k: string) => `${LR}${k}.webp`;
+const ml = (x: number, y: number): [number, number] => [(x - 454) / 101.6, -(y - 700) / 101.6];
+const portaL = (a: string, x: number, y: number): Passo => ({ a, x: ml(x, y)[0], y: ml(x, y)[1] });
+const LARIO: Casa = {
+  base: LR, fatti: ['Lecco', 'trilocale con zona giorno aperta sul terrazzo', 'concept'], pianta: { w: 1000, h: 1447, x: 500, y: 709.3, k: 90.46, r: 24 },
+  apertura: { foto: lr('r1'), fuoco: [50, 45], stanza: 'living', da: { fov: 64, alt: -4 },
+    giri: [[0, 4], [.26, 4], [.42, -48], [.6, 42], [.74, 46], [.88, -2], [1, 4]],
+    testi: [{ da: .34, a: .49, t: 'Un tondo bordeaux disegna il pranzo.' }, { da: .55, a: .68, t: 'Lana chiara, lino e specchio per il living.' }, { da: .82, a: .96, t: 'La sera, le luci di Lecco.' }] },
+  stanze: {
+    living: { n: 'La zona giorno', yaw: 10, fov: 92, pos: ml(420, 725), giorno: 'living_g', sera: 'living_s', passi: [portaL('terrazzo', 470, 262)], punti: [], foto: [lr('r1'), lr('f01'), lr('f02'), lr('f06'), lr('f08')] },
+    terrazzo: { n: 'Il terrazzo', yaw: 6, fov: 92, pos: ml(505, 150), giorno: 'terrazzo_g', sera: 'terrazzo_s', passi: [portaL('living', 470, 262)], punti: [], foto: [lr('f03'), lr('f04'), lr('f05'), lr('f07')] },
+  },
+  alto: [['living', 49.7, 41], ['terrazzo', 52.5, 16.4]],
+  didascalie: {
+    [lr('r1')]: 'Living, pranzo e cucina verso il terrazzo', [lr('f01')]: 'Il living aperto sul terrazzo', [lr('f02')]: 'Il pranzo sul tappeto bordeaux', [lr('f03')]: 'Lecco, il lago e il Resegone', [lr('f04')]: 'Il salottino all’aperto',
+    [lr('f05')]: 'La tavola la sera', [lr('f06')]: 'Il living la sera', [lr('f07')]: 'Le luci della città', [lr('f08')]: 'Cucina e pranzo la sera',
+  },
+  pagina: [[lr('r1'), 12], [lr('f02'), 7], [lr('f04'), 5], [lr('f03'), 12], [lr('f08'), 5], [lr('f06'), 7], [lr('f05'), 7], [lr('f07'), 5]],
+};
+export const CASE: Record<string, Casa> = { 'green-life': GREEN_LIFE, leucum: LEUCUM, 'la-stalla': STALLA, 'la-caletta': CALETTA, 'casa-pascolo': PASCOLO, 'casa-carenno': CARENNO, 'ca-del-lario': LARIO };
