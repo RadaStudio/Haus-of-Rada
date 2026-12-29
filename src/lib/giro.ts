@@ -26,7 +26,7 @@ export function creaGiro(cv: HTMLCanvasElement, onVista: (yaw: number) => void) 
   let segni: Segno[] = [], anim: null | { t0: number; d: number; f: (e: number) => void; fine?: () => void } = null;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // se la scheda grafica non tiene il passo la definizione scende un po' durante il movimento e torna piena da fermi
-  const max = Math.min(devicePixelRatio || 1, 2); let qual = 1, lenti = 0, prima = 0, L = 0, H = 0;
+  const max = Math.min(devicePixelRatio || 1, 2); let qual = 1, lenti = 0, somma = 0, tent = 0, basta = false, prima = 0, L = 0, H = 0;
   const misura = () => { L = cv.clientWidth; H = cv.clientHeight; sporco = true; }; new ResizeObserver(misura).observe(cv); misura();
   const respiro = () => new Promise<void>((ok) => { const f = setTimeout(ok, 60); requestAnimationFrame(() => { clearTimeout(f); ok(); }); });
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
@@ -57,7 +57,8 @@ export function creaGiro(cv: HTMLCanvasElement, onVista: (yaw: number) => void) 
       const e = 1 - Math.exp(-dt * 26), dy = (mira - yaw) * e, da = (miraA - alt) * e; if (Math.abs(dy) + Math.abs(da) > .002) { yaw += dy; alt += da; sporco = true; } vy = vy * .6 + dy / dt * .4; va = va * .6 + da / dt * .4;
     } else if (Math.abs(vy) > .4 || Math.abs(va) > .4) { yaw += vy * dt; alt = Math.max(-75, Math.min(75, alt + va * dt)); vy *= Math.exp(-dt * 4.2); va *= Math.exp(-dt * 5.5); sporco = true; } else vy = va = 0;
     if (fovM !== fov && !anim) { fov += (fovM - fov) * (1 - Math.exp(-dt * 14)); if (Math.abs(fovM - fov) < .02) fov = fovM; sporco = true; }
-    if (sporco) { fermo = 0; if (salto > 24 && salto < 120) lenti++; else if (lenti > 0) lenti -= .25; if (lenti > 14 && qual > .55) { qual *= .8; lenti = 0; } } else if (qual < 1 && ++fermo === 20) sporco = true;
+    if (sporco) { fermo = 0; if (salto < 200) { somma += salto; if (++lenti === 40) { // si abbassa la definizione solo se serve davvero: se non migliora si torna alla piena e non ci si riprova
+        const m = somma / 40; lenti = somma = 0; if (tent) { if (m > tent * .85) { qual = Math.min(1, qual / .75); basta = true; } tent = 0; } else if (!basta && m > 27 && qual > .6) { tent = m; qual *= .75; } } } } else if (qual < 1 && ++fermo === 20) sporco = true;
     const f = fermo >= 20 ? 1 : qual, w = Math.round(L * max * f), h = Math.round(H * max * f);
     if (w && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; sporco = true; }
     if (!sporco || !w) return; sporco = false;

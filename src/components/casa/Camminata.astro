@@ -52,7 +52,8 @@ const still = (k: number, v: string) => `${data.base}s${k}_${v}.webp`;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const testi = [...sez.querySelectorAll<HTMLElement>('[data-t]')], bot = [...sez.querySelectorAll<HTMLButtonElement>('[data-vai]')];
   const invito = sez.querySelector<HTMLElement>('.cam-invito')!, nav = document.getElementById('site-nav'), ombra = sez.querySelector<HTMLElement>('.cam-ombra')!;
-  const I = D.indice as unknown as { n: number; stop: Record<string, number>; l: [number, number, number][][]; p: [number, number, number][][]; ml: number[]; mp: number[]; g: number[] };
+  const I = D.indice as unknown as { n: number; stop: Record<string, number>; l: [number, number, number][][]; p: [number, number, number][][]; ml: number[]; mp: number[]; g: number[]; vl: Ripresa264; vp: Ripresa264 };
+  type Ripresa264 = { c: string; d: string; g: number; w: number; p: number[][] };
   const chiavi = Object.values(I.stop).sort((a, b) => a - b); const stop = D.tappe.map((t) => chiavi[t.kf - ((I as unknown as { k0?: number }).k0 ?? 0)]);
   // lo scorrimento: tratti che camminano (in proporzione ai fotogrammi) e soste sulle tappe
   const SOSTA = 90, PASSO = 1.4; type Tr = { a: number; b: number; f0: number; f1: number };
@@ -69,9 +70,25 @@ const still = (k: number, v: string) => `${data.base}s${k}_${v}.webp`;
 
   // fotogrammi: pochi subito, poi tutti gli altri a pacchetti a partire dal punto in cui ti trovi
   type Tex = ReturnType<NonNullable<typeof G>['fotogramma']>;
-  let V: 'l' | 'p' = 'l'; let pezzi: (Blob | null)[] = [], tex = new Map<number, Tex>(), attesa = new Set<number>(), pronti: [number, ImageBitmap][] = [], giroN = 0;
+  let V: 'l' | 'p' = 'l'; let pezzi: (Blob | Uint8Array | null)[] = [], tex = new Map<number, Tex>(), attesa = new Set<number>(), pronti: [number, ImageBitmap | VideoFrame][] = [], giroN = 0;
+  const DEBOLE = (navigator.hardwareConcurrency || 4) <= 4;
   const FINE = 26, OPZ: ImageBitmapOptions = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+  // Dove si può la ripresa è un video H.264 a gruppi di quattro fotogrammi: lo apre la scheda video e il processore resta libero.
+  // Altrimenti si usano le immagini singole.
+  let dec: VideoDecoder | null = null, vf: Ripresa264 | null = null, senzaVideo = false, coda: Promise<unknown> = Promise.resolve(); const gruppi = new Set<number>();
+  async function apriVideo(n: number) {
+    try { dec?.close(); } catch { /* già chiuso */ } dec = null; vf = null; gruppi.clear(); coda = Promise.resolve(); if (senzaVideo || !('VideoDecoder' in window)) return;
+    const f = V === 'l' ? I.vl : I.vp, conf: VideoDecoderConfig = { codec: f.c, codedWidth: f.w, codedHeight: 720, optimizeForLatency: true, description: Uint8Array.from(atob(f.d), (c) => c.charCodeAt(0)) };
+    try { if (!(await VideoDecoder.isConfigSupported(conf)).supported || n !== giroN) return;
+      const d = new VideoDecoder({ output: (q) => { const i = Math.round(q.timestamp / 1000); if (n !== giroN || tex.has(i) || Math.abs(i - corr) > FINE) q.close(); else { pronti.push([i, q]); sporco = true; } }, error: () => { if (n === giroN) { senzaVideo = true; scarica(); } } });
+      d.configure(conf); dec = d; vf = f; } catch { dec = null; vf = null; }
+  }
+  function gruppo(k: number) {
+    const f = vf!, a = k * f.g, z = Math.min(I.n, a + f.g), n = giroN; if (gruppi.has(k) || gruppi.size >= 2) return; for (let i = a; i < z; i++) if (!pezzi[i]) return; gruppi.add(k);
+    coda = coda.then(async () => { if (n !== giroN || !dec) return; for (let i = a; i < z; i++) dec.decode(new EncodedVideoChunk({ type: i === a ? 'key' : 'delta', timestamp: i * 1000, data: pezzi[i] as Uint8Array })); await dec.flush(); }).catch(() => {}).then(() => { if (n === giroN) { gruppi.delete(k); sporco = true; } });
+  }
   async function pacchetto(g: number, n: number) {
+    if (vf) { const f = vf, r = await fetch(`${D.cam}v${V}${g}.bin`); if (!r.ok) throw new Error('pacchetto'); const b = await r.arrayBuffer(); if (n !== giroN) return; let i = g * f.p[0].length, o = 0; for (const l of f.p[g]) { pezzi[i++] = new Uint8Array(b, o, l); o += l; } sporco = true; return; }
     const r = await fetch(`${D.cam}${V}${g}.bin`); if (!r.ok) throw new Error('pacchetto'); const b = await r.arrayBuffer(); if (n !== giroN) return;
     for (const [i, o, l] of I[V][g]) pezzi[i] = new Blob([new Uint8Array(b, o, l)], { type: 'image/webp' }); sporco = true;
   }
@@ -80,20 +97,20 @@ const still = (k: number, v: string) => `${data.base}s${k}_${v}.webp`;
     G!.moto(im, { colonne: 20, righe: Math.ceil(I.n / 20), cella: v === 'l' ? [80, 45] : [40, 60], dim: v === 'l' ? [1280, 720] : [480, 720], max: v === 'l' ? I.ml : I.mp }); sporco = true;
   }
   async function scarica() {
-    if (!G) return; const n = ++giroN; pezzi = new Array(I.n).fill(null); tex.forEach((t) => G.lascia(t)); tex.clear(); pronti.forEach(([, b]) => b.close()); pronti = []; attesa.clear(); G.moto(null);
-    try { await pacchetto(0, n); movimento(n).catch(() => {}); const g = I[V].map((_, i) => i).slice(1);
+    if (!G) return; const n = ++giroN; pezzi = new Array(I.n).fill(null); tex.forEach((t) => G.lascia(t)); tex.clear(); pronti.forEach(([, b]) => b.close()); pronti = []; attesa.clear(); G.moto(null); await apriVideo(n); if (n !== giroN) return;
+    try { await pacchetto(0, n); movimento(n).catch(() => {}); const g = (vf ? (vf as Ripresa264).p : I[V]).map((_, i) => i).slice(1);
       while (g.length && n === giroN) { g.sort((a, b) => dist(a) - dist(b)); await pacchetto(g.shift()!, n); } } catch { /* resta l'immagine della tappa */ }
   }
-  const dist = (g: number) => { const q = I[V][g]; const a = q[0][0], b = q[q.length - 1][0]; return corr < a ? (a - corr) * .8 : corr > b ? corr - b : 0; };
+  const dist = (g: number) => { const q = I[V][g], a = vf ? g * vf.p[0].length : q[0][0], b = vf ? a + vf.p[g].length : q[q.length - 1][0]; return corr < a ? (a - corr) * .8 : corr > b ? corr - b : 0; };
   function vicino(i: number) { for (let d = 0; d < 9; d++) { if (pezzi[i - d]) return i - d; if (pezzi[i + d]) return i + d; } return -1; }
   function decodifica(i: number) {
-    if (i < 0 || i >= I.n || tex.has(i) || attesa.has(i) || !pezzi[i] || attesa.size > 5) return; attesa.add(i); const n = giroN;
-    createImageBitmap(pezzi[i]!, OPZ).then((b) => { if (n !== giroN) return b.close(); pronti.push([i, b]); sporco = true; }).catch(() => attesa.delete(i));
+    if (i < 0 || i >= I.n || tex.has(i) || attesa.has(i) || !pezzi[i]) return; if (vf) return gruppo(Math.floor(i / vf.g)); if (attesa.size > (DEBOLE ? 1 : 5)) return; attesa.add(i); const n = giroN;
+    createImageBitmap(pezzi[i] as Blob, OPZ).then((b) => { if (n !== giroN) return b.close(); pronti.push([i, b]); sporco = true; }).catch(() => attesa.delete(i));
   }
   // alla scheda grafica ne passano al massimo due per volta, prima quelli più vicini
   function consegna() {
     if (!pronti.length) return; pronti.sort((a, b) => Math.abs(a[0] - corr) - Math.abs(b[0] - corr));
-    for (const [i, b] of pronti.splice(0, 2)) { attesa.delete(i);
+    for (const [i, b] of pronti.splice(0, vf ? 4 : 2)) { attesa.delete(i);
       if (tex.size >= FINE) { let w = -1, m = 0; tex.forEach((_, k) => { const q = Math.abs(k - corr); if (q > m) { m = q; w = k; } }); if (m < Math.abs(i - corr)) { b.close(); continue; } G!.lascia(tex.get(w)!); tex.delete(w); }
       tex.set(i, G!.fotogramma(b)); }
   }
@@ -121,7 +138,7 @@ const still = (k: number, v: string) => `${data.base}s${k}_${v}.webp`;
     const ferma = m < .35, a1 = ferma ? 1 : Math.max(0, 1 - (m - .35) / 1.2); alfa = Math.min(a1, alfa + (a1 - alfa) * (1 - Math.exp(-dt * 7)));
     if (Math.abs(a1 - alfa) > .004) sporco = true;
     if (corr === prima && !sporco) return;
-    sporco = false; consegna(); const i = Math.floor(corr), t = corr - i, v = meta >= corr ? 1 : -1; decodifica(vicino(Math.round(corr))); decodifica(i); decodifica(i + 1); for (let j = 1; j < 9; j++) decodifica(v > 0 ? i + 1 + j : i - j); decodifica(v > 0 ? i - 1 : i + 2);
+    sporco = false; consegna(); const i = Math.floor(corr), t = corr - i, v = meta >= corr ? 1 : -1; if (!vf) decodifica(vicino(Math.round(corr))); decodifica(i); decodifica(i + 1); for (let j = 1; j < 9; j++) decodifica(v > 0 ? i + 1 + j : i - j); decodifica(v > 0 ? i - 1 : i + 2);
     if (pronti.length) sporco = true;
     const f = alfa > .01 ? piena(k) : null, a = tex.get(i), b = t > 0 ? tex.get(i + 1) : undefined;
     if (a && (b || t === 0)) G.disegna(a, b ?? null, i, t, f, Math.min(1, alfa));

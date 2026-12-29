@@ -25,13 +25,13 @@ export function creaRipresa(cv: HTMLCanvasElement) {
   type T = { t: WebGLTexture; w: number; h: number };
   const libere: T[] = [];   // le texture dei fotogrammi si riusano: niente memoria nuova mentre si scorre
   const nuova = (): T => { const t = gl.createTexture()!; gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v); return { t, w: 0, h: 0 }; };
-  const metti = (im: ImageBitmap, x: T) => { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, x.t); if (x.w === im.width && x.h === im.height) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, im); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); x.w = im.width; x.h = im.height; im.close(); return x; };
+  const metti = (im: ImageBitmap | VideoFrame, x: T) => { const w = 'displayWidth' in im ? im.displayWidth : im.width, h = 'displayHeight' in im ? im.displayHeight : im.height; gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, x.t); if (x.w === w && x.h === h) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, im); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); x.w = w; x.h = h; im.close(); return x; };
   const vuota = nuova(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([28, 24, 18, 255])); vuota.w = vuota.h = 1;
   let moto: (Moto & { x: T }) | null = null;
   const lega = (i: number, x: T) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x.t); };
   const cop = (x: T): [number, number] => { const W = cv.width, H = cv.height, r = Math.max(W / x.w, H / x.h); return [W / (x.w * r), H / (x.h * r)]; };
   return {
-    fotogramma: (im: ImageBitmap) => metti(im, libere.pop() ?? nuova()), lascia: (x: T) => { libere.push(x); },
+    fotogramma: (im: ImageBitmap | VideoFrame) => metti(im, libere.pop() ?? nuova()), lascia: (x: T) => { libere.push(x); },
     piena: (im: ImageBitmap) => metti(im, nuova()),
     moto(im: ImageBitmap | null, d?: Moto) { if (moto) gl.deleteTexture(moto.x.t); moto = im && d ? { ...d, x: metti(im, nuova()) } : null; },
     // a = fotogramma i, b = il successivo (se c'è), t = quanto manca al successivo, f = immagine piena della tappa
