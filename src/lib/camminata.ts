@@ -191,4 +191,20 @@ const LARIO: Casa = {
   },
   pagina: [[lr('r1'), 12], [lr('f02'), 7], [lr('f04'), 5], [lr('f03'), 12], [lr('f08'), 5], [lr('f06'), 7], [lr('f05'), 7], [lr('f07'), 5]],
 };
-export const CASE: Record<string, Casa> = { 'green-life': GREEN_LIFE, leucum: LEUCUM, 'la-stalla': STALLA, 'la-caletta': CALETTA, 'casa-pascolo': PASCOLO, 'casa-carenno': CARENNO, 'ca-del-lario': LARIO };
+const MN = '/img/progetti/attico-manara-59/casa/', mn = (k: string) => `${MN}${k}.webp`;
+const MANARA: Casa = {
+  base: MN, fatti: ['Monza', 'attico mansardato con vetrata ad angolo', 'render e visualizzazione'], pianta: { w: 1000, h: 1391, x: 461.8, y: 843, k: 139, r: 24 },
+  apertura: { foto: '/img/progetti/attico-manara-59/copertina.jpg', fuoco: [55, 50], stanza: 'living', da: { fov: 84, alt: -9 },
+    giri: [[0, 14], [.2, 14], [.36, 64], [.43, 64], [.68, -102], [.78, -108], [.96, 8], [1, 14]],
+    testi: [{ da: .33, a: .47, t: 'Blu scuro e acciaio sotto la falda.' }, { da: .63, a: .77, t: 'Carta da zucchero, juta e rovere.' }, { da: .88, a: .98, t: 'La sera, il verde oltre la vetrata.' }] },
+  stanze: {
+    living: { n: 'Soggiorno e cucina', yaw: 14, fov: 92, pos: [0, 0], giorno: 'living_g', sera: 'living_s', passi: [], punti: [], foto: [mn('f01'), mn('f02'), mn('f03'), mn('f04'), mn('f05'), mn('f06'), mn('f07')] },
+  },
+  alto: [['living', 44.9, 62.7]],
+  didascalie: {
+    [mn('f01')]: 'Il pranzo e la vetrata ad angolo', [mn('f02')]: 'La cucina in rovere', [mn('f03')]: 'Il divano ad angolo e la libreria sottile', [mn('f04')]: 'La vetrata sul terrazzo', [mn('f05')]: 'Il pranzo la sera', [mn('f06')]: 'Il divano la sera', [mn('f07')]: 'La madia USM Haller sotto la falda',
+    [mn('r2')]: 'La camera con la boiserie', [mn('r3')]: 'Il bagno verso il terrazzino', [mn('r5')]: 'La lampada Parentesi a tutta altezza',
+  },
+  pagina: [[mn('f04'), 12], [mn('f02'), 7], [mn('f03'), 5], [mn('r5'), 6], [mn('f07'), 6], [mn('f05'), 12], [mn('r2'), 6], [mn('r3'), 6]],
+};
+export const CASE: Record<string, Casa> = { 'green-life': GREEN_LIFE, leucum: LEUCUM, 'la-stalla': STALLA, 'la-caletta': CALETTA, 'casa-pascolo': PASCOLO, 'casa-carenno': CARENNO, 'ca-del-lario': LARIO, 'attico-manara-59': MANARA };
