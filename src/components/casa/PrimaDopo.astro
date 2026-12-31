@@ -1,4 +1,5 @@
 ---
+import { tel } from '../../lib/telefono';
 // Prima e dopo: la foto vera e la stessa stanza rifatta, dallo stesso punto. Scorrendo si passa dal prima al dopo e poi alla sera.
 interface Props { titolo: string; linea: string; concept: string[] }
 const { titolo, linea, concept } = Astro.props;
@@ -10,7 +11,7 @@ const PEZZI = [['Tavolino', 'Modello Tarsel di Kave Home, 140 × 60 cm: piano in
       <div class="pd-fermo">
         <div class="pd-txt"><h1>{titolo}</h1><p class="a">Monza, soggiorno con scala in ferro e terrazzo</p>
           <div class="pd-frasi"><p>Com’era.</p><p>Com’è, con le stesse mura.</p><p>E la sera.</p></div></div>
-        <div class="pd-cor"><img src={`${I}dopo_g.webp`} alt="Il soggiorno dopo: divano crema, tavolino in vetro e noce, tende di lino" /><img class="s" src={`${I}dopo_s.webp`} alt="" /><img class="p" src={`${I}prima.webp`} alt="Il soggiorno prima: divano grigio, tende marroni, scatole" fetchpriority="high" /><i aria-hidden="true"></i><input type="range" min="0" max="100" step=".1" value="100" aria-label="Confronta prima e dopo" /></div>
+        <div class="pd-cor"><img {...tel(`${I}dopo_g.webp`, '50vw')} alt="Il soggiorno dopo: divano crema, tavolino in vetro e noce, tende di lino" /><img class="s" {...tel(`${I}dopo_s.webp`, '50vw')} alt="" /><img class="p" {...tel(`${I}prima.webp`, '50vw')} alt="Il soggiorno prima: divano grigio, tende marroni, scatole" fetchpriority="high" /><i aria-hidden="true"></i><input type="range" min="0" max="100" step=".1" value="100" aria-label="Confronta prima e dopo" /></div>
       </div>
     </section>
     <section class="pd-dire"><h2>{linea}</h2><div>{concept.map((c) => <p>{c}</p>)}</div></section>
@@ -28,7 +29,7 @@ const PEZZI = [['Tavolino', 'Modello Tarsel di Kave Home, 140 × 60 cm: piano in
   r.addEventListener('input', () => { mano = true; metti(+r.value); });
   cor.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons) return; const b = cor.getBoundingClientRect(); mano = true; r.value = String(C((e.clientX - b.left) / b.width) * 100); metti(+r.value); });
   const giro = (t: number) => { raf = 0; const dt = ora0 ? Math.min(.05, (t - ora0) / 1000) : .016; ora0 = t; const p = A.passo(quota(sez), dt, 1e-4), l = B.passo(quota(lar), dt, 1e-4);
-    if (!mano) { const x = 100 - 100 * S(p, .10, .52); r.value = String(x); metti(x); } sera.style.opacity = String(S(p, .66, .9)); ls.style.opacity = String(S(l, .25, .75));
+    if (!mano) { const x = 100 - 100 * S(p, .10, .52); r.value = String(x); metti(x); } sera.style.opacity = String(S(p, .66, .9)); ls.style.opacity = String(innerWidth > 860 ? S(l, .25, .75) : S(C((innerHeight - lar.getBoundingClientRect().top) / (innerHeight + lar.offsetHeight)), .5, .74));
     const f = p < .3 ? 0 : p < .68 ? 1 : 2; fr.forEach((e, i) => e.classList.toggle('su', i === f)); if (!A.ferma || !B.ferma) vai(); else ora0 = 0; };
   const vai = () => { if (!raf) raf = requestAnimationFrame(giro); }; addEventListener('scroll', () => { if (mano && quota(sez) > .02) mano = false; vai(); }, { passive: true }); addEventListener('resize', vai); if (fermo) { metti(50); fr[1].classList.add('su'); } else vai();
   const barra = () => { const v = q('.pd-apre').getBoundingClientRect().bottom > 70; nav?.classList.toggle('su-scuro', v); nav?.classList.toggle('sulla-camminata', v); }; addEventListener('scroll', barra, { passive: true }); barra();
@@ -44,6 +45,7 @@ const PEZZI = [['Tavolino', 'Modello Tarsel di Kave Home, 140 × 60 cm: piano in
   .pd-largo { height: 240svh; background: #1c1812; } .pd-lf { position: sticky; top: 0; height: 100svh; overflow: hidden; } .pd-lf img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 70%; }
   .pd-pz { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 34px clamp(30px, 7vw, 130px); padding: clamp(90px, 16vh, 190px) var(--pad); } .pd-pz h2 { font-size: clamp(38px, 4.6vw, 84px); } .pd-pz dl { margin: 0; border-bottom: 1px solid var(--line); } .pd-pz dl div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 20px; padding: 18px 0; border-top: 1px solid var(--line); } .pd-pz dt { font-size: 24px; } .pd-pz dd { margin: 0; line-height: 1.55; }
   .pd-cta { background: #333f26; color: #f6efe0; padding: clamp(90px, 18vh, 200px) var(--pad); } .pd-cta h2 { font-size: clamp(42px, 6.4vw, 120px); max-width: 13ch; margin-bottom: 36px; } .pd-cta .btn { background: #f6efe0; color: #26301b; border-color: #f6efe0; }
-  @media (max-width: 860px) { .pd-fermo { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); } .pd-txt { padding: calc(var(--nav-h) + 14px) var(--pad) 14px; } .pd-txt h1 { font-size: 15vw; } .pd-txt .a { margin-top: 10px; font-size: 15px; } .pd-frasi { height: 1.5em; margin-top: 14px; font-size: 25px; } .pd-frasi p { max-width: none; } .pd-cor { width: 100%; max-width: none; height: auto; aspect-ratio: auto; } .pd-dire, .pd-pz { grid-template-columns: minmax(0, 1fr); } .pd-pz dl div { grid-template-columns: minmax(0, 1fr); gap: 5px; } }
+  @media (max-width: 860px) { .pd-fermo { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); } .pd-txt { padding: calc(var(--nav-h) + 14px) var(--pad) 14px; } .pd-txt h1 { font-size: 15vw; } .pd-txt .a { margin-top: 10px; font-size: 15px; } .pd-frasi { height: 1.5em; margin-top: 14px; font-size: 25px; } .pd-frasi p { max-width: none; } .pd-cor { width: 100%; max-width: none; height: auto; aspect-ratio: auto; } .pd-dire, .pd-pz { grid-template-columns: minmax(0, 1fr); } .pd-pz dl div { grid-template-columns: minmax(0, 1fr); gap: 5px; } .pd-largo { height: auto; } .pd-lf { height: 118vw; max-height: 82svh; } .pd-lf img { object-position: 22% 70%; animation: pd-guarda 1s linear both; animation-timeline: view(); } }
+  @keyframes pd-guarda { from { object-position: 14% 70%; } to { object-position: 78% 70%; } }
   :global(#site-nav.sulla-camminata), :global(#site-nav.sulla-camminata.scrolled) { background: none !important; backdrop-filter: none !important; box-shadow: none !important; color: #f6efe0; }
 </style>

@@ -1,9 +1,10 @@
 ---
+import { VERTICALE } from '../../lib/telefono';
 // Borgo Villa Arconati: la pagina è una serata a teatro. Il sipario (sequenza 3D) si apre scorrendo,
 // cala la sera (due render con la stessa inquadratura, miscelati in WebGL: prima si accendono i lumi), le sale sono gli atti.
 interface Props { titolo: string; linea: string; concept: string[]; natura: { k: string; t: string }[]; luogo: string; anno?: string; tipo: string }
 const { titolo, linea, concept, natura, luogo, anno, tipo } = Astro.props;
-const B = '/img/progetti/borgo-villa-arconati/teatro/', i = (n: string) => `${B}${n}.webp`, m = (n: string) => `${B}m_${n}.webp`;
+const B = '/img/progetti/borgo-villa-arconati/teatro/', i = (n: string) => `${B}${n}.webp`, m = (n: string) => `${B}m_${n}.webp`, v = (n: string) => `${B}t_${n}.webp`;
 const FOTO = 72;
 const PROGRAMMA: [string, string, string][] = [['Prologo', 'La hall, sotto le volte', 'prologo'], ['Atto primo', 'Il lounge bar, al tramonto', 'atto-primo'], ['Atto secondo', 'La cena, con il pianoforte', 'atto-secondo'], ['Intervallo', 'Al banco dello chef', 'intervallo'], ['Atto terzo', 'Lo spettacolo, sui gradoni', 'atto-terzo'], ['Dopo teatro', 'L’enoteca e la sala degustazione', 'dopo-teatro']];
 const srcset = (n: string) => `${m(n)} 1100w, ${i(n)} 2000w`;
@@ -11,8 +12,8 @@ const srcset = (n: string) => `${m(n)} 1100w, ${i(n)} 2000w`;
 <div class="te" data-base={B} data-foto={FOTO}>
   <section class="te-apre te-scena" data-scena="apertura" style="--h:430" aria-label={titolo}>
     <div class="te-fermo">
-      <img class="te-riserva" src={i('02')} alt="Il ristorante-teatro: tavoli sui gradoni tra pilastri in mattone e sipari in velluto bordeaux" />
-      <canvas class="te-luce" data-a={i('02')} data-b={i('05')} data-am={m('02')} data-bm={m('05')} data-f=".56" aria-hidden="true"></canvas>
+      <picture><source media={VERTICALE} srcset={v('02')} /><img class="te-riserva" src={i('02')} alt="Il ristorante-teatro: tavoli sui gradoni tra pilastri in mattone e sipari in velluto bordeaux" /></picture>
+      <canvas class="te-luce" data-a={i('02')} data-b={i('05')} data-am={v('02')} data-bm={v('05')} data-f=".56" aria-hidden="true"></canvas>
       <canvas class="te-sipario" aria-hidden="true"></canvas>
       <div class="te-titolo"><h1>{titolo}</h1><p>{luogo}, {tipo.toLowerCase()}{anno && `, ${anno}`}</p></div>
       <p class="te-frase" data-da=".5" data-a=".64">Il ristorante è un piccolo teatro: i tavoli guardano il palco.</p>
@@ -31,46 +32,46 @@ const srcset = (n: string) => `${m(n)} 1100w, ${i(n)} 2000w`;
   </section>
 
   <section class="te-scena te-piena" id="prologo" style="--h:190" data-scena="lenta" aria-label="Prologo: la hall">
-    <div class="te-fermo"><img src={i('06')} srcset={srcset('06')} sizes="120vw" alt="La hall: volte in mattone, sfere di vetro sospese e due poltrone nere a forma di volto" loading="lazy" style="object-position:58% 50%" />
+    <div class="te-fermo"><picture><source media={VERTICALE} srcset={v('06')} /><img src={i('06')} srcset={srcset('06')} sizes="120vw" alt="La hall: volte in mattone, sfere di vetro sospese e due poltrone nere a forma di volto" loading="lazy" style="object-position:58% 50%" /></picture>
       <div class="te-atto"><span>Prologo</span><h2>La hall</h2><p>Si entra sotto le volte in mattone, in mezzo a una pioggia di sfere di vetro. Ad aspettare, due poltrone nere a forma di volto: il modello Nemo, disegnato da Fabio Novembre per Driade.</p></div></div>
   </section>
 
   <section class="te-scena" id="atto-primo" style="--h:330" data-scena="luce" aria-label="Atto primo: il lounge bar">
     <div class="te-fermo">
-      <img class="te-riserva" src={i('04')} alt="Il lounge bar di sera: poltrone in pelle e velluto lungo le finestre, il banco in marmo verde in fondo" loading="lazy" />
-      <canvas class="te-luce" data-a={i('01')} data-b={i('04')} data-am={m('01')} data-bm={m('04')} data-f=".62" aria-hidden="true"></canvas>
+      <picture><source media={VERTICALE} srcset={v('04')} /><img class="te-riserva" src={i('04')} alt="Il lounge bar di sera: poltrone in pelle e velluto lungo le finestre, il banco in marmo verde in fondo" loading="lazy" /></picture>
+      <canvas class="te-luce" data-a={i('01')} data-b={i('04')} data-am={v('01')} data-bm={v('04')} data-f=".62" aria-hidden="true"></canvas>
       <div class="te-atto"><span>Atto primo</span><h2>Il lounge bar</h2><p>Un tappeto lungo quanto la sala porta al banco. Di pomeriggio la luce entra radente dalle grandi finestre; poi restano tre sfere d’ottone e le bottiglie.</p><button type="button" class="te-360" data-stanza="lounge"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 9.6C4.2 10.4 2 11.7 2 13.2 2 15.8 7 18 13 18s11-2.200 11-4.800c0-1.500-2.200-2.800-5.500-3.600"/><path d="M10.200 15.400 13 18l-2.800 2.700"/></svg>Guardati intorno</button></div>
     </div>
   </section>
 
   <section class="te-due">
-    <figure class="te-alta"><img src={i('03')} srcset={srcset('03')} sizes="(max-width: 860px) 100vw, 58vw" alt="Il banco bar: noce cannettato, marmo Verde Alpi e poggiapiedi in ottone" loading="lazy" /></figure>
+    <figure class="te-alta"><img src={i('03')} srcset={srcset('03')} sizes="(max-width: 860px) 82vw, 58vw" alt="Il banco bar: noce cannettato, marmo Verde Alpi e poggiapiedi in ottone" loading="lazy" /></figure>
     <div class="te-note">{natura.map((n) => <div><h3>{n.k}</h3><p>{n.t}</p></div>)}</div>
   </section>
 
   <section class="te-scena te-piena" id="atto-secondo" style="--h:190" data-scena="lenta" aria-label="Atto secondo: la cena">
-    <div class="te-fermo"><img src={i('07')} srcset={srcset('07')} sizes="120vw" alt="Il ristorante: travi originali, poltroncine rosa e verde salvia, un pianoforte sul palco" loading="lazy" style="object-position:42% 60%" />
+    <div class="te-fermo"><picture><source media={VERTICALE} srcset={v('07')} /><img src={i('07')} srcset={srcset('07')} sizes="120vw" alt="Il ristorante: travi originali, poltroncine rosa e verde salvia, un pianoforte sul palco" loading="lazy" style="object-position:42% 60%" /></picture>
       <div class="te-atto"><span>Atto secondo</span><h2>La cena</h2><p>Travi e pilastri restano com’erano. I tavoli seguono le finestre, in poltroncine rosa cipria e verde salvia; in fondo, sul palco, il pianoforte.</p></div></div>
   </section>
 
   <section class="te-due te-due--b" id="intervallo">
     <div class="te-atto te-atto--fuori"><span>Intervallo</span><h2>Al banco dello chef</h2><p>Un solo piano in pietra chiara tra chi cucina e chi mangia. Sopra, dischi d’ottone e lampade in alabastro, sospesi a quote diverse.</p></div>
-    <figure class="te-alta"><img src={i('08')} srcset={srcset('08')} sizes="(max-width: 860px) 100vw, 50vw" alt="Lo chef’s table: sgabelli in bouclé davanti alla cucina, dischi in ottone e lampade in alabastro" loading="lazy" /></figure>
+    <figure class="te-alta"><img src={i('08')} srcset={srcset('08')} sizes="(max-width: 860px) 82vw, 50vw" alt="Lo chef’s table: sgabelli in bouclé davanti alla cucina, dischi in ottone e lampade in alabastro" loading="lazy" /></figure>
   </section>
 
   <section class="te-scena te-gradoni" id="atto-terzo" style="--h:260" data-scena="salita" aria-label="Atto terzo: lo spettacolo">
-    <div class="te-fermo"><img src={i('09')} srcset={srcset('09')} sizes="100vw" alt="La sala spettacolo: tavoli a mezzaluna sui gradoni, sipari bordeaux e grandi dischi luminosi" loading="lazy" />
+    <div class="te-fermo"><img src={i('09')} srcset={srcset('09')} sizes="(max-width: 860px) 82vw, 100vw" alt="La sala spettacolo: tavoli a mezzaluna sui gradoni, sipari bordeaux e grandi dischi luminosi" loading="lazy" />
       <div class="te-atto"><span>Atto terzo</span><h2>Lo spettacolo</h2><p>La platea sale a gradoni. Ogni tavolo è una mezzaluna: il lato dritto guarda la scena, così nessuno le dà le spalle.</p></div></div>
   </section>
 
   <section class="te-coppia" id="dopo-teatro">
     <div class="te-atto te-atto--fuori"><span>Dopo teatro</span><h2>L’ultimo bicchiere</h2><p>L’enoteca sotto la volta, con il banco in travertino; e una sala per degustazioni private, sotto un lampadario fatto di calici.</p></div>
-    <figure><img src={i('10')} srcset={srcset('10')} sizes="(max-width: 860px) 100vw, 50vw" alt="L’enoteca: volta in mattone, bottiglie su mensole in legno e banco in travertino" loading="lazy" /></figure>
-    <figure><img src={i('11')} srcset={srcset('11')} sizes="(max-width: 860px) 100vw, 50vw" alt="La sala degustazione: tavolo in rovere, sedie in pelle e lampadario di calici" loading="lazy" /></figure>
+    <figure><img src={i('10')} srcset={srcset('10')} sizes="(max-width: 860px) 82vw, 50vw" alt="L’enoteca: volta in mattone, bottiglie su mensole in legno e banco in travertino" loading="lazy" /></figure>
+    <figure><img src={i('11')} srcset={srcset('11')} sizes="(max-width: 860px) 82vw, 50vw" alt="La sala degustazione: tavolo in rovere, sedie in pelle e lampadario di calici" loading="lazy" /></figure>
   </section>
 
   <section class="te-scena te-chiude" style="--h:240" data-scena="chiusura" aria-label="Contatti">
-    <div class="te-fermo"><img class="te-fondo" src={i('05')} srcset={srcset('05')} sizes="100vw" alt="" loading="lazy" /><canvas class="te-sipario" aria-hidden="true"></canvas>
+    <div class="te-fermo"><picture><source media={VERTICALE} srcset={v('05')} /><img class="te-fondo" src={i('05')} srcset={srcset('05')} sizes="100vw" alt="" loading="lazy" /></picture><canvas class="te-sipario" aria-hidden="true"></canvas>
       <div class="te-fine"><h2>Hai un locale da mettere in scena?</h2><a class="btn" href="/contatti">Scrivimi, ne parliamo</a><a class="te-tutti" href="/progetti">Tutti i progetti</a></div></div>
   </section>
 </div>
@@ -78,6 +79,7 @@ const srcset = (n: string) => `${m(n)} 1100w, ${i(n)} 2000w`;
 <script>
   import { molla } from '../../lib/molla';
   import { creaLuce } from '../../lib/luce';
+  import { VERTICALE } from '../../lib/telefono';
   const fermo = matchMedia('(prefers-reduced-motion: reduce)').matches, C = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), S = (x: number, a: number, b: number) => { const t = C((x - a) / (b - a)); return t * t * (3 - 2 * t); };
   const nav = document.getElementById('site-nav'), barra = () => { const v = te.getBoundingClientRect().bottom > 70; nav?.classList.toggle('su-scuro', v); nav?.classList.toggle('sulla-camminata', v); };
   const te = document.querySelector<HTMLElement>('.te')!, piccolo = matchMedia('(max-width: 760px)').matches;
@@ -91,9 +93,9 @@ const srcset = (n: string) => `${m(n)} 1100w, ${i(n)} 2000w`;
     const teli = [...te.querySelectorAll<HTMLCanvasElement>('.te-sipario')].map((c) => ({ c, x: c.getContext('2d')!, k: -1 }));
     const tela = (t: (typeof teli)[0], p: number) => { const k = Math.round(C(p) * (N - 1)); if (k === t.k && !ridai) return; const im = pronta(k); if (!im) return; t.k = k; const { c, x } = t, s = Math.max(c.width / im.naturalWidth, c.height / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s; x.clearRect(0, 0, c.width, c.height); x.drawImage(im, (c.width - w) / 2, (c.height - h) / 2, w, h); };
     // giorno e sera: prima si accende ciò che di sera è più luminoso
-    const luci = [...te.querySelectorAll<HTMLCanvasElement>('.te-luce')].map((c) => { const m = piccolo && innerWidth * devicePixelRatio < 900; return creaLuce(c, (m ? c.dataset.am : c.dataset.a)!, (m ? c.dataset.bm : c.dataset.b)!, () => { ridai = true; vai(); }); });
+    const luci = [...te.querySelectorAll<HTMLCanvasElement>('.te-luce')].map((c) => { const m = matchMedia(VERTICALE).matches; if (m) c.dataset.f = '.5'; return creaLuce(c, (m ? c.dataset.am : c.dataset.a)!, (m ? c.dataset.bm : c.dataset.b)!, () => { ridai = true; vai(); }); });
     const luce = (o: NonNullable<(typeof luci)[0]>, t: number, z: number) => o.disegna(t, z, +o.c.dataset.f!);
-    const scene = [...te.querySelectorAll<HTMLElement>('.te-scena')].map((s) => ({ s, tipo: s.dataset.scena!, luce: luci.find((l) => l && s.contains(l.c)) ?? null, telo: teli.find((t) => s.contains(t.c)) ?? null, im: s.querySelector<HTMLElement>('.te-fermo > img:not(.te-riserva)'), frasi: [...s.querySelectorAll<HTMLElement>('.te-frase')], tit: s.querySelector<HTMLElement>('.te-titolo'), atto: s.querySelector<HTMLElement>('.te-atto'), fine: s.querySelector<HTMLElement>('.te-fine'), sc: s.querySelector<HTMLElement>('.te-scorri'), giro: s.querySelector<HTMLElement>('.te-fermo > .te-360'), su: 0, alt: 1 }));
+    const scene = [...te.querySelectorAll<HTMLElement>('.te-scena')].map((s) => ({ s, tipo: s.dataset.scena!, luce: luci.find((l) => l && s.contains(l.c)) ?? null, telo: teli.find((t) => s.contains(t.c)) ?? null, im: s.querySelector<HTMLElement>('.te-fermo > img:not(.te-riserva), .te-fermo > picture > img:not(.te-riserva)'), frasi: [...s.querySelectorAll<HTMLElement>('.te-frase')], tit: s.querySelector<HTMLElement>('.te-titolo'), atto: s.querySelector<HTMLElement>('.te-atto'), fine: s.querySelector<HTMLElement>('.te-fine'), sc: s.querySelector<HTMLElement>('.te-scorri'), giro: s.querySelector<HTMLElement>('.te-fermo > .te-360'), su: 0, alt: 1 }));
     const M = molla(12); M.porta(scrollY); let ridai = true, raf = 0, prima = 0;
     const misura = () => { const d = Math.min(devicePixelRatio || 1, piccolo ? 2 : 1.6); te.querySelectorAll('canvas').forEach((c) => { const w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } }); scene.forEach((e) => { const r = e.s.getBoundingClientRect(); e.su = r.top + scrollY; e.alt = r.height; }); ridai = true; vai(); };
     const disegna = () => { const y = M.x, H = innerHeight; for (const e of scene) { if (y + H < e.su - 80 || y > e.su + e.alt + 80) continue; const p = C((y - e.su) / Math.max(1, e.alt - H)), entra = C((y + H - e.su) / H);
@@ -114,7 +116,7 @@ const srcset = (n: string) => `${m(n)} 1100w, ${i(n)} 2000w`;
   .te { --scuro: #1b0c0b; background: var(--scuro); color: #f3e9da; }
   .te h1, .te h2, .te-linea, .te-frase { font-family: var(--serif); font-weight: 300; letter-spacing: -.03em; text-wrap: balance; }
   .te-scena { position: relative; height: calc(var(--h) * 1svh); } .te-fermo { position: sticky; top: 0; height: 100svh; overflow: hidden; }
-  .te-fermo > img, .te-fermo > canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .te-luce { opacity: 0; }
+  .te-fermo > img, .te-fermo > picture > img, .te-fermo > canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .te-luce { opacity: 0; }
   .te-fermo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 8, 7, .42), rgba(20, 8, 7, 0) 24%, rgba(20, 8, 7, 0) 46%, rgba(20, 8, 7, .62) 76%, rgba(20, 8, 7, .88)); pointer-events: none; z-index: 1; }
   .te-sipario { z-index: 2; } .te-titolo, .te-scorri, .te-fine { z-index: 3; }
   .te-titolo { position: absolute; left: var(--pad); right: var(--pad); bottom: clamp(90px, 17vh, 190px); } .te-titolo h1 { font-size: clamp(56px, 11.4vw, 210px); line-height: .88; max-width: 9ch; } .te-titolo p { margin-top: clamp(16px, 3vh, 30px); font-size: 17px; }
@@ -137,6 +139,7 @@ const srcset = (n: string) => `${m(n)} 1100w, ${i(n)} 2000w`;
   .te-quieto .te-scena { height: auto; } .te-quieto .te-fermo { position: relative; } .te-quieto canvas { display: none; } .te-quieto .te-frase { display: none; }
   @media (max-width: 860px) {
     .te-sala, .te-due, .te-due--b { grid-template-columns: minmax(0, 1fr); } .te-due { padding: 80px 0; } .te-note, .te-due--b .te-atto { padding: 0 var(--pad); } .te-atto { grid-template-columns: minmax(0, 1fr); gap: 10px; } .te-atto p { padding: 0; } .te-coppia { grid-template-columns: 1fr; } .te-coppia img { aspect-ratio: 4 / 5; }
+    .te-fermo > picture > img { object-position: 50% 50% !important; } .te-frase { bottom: calc(clamp(46px, 9vh, 100px) + 78px); max-width: none; font-size: 31px; } .te-fermo > .te-360 { left: var(--pad); right: auto; }
     .te-prog a { grid-template-columns: 6.6em 1fr; } .te-fermo::after { background: linear-gradient(180deg, rgba(20, 8, 7, .42), rgba(20, 8, 7, 0) 22%, rgba(20, 8, 7, 0) 40%, rgba(20, 8, 7, .88)); }
   }
 </style>

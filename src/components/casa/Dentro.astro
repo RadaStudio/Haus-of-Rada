@@ -10,6 +10,7 @@ const { data } = Astro.props;
     <img src={`${data.base}alto_g.webp`} alt="L’appartamento visto dall’alto, di giorno" loading="lazy" decoding="async" /><img class="alto-sera" src={`${data.base}alto_s.webp`} alt="" loading="lazy" decoding="async" />
     {data.alto.map(([k, x, y]) => <button type="button" data-stanza={k} style={`left:${x}%;top:${y}%`} aria-label={`Entra: ${data.stanze[k].n}`}><i></i><span>{data.stanze[k].n}</span></button>)}
   </div></div>
+  <p class="alto-aiuto" aria-hidden="true">Trascina la pianta per vederla tutta</p>
   <label class="alto-ora"><span>Giorno</span><input type="range" min="0" max="100" value="0" aria-label="Dal giorno alla sera" /><span>Sera</span></label>
 </section>
 
@@ -50,4 +51,5 @@ const { data } = Astro.props;
     .alto-vista { overflow-x: auto; scrollbar-width: none; } .alto-piano { height: 66svh; width: calc(66svh * 16 / 9); } .alto-vista img { height: 100%; } .alto-vista button { font-size: 14px; }
     .vicino video { height: auto; aspect-ratio: 9/16; max-height: 100svh; } .pagine { grid-template-columns: 1fr 1fr; } .pagine figure { grid-column: span 2; } .pagine figure:nth-child(3n+2) , .pagine figure:nth-child(3n) { grid-column: span 1; } .pagine button { height: 62vw; }
   }
+  .alto-aiuto { display: none; } @media (max-width: 760px) { .alto-aiuto { display: block; padding: 14px var(--pad) 0; font-size: 14px; color: var(--ink-soft); } }
 </style>

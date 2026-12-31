@@ -26,4 +26,6 @@ const year = new Date().getFullYear();
   .site-footer .wordmark { color: rgba(245, 239, 226, .85); font-size: 17px; }
   .site-footer .wordmark i { color: var(--gold); }
   .site-footer .city { text-transform: uppercase; letter-spacing: .14em; }
+  .site-footer .wordmark { min-height: 44px; align-items: center; }
+  @media (max-width: 860px) { .site-footer { flex-direction: column; align-items: flex-start; gap: 6px; padding: 34px var(--pad) calc(34px + env(safe-area-inset-bottom)); font-size: 13px; letter-spacing: .03em; line-height: 1.5; } .site-footer .city { letter-spacing: .08em; } .site-footer .wordmark { font-size: 21px; } }
 </style>

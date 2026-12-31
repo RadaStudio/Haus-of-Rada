@@ -1,4 +1,5 @@
 ---
+import { tel } from '../../lib/telefono';
 // I progetti in evidenza: i nomi grandi, l'immagine cambia con quello che guardi.
 // Su telefono diventano schede da scorrere di lato.
 import { getCollection } from 'astro:content';
@@ -18,7 +19,7 @@ const foto = (id: string, cover?: string) => (existsSync(`public/img/home/${id}.
     {scelti.map(({ id, data: p }, i) => (
       <li class:list={{ on: i === 0 }}>
         <a href={`/progetti/${id}`}>
-          <span class="vt-foto"><img src={foto(id, p.cover)} alt={p.titolo} style={`view-transition-name:prog-${id}`} loading={i ? 'lazy' : 'eager'} /></span>
+          <span class="vt-foto"><img {...tel(foto(id, p.cover), '51vw')} alt={p.titolo} style={`view-transition-name:prog-${id}`} loading={i ? 'lazy' : 'eager'} /></span>
           <span class="vt-nome">{p.titolo}</span>
           <span class="vt-info">{p.luogo}{p.stato && <> · {p.stato.split(' · ')[0]}</>}</span>
           <span class="vt-linea">{p.linea}</span>

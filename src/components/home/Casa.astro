@@ -1,11 +1,12 @@
 ---
+import { tel } from '../../lib/telefono';
 // Invito alla visita 3D: la casa scoperchiata, si entra da qui.
 import home from '../../content/pagine/home.json';
 ---
 <section class="cs">
   <a class="cs-in" href="/progetti/green-life">
     <div class="cs-txt"><h2>{home.casaTitolo}</h2><p>{home.casaTesto}</p><span class="btn cs-b">{home.casaCta}</span></div>
-    <div class="cs-fig"><img src="/img/home/entra.webp" alt="Il fronte dei balconi di Green Life, verso sera" loading="lazy" width="2696" height="1507" /></div>
+    <div class="cs-fig"><img {...tel('/img/home/entra.webp', '64vw')} alt="Il fronte dei balconi di Green Life, verso sera" loading="lazy" width="2696" height="1507" /></div>
   </a>
 </section>
 <style>

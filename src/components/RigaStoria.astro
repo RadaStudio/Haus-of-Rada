@@ -1,4 +1,5 @@
 ---
+import { tel } from '../lib/telefono';
 // Una storia del Journal come riga: con foto se c'è, altrimenti solo testo (niente segnaposto).
 interface Props { href: string; serie: string; serieKey?: string; titolo: string; estratto?: string; luogo?: string; cover?: string | null; id: string; livello?: 2 | 3 }
 const { href, serie, serieKey, titolo, estratto, luogo, cover, id } = Astro.props;
@@ -7,7 +8,7 @@ const foto = cover && cover.trim() ? cover : null;
 <a class:list={['rs', { 'rs-foto': foto }]} href={href} data-serie={serieKey}>
   <span class="rs-s">{serie}{luogo && luogo !== serie && <em>{luogo}</em>}</span>
   <span class="rs-t"><b>{titolo}</b>{estratto && <span>{estratto}</span>}</span>
-  {foto && <span class="rs-i"><img src={foto} alt="" loading="lazy" style={`view-transition-name:sto-${id}`} /></span>}
+  {foto && <span class="rs-i"><img {...tel(foto, '20vw')} alt="" loading="lazy" style={`view-transition-name:sto-${id}`} /></span>}
 </a>
 <style>
   .rs { display: grid; grid-template-columns: 170px minmax(0, 1fr) clamp(150px, 20vw, 290px); gap: clamp(16px, 3vw, 50px); align-items: center; padding: clamp(20px, 3vh, 32px) 0; border-top: 1px solid var(--line); }

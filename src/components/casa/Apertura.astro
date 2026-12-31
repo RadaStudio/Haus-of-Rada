@@ -1,4 +1,6 @@
 ---
+import { VERTICALE } from '../../lib/telefono';
+const vert = (u: string) => u.replace(/([^/]+)\.\w+$/, 't/$1-v.webp');
 // Apertura senza video: la foto dal terrazzo, la vetrata si avvicina, si entra nel 360° e la stanza gira con lo scorrimento mentre scende la sera.
 import type { Casa } from '../../lib/camminata';
 interface Props { data: Casa; titolo: string }
@@ -8,7 +10,7 @@ const a = data.apertura!, s = data.stanze[a.stanza];
 <section class:list={['apre', a.continua && 'continua']} data-apre={JSON.stringify({ giri: a.giri, da: a.da ?? { fov: 66, alt: -6 }, continua: a.continua ?? null, giorno: `${data.base}360/${s.giorno}.webp`, sera: `${data.base}360/${s.sera}.webp` })} aria-label={titolo}>
   <div class="apre-schermo">
     <canvas class="apre-tela" aria-hidden="true"></canvas>
-    <img class="apre-foto" src={a.foto} alt={data.didascalie[`${data.base}r1.webp`] ?? titolo} fetchpriority="high" style={`transform-origin:${a.fuoco[0]}% ${a.fuoco[1]}%`} />
+    <picture><source media={VERTICALE} srcset={vert(a.foto)} /><img class="apre-foto" src={a.foto} alt={data.didascalie[`${data.base}r1.webp`] ?? titolo} fetchpriority="high" style={`transform-origin:${a.fuoco[0]}% ${a.fuoco[1]}%`} /></picture>
     <div class="apre-ombra" aria-hidden="true"></div>
     <div class="apre-titolo"><h1 style={`--n:${titolo.length}`}>{titolo}</h1><p>{data.fatti.join(', ')}</p></div>
     <p class="apre-invito" aria-hidden="true">Scorri per entrare<i></i></p>

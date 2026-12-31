@@ -1,4 +1,5 @@
 ---
+import { tel } from '../lib/telefono';
 // Segnaposto fotografia: mostra la foto reale se `src` è presente (caricata da
 // Keystatic, che salva il percorso pubblico completo, es. /img/…), altrimenti
 // la cornice + etichetta [ fotografia: … ] che regge i layout.
@@ -16,7 +17,7 @@ const style = ratio ? `aspect-ratio:${ratio}` : undefined;
 const img = typeof src === 'string' && src.trim() ? src : null;
 ---
 {img ? (
-  <img class:list={['frame-img', className]} src={img} alt={alt ?? label} style={style} loading="lazy" />
+  <img class:list={['frame-img', className]} {...tel(img, '40vw')} alt={alt ?? label} style={style} loading="lazy" />
 ) : (
   <div class:list={['frame', toneClass, className]} style={style} aria-hidden="true">
     <span>[ fotografia: {label} ]</span>

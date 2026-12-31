@@ -99,7 +99,7 @@ const still = (k: number, v: string) => `${data.base}s${k}_${v}.webp`;
   async function scarica() {
     if (!G) return; const n = ++giroN; pezzi = new Array(I.n).fill(null); tex.forEach((t) => G.lascia(t)); tex.clear(); pronti.forEach(([, b]) => b.close()); pronti = []; attesa.clear(); G.moto(null); await apriVideo(n); if (n !== giroN) return;
     try { await pacchetto(0, n); movimento(n).catch(() => {}); const g = (vf ? (vf as Ripresa264).p : I[V]).map((_, i) => i).slice(1);
-      while (g.length && n === giroN) { g.sort((a, b) => dist(a) - dist(b)); await pacchetto(g.shift()!, n); } } catch { /* resta l'immagine della tappa */ }
+      while (g.length && n === giroN) { g.sort((a, b) => dist(a) - dist(b)); if (V === 'p' && dist(g[0]) > 130) { await new Promise((r) => setTimeout(r, 250)); continue; } await pacchetto(g.shift()!, n); } } catch { /* resta l'immagine della tappa */ }
   }
   const dist = (g: number) => { const q = I[V][g], a = vf ? g * vf.p[0].length : q[0][0], b = vf ? a + vf.p[g].length : q[q.length - 1][0]; return corr < a ? (a - corr) * .8 : corr > b ? corr - b : 0; };
   function vicino(i: number) { for (let d = 0; d < 9; d++) { if (pezzi[i - d]) return i - d; if (pezzi[i + d]) return i + d; } return -1; }

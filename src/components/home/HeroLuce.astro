@@ -1,4 +1,5 @@
 ---
+import { VERTICALE } from '../../lib/telefono';
 // Apertura della Home: il nome, poi una finestra che si apre a tutto schermo sul lago.
 // "Luce sulle cose belle." resta ferma mentre l'immagine passa dal lago all'Engadina.
 import home from '../../content/pagine/home.json';
@@ -13,11 +14,11 @@ const sz = (n: string) => ({ src: `/img/home/${n}.webp`, srcset: `/img/home/${n}
     </div>
     <div class="hl-casa">
       <div class="hl-lago"><div class="hl-foto">
-        <img {...sz('lago')} alt="Sala da pranzo in pietra affacciata sul lago di Como, tavola apparecchiata al tramonto" fetchpriority="high" />
+        <picture><source media={VERTICALE} srcset="/img/home/t/lago.webp" /><img {...sz('lago')} alt="Sala da pranzo in pietra affacciata sul lago di Como, tavola apparecchiata al tramonto" fetchpriority="high" /></picture>
         <video class="hl-vivo hl-acqua" data-src="/video/home/acqua.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
       </div></div>
       <div class="hl-monte"><div class="hl-foto">
-        <img {...sz('engadina')} alt="Soggiorno in cirmolo con librerie, camino sospeso e panca sotto la finestra, davanti alle montagne dell’Engadina" decoding="async" />
+        <picture><source media={VERTICALE} srcset="/img/home/t/engadina.webp" /><img {...sz('engadina')} alt="Soggiorno in cirmolo con librerie, camino sospeso e panca sotto la finestra, davanti alle montagne dell’Engadina" decoding="async" /></picture>
         <video class="hl-vivo hl-fuoco" data-src="/video/home/fuoco.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
       </div></div>
       <div class="hl-velo" aria-hidden="true"></div>
@@ -50,6 +51,8 @@ const sz = (n: string) => ({ src: `/img/home/${n}.webp`, srcset: `/img/home/${n}
   /* riquadro 16:9 che copre lo schermo, come object-fit: cover: cosi' acqua e fuoco restano al loro posto */
   .hl-foto { will-change: transform; --w: max(100cqw, 177.778cqh); --h: calc(var(--w) * .5625); position: absolute; width: var(--w); height: var(--h); left: calc((100cqw - var(--w)) * var(--x, .5)); top: calc((100cqh - var(--h)) * var(--y, .5)); }
   .hl-foto img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* ritagli verticali: stanno al loro posto dentro il riquadro 16:9 */
+  @media (max-width: 860px) and (max-aspect-ratio: 62/100) { .hl-lago .hl-foto img { left: 30%; width: 40%; } .hl-monte .hl-foto img { left: 49%; width: 38%; } }
   .hl-vivo { position: absolute; opacity: 0; transition: opacity .9s linear; pointer-events: none; -webkit-mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent), linear-gradient(transparent, #000 7%, #000 93%, transparent); mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent), linear-gradient(transparent, #000 7%, #000 93%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
   .hl-vivo.va { opacity: 1; }
   .hl-acqua { left: 30.409%; top: 55.6087%; width: 39.182%; height: 13.5049%; }

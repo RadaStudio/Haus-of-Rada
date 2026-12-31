@@ -155,4 +155,7 @@ const email = impostazioni.email;
     .contact-grid { grid-template-columns: 1fr; }
     .contact h2 { max-width: 100%; }
   }
+  .form .btn { align-self: flex-start; min-height: 52px; background: var(--glow); color: var(--ink); border-color: var(--glow); cursor: pointer; }
+  .form .btn:hover, .form .btn:focus-visible { background: var(--ivory); border-color: var(--ivory); }
+  @media (max-width: 860px) { .form label, .signature .role { font-size: 13px; letter-spacing: .04em; text-transform: none; } .form { gap: 22px; } .form input, .form select { min-height: 48px; } .form .btn { align-self: stretch; } .socials { gap: 4px 22px; } .socials a { font-size: 14px; letter-spacing: .04em; text-transform: none; min-height: 44px; display: inline-flex; align-items: center; } }
 </style>

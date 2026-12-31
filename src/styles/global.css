@@ -89,6 +89,8 @@ body::after {
 
 /* ---------- bottoni ---------- */
 .btn {
+  background: none;
+  color: inherit;
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -176,6 +178,21 @@ body::after {
 .filters button:hover { border-color: var(--ink); }
 .filters button.active { background: var(--green); color: var(--ivory); border-color: var(--green); }
 .count { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
+
+/* ---------- telefono: dita e occhi ---------- */
+@media (max-width: 860px) {
+  body { font-size: 16px; }
+  html { -webkit-text-size-adjust: 100%; }
+  a, button, input, label { -webkit-tap-highlight-color: transparent; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; }
+  .btn { min-height: 50px; padding: 0 24px; font-size: 13px; letter-spacing: .14em; justify-content: center; }
+  .btn:active, .cam-360:active, .te-360:active, .apre-360:active { transform: scale(.97); }
+  /* i filtri diventano una riga da scorrere */
+  .controls { padding-bottom: 14px; gap: 10px; }
+  .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--pad) * -1); padding: 2px var(--pad); width: 100vw; scroll-snap-type: x proximity; scroll-padding: 0 var(--pad); }
+  .filters::-webkit-scrollbar { display: none; }
+  .filters button { flex: none; min-height: 44px; font-size: 13px; letter-spacing: .06em; scroll-snap-align: start; }
+}
 
 /* ---------- focus states (quality floor) ---------- */
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }

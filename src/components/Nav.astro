@@ -91,31 +91,19 @@ const links = [
   .nav-menu-btn { display: none; }
 
   @media (max-width: 860px) {
-    .nav-links {
-      display: none;
-      position: absolute;
-      top: 100%; left: 0; right: 0;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 4px;
-      padding: 14px var(--pad) 22px;
-      background: rgba(245, 239, 226, .96);
-      backdrop-filter: blur(10px);
-      box-shadow: 0 1px 0 var(--line);
-    }
-    .nav-links.open { display: flex; }
-    .nav-links a { font-size: 14px; padding: 10px 0; }
-    .nav-menu-btn {
-      display: block;
-      background: none;
-      border: 1px solid var(--line);
-      border-radius: 100px;
-      padding: 8px 16px;
-      font-size: 12px;
-      letter-spacing: .14em;
-      text-transform: uppercase;
-      color: var(--ink);
-    }
+    nav { padding-top: 12px; padding-bottom: 12px; transition: background .4s var(--ease), box-shadow .4s, transform .45s var(--ease); }
+    nav.is-solid, nav.is-transparent.scrolled { padding-top: 6px; padding-bottom: 6px; background: rgba(245, 239, 226, .94); backdrop-filter: none; }
+    /* scendendo la barra lascia posto alle immagini, risalendo torna */
+    nav.via { transform: translateY(-101%); }
+    nav.su-scuro::before { content: ''; position: absolute; inset: 0 0 -26px; z-index: -1; pointer-events: none; background: linear-gradient(rgba(20, 13, 8, .72), rgba(20, 13, 8, 0)); }
+    .wordmark { min-height: 44px; align-items: center; position: relative; z-index: 2; font-size: 21px; }
+    .nav-links { position: fixed; inset: 0; height: 100dvh; z-index: 1; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 0; padding: 90px var(--pad) calc(34px + env(safe-area-inset-bottom)); background: var(--green-deep); color: var(--ivory); visibility: hidden; clip-path: inset(0 0 100% 0); transition: clip-path .55s var(--ease), visibility 0s .55s; }
+    .nav-links.open { visibility: visible; clip-path: inset(0); transition: clip-path .55s var(--ease), visibility 0s; }
+    .nav-links a { width: 100%; font-family: var(--serif); font-weight: 300; font-size: clamp(38px, 11.4vw, 60px); line-height: 1; letter-spacing: -.025em; text-transform: none; color: var(--ivory) !important; padding: 15px 0 17px; border-top: 1px solid rgba(245, 239, 226, .18); }
+    .nav-links a::after { display: none; } .nav-links a.active { color: var(--glow) !important; }
+    nav.aperto { transform: none !important; background: none !important; box-shadow: none !important; backdrop-filter: none !important; color: var(--ivory); } nav.aperto::before { display: none; }
+    .nav-menu-btn { display: block; position: relative; z-index: 2; min-height: 44px; background: none; border: 1px solid var(--line); border-radius: 100px; padding: 0 20px; font-size: 15px; color: inherit; }
+    nav.aperto .nav-menu-btn { border-color: rgba(245, 239, 226, .5); }
   }
 </style>
 
@@ -128,12 +116,13 @@ const links = [
     window.addEventListener('scroll', onScroll, { passive: true });
   }
 
-  // menu mobile
-  const btn = document.getElementById('nav-menu-btn');
-  const links = document.getElementById('nav-links');
-  btn?.addEventListener('click', () => {
-    const open = links?.classList.toggle('open');
-    btn.setAttribute('aria-expanded', String(!!open));
-    btn.setAttribute('aria-label', open ? 'Chiudi il menu' : 'Apri il menu');
-  });
+  // menu su telefono: a tutto schermo; la barra si ritira mentre scendi
+  const btn = document.getElementById('nav-menu-btn'), links = document.getElementById('nav-links');
+  const apri = (si: boolean) => { if (!nav || !btn || !links) return; links.classList.toggle('open', si); nav.classList.toggle('aperto', si); document.documentElement.style.overflow = si ? 'hidden' : ''; btn.setAttribute('aria-expanded', String(si)); btn.setAttribute('aria-label', si ? 'Chiudi il menu' : 'Apri il menu'); btn.textContent = si ? 'Chiudi' : 'Menu'; };
+  btn?.addEventListener('click', () => apri(!links?.classList.contains('open')));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && links?.classList.contains('open')) { apri(false); btn?.focus(); } });
+  links?.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) document.documentElement.style.overflow = ''; });
+  addEventListener('pageshow', (e) => { if (e.persisted) apri(false); });
+  const stretto = matchMedia('(max-width: 860px)'); stretto.addEventListener('change', () => apri(false)); let prima = scrollY, somma = 0;
+  addEventListener('scroll', () => { const y = Math.max(0, scrollY), d = y - prima; prima = y; if (!stretto.matches) return; somma = Math.sign(d) === Math.sign(somma) ? somma + d : d; if (y < 90) nav?.classList.remove('via'); else if (somma > 24) nav?.classList.add('via'); else if (somma < -18) nav?.classList.remove('via'); }, { passive: true });
 </script>

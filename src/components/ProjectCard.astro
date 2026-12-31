@@ -1,4 +1,5 @@
 ---
+import { tel } from '../lib/telefono';
 // Card progetto per la griglia. Segnaposto fotografia + badge categoria.
 // data-cat serve al filtro (ProjectFilter island).
 interface Props {
@@ -20,7 +21,7 @@ const hasCover = typeof cover === 'string' && cover.trim();
   <div class:list={['thumb', !hasCover && `frame--${tono}`]}>
     <span class="cat">{CAT_LABEL[categoria]}</span>
     {hasCover
-      ? <img class="thumb-img" src={cover} alt={titolo} loading="lazy" style={`view-transition-name:prog-${slug}`} />
+      ? <img class="thumb-img" {...tel(cover, '46vw')} alt={titolo} loading="lazy" style={`view-transition-name:prog-${slug}`} />
       : <span class="ph">[ fotografia: {titolo} ]</span>}
   </div>
   <div class="meta">
@@ -92,4 +93,5 @@ const hasCover = typeof cover === 'string' && cover.trim();
   .explore span { transition: transform .4s var(--ease); }
   .card:hover .explore span { transform: translateX(6px); }
   @media (max-width: 560px) { .place { white-space: normal; text-align: right; min-width: 0; } }
+  @media (max-width: 860px) { .card .cat, .card .place, .card .ruolo, .card .ruolo span, .card .explore { font-size: 13px; letter-spacing: .03em; } .card .cat { text-transform: none; } .card .meta { flex-direction: column; align-items: flex-start; gap: 2px; } .card .place { text-align: left; } .card h3 { font-size: 27px; } .card .explore { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; } }
 </style>
