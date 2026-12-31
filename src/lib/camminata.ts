@@ -13,9 +13,9 @@ const d = (k: string) => `${C}d_${k}.webp`, f = (k: string) => `${C}f${k}.webp`;
 export const mini = (u: string) => u.replace('/casa/', '/casa/m_');
 
 // Un progetto da visitare: sempre stanze a 360° e vista dall'alto; la camminata e il video solo dove ci sono.
-export type Apertura = { foto: string; fuoco: [number, number]; stanza: string; giri: [number, number][]; da?: { fov: number; alt: number }; testi: { da: number; a: number; t: string }[] };
+export type Apertura = { foto: string; fuoco: [number, number]; stanza: string; giri: [number, number][]; da?: { fov: number; alt: number }; continua?: { h: number; larga: number; alta: number }; testi: { da: number; a: number; t: string }[] };
 export type Casa = {
-  base: string; fatti: string[]; stanze: Record<string, StanzaCasa>; alto: [string, number, number][]; pianta: { w: number; h: number; x: number; y: number; k: number; r: number };
+  base: string; fatti: string[]; stanze: Record<string, StanzaCasa>; alto: [string, number, number][]; pianta: { w: number; h: number; x: number; y: number; k: number; r: number } | null;
   didascalie: Record<string, string>; pagina: [string, number][]; apertura?: Apertura; film?: string; dettagli?: string; dettagliV?: string; invito?: string;
 };
 export type Camminata = typeof GREEN_LIFE;
@@ -194,9 +194,9 @@ const LARIO: Casa = {
 const MN = '/img/progetti/attico-manara-59/casa/', mn = (k: string) => `${MN}${k}.webp`;
 const MANARA: Casa = {
   base: MN, fatti: ['Monza', 'attico mansardato con terrazzo a pozzo', 'render e visualizzazione'], pianta: { w: 1000, h: 1291, x: 458.4, y: 830, k: 126.8, r: 24 },
-  apertura: { foto: '/img/progetti/attico-manara-59/copertina.jpg', fuoco: [55, 50], stanza: 'living', da: { fov: 90, alt: -11 },
-    giri: [[0, 8], [.2, 8], [.36, 66], [.43, 66], [.68, -114], [.78, -120], [.96, 4], [1, 8]],
-    testi: [{ da: .33, a: .47, t: 'Blu scuro e acciaio sotto la falda.' }, { da: .63, a: .77, t: 'Carta da zucchero, juta e rovere.' }, { da: .88, a: .98, t: 'La sera, il terrazzo dentro il tetto.' }] },
+  apertura: { foto: '/img/progetti/attico-manara-59/copertina.jpg', fuoco: [55, 50], stanza: 'living', continua: { h: -.19, larga: 1, alta: .75 },
+    giri: [[0, 6], [.24, 62], [.32, 66], [.6, -114], [.7, -122], [.94, 2], [1, 6]],
+    testi: [{ da: .17, a: .37, t: 'Blu scuro e acciaio sotto la falda.' }, { da: .53, a: .71, t: 'Carta da zucchero, juta e rovere.' }, { da: .84, a: .98, t: 'La sera, il terrazzo dentro il tetto.' }] },
   stanze: {
     living: { n: 'Soggiorno e cucina', yaw: 8, fov: 92, pos: [0, 0], giorno: 'living_g', sera: 'living_s', passi: [], punti: [], foto: [mn('f01'), mn('f02'), mn('f03'), mn('f04'), mn('f05'), mn('f06'), mn('f07')] },
   },
@@ -207,4 +207,10 @@ const MANARA: Casa = {
   },
   pagina: [[mn('f04'), 12], [mn('f02'), 7], [mn('f03'), 5], [mn('r5'), 6], [mn('f07'), 6], [mn('f05'), 12], [mn('r2'), 6], [mn('r3'), 6]],
 };
+// Villa Arconati: solo le viste a 360°, la pagina è Teatro.astro
+const AR = '/img/progetti/borgo-villa-arconati/casa/';
+export const ARCONATI: Casa = { base: AR, fatti: [], pianta: null, alto: [], didascalie: {}, pagina: [], stanze: {
+  teatro: { n: 'Il ristorante-teatro', yaw: 0, fov: 90, pos: [0, 0], giorno: 'teatro_g', sera: 'teatro_s', passi: [], punti: [], foto: ['/img/progetti/borgo-villa-arconati/teatro/02.webp', '/img/progetti/borgo-villa-arconati/teatro/05.webp'] },
+  lounge: { n: 'Il lounge bar', yaw: 0, fov: 88, pos: [0, 0], giorno: 'lounge_g', sera: 'lounge_s', passi: [], punti: [], foto: ['/img/progetti/borgo-villa-arconati/teatro/01.webp', '/img/progetti/borgo-villa-arconati/teatro/04.webp'] },
+} };
 export const CASE: Record<string, Casa> = { 'green-life': GREEN_LIFE, leucum: LEUCUM, 'la-stalla': STALLA, 'la-caletta': CALETTA, 'casa-pascolo': PASCOLO, 'casa-carenno': CARENNO, 'ca-del-lario': LARIO, 'attico-manara-59': MANARA };

@@ -4,7 +4,7 @@
 interface Props { titolo: string; linea: string; concept: string[]; natura: { k: string; t: string }[]; luogo: string; anno?: string; tipo: string }
 const { titolo, linea, concept, natura, luogo, anno, tipo } = Astro.props;
 const B = '/img/progetti/borgo-villa-arconati/teatro/', i = (n: string) => `${B}${n}.webp`, m = (n: string) => `${B}m_${n}.webp`;
-const FOTO = 28;
+const FOTO = 72;
 const PROGRAMMA: [string, string, string][] = [['Prologo', 'La hall, sotto le volte', 'prologo'], ['Atto primo', 'Il lounge bar, al tramonto', 'atto-primo'], ['Atto secondo', 'La cena, con il pianoforte', 'atto-secondo'], ['Intervallo', 'Al banco dello chef', 'intervallo'], ['Atto terzo', 'Lo spettacolo, sui gradoni', 'atto-terzo'], ['Dopo teatro', 'L’enoteca e la sala degustazione', 'dopo-teatro']];
 const srcset = (n: string) => `${m(n)} 1100w, ${i(n)} 2000w`;
 ---
@@ -17,6 +17,7 @@ const srcset = (n: string) => `${m(n)} 1100w, ${i(n)} 2000w`;
       <div class="te-titolo"><h1>{titolo}</h1><p>{luogo}, {tipo.toLowerCase()}{anno && `, ${anno}`}</p></div>
       <p class="te-frase" data-da=".5" data-a=".64">Il ristorante è un piccolo teatro: i tavoli guardano il palco.</p>
       <p class="te-frase" data-da=".78" data-a="1.1">Cala la sera, si accendono i lumi.</p>
+      <button type="button" class="te-360" data-stanza="teatro"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 9.6C4.2 10.4 2 11.7 2 13.2 2 15.8 7 18 13 18s11-2.200 11-4.800c0-1.500-2.200-2.800-5.500-3.600"/><path d="M10.200 15.400 13 18l-2.800 2.700"/></svg>Guardati intorno</button>
       <span class="te-scorri" aria-hidden="true">Scorri per aprire il sipario</span>
     </div>
   </section>
@@ -38,7 +39,7 @@ const srcset = (n: string) => `${m(n)} 1100w, ${i(n)} 2000w`;
     <div class="te-fermo">
       <img class="te-riserva" src={i('04')} alt="Il lounge bar di sera: poltrone in pelle e velluto lungo le finestre, il banco in marmo verde in fondo" loading="lazy" />
       <canvas class="te-luce" data-a={i('01')} data-b={i('04')} data-am={m('01')} data-bm={m('04')} data-f=".62" aria-hidden="true"></canvas>
-      <div class="te-atto"><span>Atto primo</span><h2>Il lounge bar</h2><p>Un tappeto lungo quanto la sala porta al banco. Di pomeriggio la luce entra radente dalle grandi finestre; poi restano tre sfere d’ottone e le bottiglie.</p></div>
+      <div class="te-atto"><span>Atto primo</span><h2>Il lounge bar</h2><p>Un tappeto lungo quanto la sala porta al banco. Di pomeriggio la luce entra radente dalle grandi finestre; poi restano tre sfere d’ottone e le bottiglie.</p><button type="button" class="te-360" data-stanza="lounge"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 9.6C4.2 10.4 2 11.7 2 13.2 2 15.8 7 18 13 18s11-2.200 11-4.800c0-1.500-2.200-2.800-5.500-3.600"/><path d="M10.200 15.400 13 18l-2.800 2.700"/></svg>Guardati intorno</button></div>
     </div>
   </section>
 
@@ -83,24 +84,24 @@ const srcset = (n: string) => `${m(n)} 1100w, ${i(n)} 2000w`;
   addEventListener('scroll', barra, { passive: true }); barra();
   if (fermo) te.classList.add('te-quieto'); else {
     // il sipario: una sola sequenza per apertura e chiusura
-    const N = +te.dataset.foto!, foto: HTMLImageElement[] = [], u = (k: number) => `${te.dataset.base}s/${String(k).padStart(3, '0')}.webp`;
+    const passo = piccolo ? 2 : 1, N = Math.ceil(+te.dataset.foto! / passo), foto: HTMLImageElement[] = [], u = (k: number) => `${te.dataset.base}s/${String(k * passo).padStart(3, '0')}.webp`;
     const carica = (k: number) => { const im = new Image(); im.decoding = 'async'; im.src = u(k); im.onload = () => im.decode().catch(() => {}).then(() => { ridai = true; vai(); }); foto[k] = im; };
-    carica(0); addEventListener('load', () => { const ord = [...Array(N).keys()].slice(1).sort((a, b) => (a % 4 ? 1 : 0) - (b % 4 ? 1 : 0)); ord.forEach(carica); });
+    carica(0); addEventListener('load', () => { const ord = [...Array(N).keys()].slice(1).sort((a, b) => (a % 6 ? 1 : 0) - (b % 6 ? 1 : 0)); ord.forEach(carica); });
     const pronta = (k: number) => { for (let s = 0; s < N; s++) for (const j of [k - s, k + s]) if (foto[j]?.complete && foto[j].naturalWidth) return foto[j]; return null; };
     const teli = [...te.querySelectorAll<HTMLCanvasElement>('.te-sipario')].map((c) => ({ c, x: c.getContext('2d')!, k: -1 }));
     const tela = (t: (typeof teli)[0], p: number) => { const k = Math.round(C(p) * (N - 1)); if (k === t.k && !ridai) return; const im = pronta(k); if (!im) return; t.k = k; const { c, x } = t, s = Math.max(c.width / im.naturalWidth, c.height / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s; x.clearRect(0, 0, c.width, c.height); x.drawImage(im, (c.width - w) / 2, (c.height - h) / 2, w, h); };
     // giorno e sera: prima si accende ciò che di sera è più luminoso
     const luci = [...te.querySelectorAll<HTMLCanvasElement>('.te-luce')].map((c) => { const m = piccolo && innerWidth * devicePixelRatio < 900; return creaLuce(c, (m ? c.dataset.am : c.dataset.a)!, (m ? c.dataset.bm : c.dataset.b)!, () => { ridai = true; vai(); }); });
     const luce = (o: NonNullable<(typeof luci)[0]>, t: number, z: number) => o.disegna(t, z, +o.c.dataset.f!);
-    const scene = [...te.querySelectorAll<HTMLElement>('.te-scena')].map((s) => ({ s, tipo: s.dataset.scena!, luce: luci.find((l) => l && s.contains(l.c)) ?? null, telo: teli.find((t) => s.contains(t.c)) ?? null, im: s.querySelector<HTMLElement>('.te-fermo > img:not(.te-riserva)'), frasi: [...s.querySelectorAll<HTMLElement>('.te-frase')], tit: s.querySelector<HTMLElement>('.te-titolo'), atto: s.querySelector<HTMLElement>('.te-atto'), fine: s.querySelector<HTMLElement>('.te-fine'), sc: s.querySelector<HTMLElement>('.te-scorri'), su: 0, alt: 1 }));
+    const scene = [...te.querySelectorAll<HTMLElement>('.te-scena')].map((s) => ({ s, tipo: s.dataset.scena!, luce: luci.find((l) => l && s.contains(l.c)) ?? null, telo: teli.find((t) => s.contains(t.c)) ?? null, im: s.querySelector<HTMLElement>('.te-fermo > img:not(.te-riserva)'), frasi: [...s.querySelectorAll<HTMLElement>('.te-frase')], tit: s.querySelector<HTMLElement>('.te-titolo'), atto: s.querySelector<HTMLElement>('.te-atto'), fine: s.querySelector<HTMLElement>('.te-fine'), sc: s.querySelector<HTMLElement>('.te-scorri'), giro: s.querySelector<HTMLElement>('.te-fermo > .te-360'), su: 0, alt: 1 }));
     const M = molla(12); M.porta(scrollY); let ridai = true, raf = 0, prima = 0;
     const misura = () => { const d = Math.min(devicePixelRatio || 1, piccolo ? 2 : 1.6); te.querySelectorAll('canvas').forEach((c) => { const w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } }); scene.forEach((e) => { const r = e.s.getBoundingClientRect(); e.su = r.top + scrollY; e.alt = r.height; }); ridai = true; vai(); };
     const disegna = () => { const y = M.x, H = innerHeight; for (const e of scene) { if (y + H < e.su - 80 || y > e.su + e.alt + 80) continue; const p = C((y - e.su) / Math.max(1, e.alt - H)), entra = C((y + H - e.su) / H);
-      if (e.tipo === 'apertura') { const ap = S(p, .05, .5); if (e.telo) { tela(e.telo, ap); e.telo.c.style.opacity = String(1 - S(p, .5, .58)); } if (e.luce) luce(e.luce, S(p, .62, .96) , 1.12 - .12 * S(p, 0, .7)); if (e.tit) { e.tit.style.opacity = String(1 - S(p, .05, .17)); e.tit.style.transform = `translateY(${-60 * S(p, .03, .2)}px)`; } if (e.sc) e.sc.style.opacity = String(1 - S(p, 0, .04)); }
+      if (e.tipo === 'apertura') { const ap = .13 + .87 * C(p / .52); if (e.giro) { const g = S(p, .6, .7); e.giro.style.opacity = String(g); e.giro.style.pointerEvents = g > .5 ? '' : 'none'; } if (e.telo) { tela(e.telo, ap); e.telo.c.style.opacity = String(1 - S(p, .55, .62)); } if (e.luce) luce(e.luce, S(p, .62, .96) , 1.12 - .12 * S(p, 0, .7)); if (e.tit) { e.tit.style.opacity = String(1 - S(p, .03, .13)); e.tit.style.transform = `translateY(${-60 * S(p, .03, .2)}px)`; } if (e.sc) e.sc.style.opacity = String(1 - S(p, 0, .04)); }
       if (e.tipo === 'luce') { if (e.luce) luce(e.luce, S(p, .25, .92), 1.1 - .1 * p); if (e.atto) { e.atto.style.opacity = String(S(entra, .7, 1)); } }
       if (e.tipo === 'lenta' && e.im) { e.im.style.transform = `scale(${1.16 - .16 * C((entra + p) / 2)})`; if (e.atto) e.atto.style.opacity = String(S(p, .05, .4)); }
       if (e.tipo === 'salita' && e.im) { const h = e.im.clientHeight; e.im.style.transform = `translateY(${-(h - H) * (1 - S(p, 0, .95))}px)`; if (e.atto) e.atto.style.opacity = String(S(p, .6, .85)); }
-      if (e.tipo === 'chiusura' && e.telo) { tela(e.telo, 1 - S(p, .02, .72)); if (e.fine) { const f = S(p, .66, .9); e.fine.style.opacity = String(f); e.fine.style.transform = `translateY(${30 * (1 - f)}px)`; e.fine.inert = f < .5; } }
+      if (e.tipo === 'chiusura' && e.telo) { tela(e.telo, 1 - .87 * C((p - .02) / .70)); if (e.fine) { const f = S(p, .66, .9); e.fine.style.opacity = String(f); e.fine.style.transform = `translateY(${30 * (1 - f)}px)`; e.fine.inert = f < .5; } }
       for (const f of e.frasi) { const a = +f.dataset.da!, b = +f.dataset.a!; f.style.opacity = String(S(p, a, a + .06) * (1 - S(p, b, b + .05))); }
     } ridai = false; };
     const giro = (ora: number) => { raf = 0; const dt = prima ? Math.min(.05, (ora - prima) / 1000) : .016; prima = ora; M.passo(scrollY, dt, .2); disegna(); if (!M.ferma) vai(); else prima = 0; };
@@ -119,6 +120,8 @@ const srcset = (n: string) => `${m(n)} 1100w, ${i(n)} 2000w`;
   .te-titolo { position: absolute; left: var(--pad); right: var(--pad); bottom: clamp(90px, 17vh, 190px); } .te-titolo h1 { font-size: clamp(56px, 11.4vw, 210px); line-height: .88; max-width: 9ch; } .te-titolo p { margin-top: clamp(16px, 3vh, 30px); font-size: 17px; }
   .te-scorri { position: absolute; left: var(--pad); bottom: 34px; font-size: 15px; opacity: .9; }
   .te-frase { position: absolute; z-index: 1; left: var(--pad); right: var(--pad); bottom: clamp(46px, 9vh, 100px); font-size: clamp(32px, 4.6vw, 82px); line-height: 1.02; max-width: 17ch; opacity: 0; z-index: 2; }
+  .te-360 { display: inline-flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 26px 0 20px; border: 0; border-radius: 99px; background: #e9b765; color: #1b0c0b; font-size: 16px; font-weight: 500; cursor: pointer; transition: background .2s; } .te-360:hover { background: #f3e9da; } .te-360:focus-visible { outline: 2px solid #e9b765; outline-offset: 4px; }
+  .te-fermo > .te-360 { position: absolute; z-index: 3; right: var(--pad); bottom: clamp(46px, 9vh, 100px); opacity: 0; } .te-atto .te-360 { margin-top: 26px; justify-self: start; } .te-quieto .te-fermo > .te-360 { opacity: 1; }
   .te-sala { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(50px, 8vw, 150px); padding: clamp(100px, 18vh, 220px) var(--pad); }
   .te-linea { font-size: clamp(30px, 3.5vw, 60px); line-height: 1.08; margin-bottom: clamp(26px, 4vh, 46px); } .te-dire p:not(.te-linea) { max-width: 58ch; line-height: 1.65; color: #dccfbd; } .te-dire p + p { margin-top: 1.1em; }
   .te-prog h2 { font-size: clamp(24px, 2vw, 34px); letter-spacing: -.02em; padding-bottom: 18px; } .te-prog ol { list-style: none; } .te-prog li { border-top: 1px solid rgba(243, 233, 218, .24); } .te-prog li:last-child { border-bottom: 1px solid rgba(243, 233, 218, .24); }

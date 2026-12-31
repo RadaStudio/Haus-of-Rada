@@ -10,9 +10,9 @@ const P = data.pianta;
   <div class="giro-segni"></div>
   <header><h2></h2><button type="button" class="giro-x" aria-label="Chiudi la vista a 360 gradi"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" aria-hidden="true"><path d="M2 2l14 14M16 2 2 16" /></svg></button></header>
   <p class="giro-stato" role="status"></p>
-  <div class="giro-pianta">
+  {P && <div class="giro-pianta">
     <svg viewBox={`0 0 ${P.w} ${P.h}`} role="group" aria-label="Pianta: tocca una stanza"><image href={`${data.base}pianta.webp`} width={P.w} height={P.h} /><g class="giro-stanze"></g><g class="giro-qui"><path d="M0 0 L-62 -108 A125 125 0 0 1 62 -108 Z" /><circle r="17" /></g></svg>
-  </div>
+  </div>}
   <label class="giro-ora"><span>Giorno</span><input type="range" min="0" max="100" value="0" aria-label="Dal giorno alla sera" /><span>Sera</span></label>
 </dialog>
 
@@ -28,12 +28,12 @@ const P = data.pianta;
 <script>
   import { creaGiro, type Segno } from '../../lib/giro';
   import type { StanzaCasa } from '../../lib/camminata';
-  const g = document.querySelector<HTMLDialogElement>('.giro')!, D = JSON.parse(g.dataset.giro!) as { stanze: Record<string, StanzaCasa>; base: string; pianta: { x: number; y: number; k: number }; didascalie: Record<string, string> };
+  const g = document.querySelector<HTMLDialogElement>('.giro')!, D = JSON.parse(g.dataset.giro!) as { stanze: Record<string, StanzaCasa>; base: string; pianta: { x: number; y: number; k: number } | null; didascalie: Record<string, string> };
   const q = <T extends Element>(s: string, r: ParentNode = g) => r.querySelector<T>(s)!;
   const mini = (u: string) => u.replace('/casa/', '/casa/m_'), GR = 180 / Math.PI;
   const segniEl = q<HTMLElement>('.giro-segni'), stato = q<HTMLElement>('.giro-stato'), ora = q<HTMLInputElement>('.giro-ora input'), qui = q<SVGGElement>('.giro-qui');
   let V: ReturnType<typeof creaGiro> | undefined, S = '', occupato = false, caricoSera = 0;
-  const PX = (p: number[]) => [D.pianta.x + D.pianta.k * p[0], D.pianta.y - D.pianta.k * p[1]];
+  const PX = (p: number[]) => !D.pianta ? [0, 0] : [D.pianta.x + D.pianta.k * p[0], D.pianta.y - D.pianta.k * p[1]];
   const url = (n: string) => `${D.base}360/${n}.webp`;
   const verso = (a: number[], b: number[]) => Math.atan2(b[0] - a[0], b[1] - a[1]) * GR;
 
@@ -45,10 +45,10 @@ const P = data.pianta;
     return out;
   }
   function intesta(k: string) {
-    S = k; const s = D.stanze[k]; q('h2').textContent = s.n; q('.giro-ora').classList.toggle('via', !s.sera); const [x, y] = PX(s.pos); qui.dataset.xy = `${x} ${y}`;
+    S = k; const s = D.stanze[k]; q('h2').textContent = s.n; q('.giro-ora').classList.toggle('via', !s.sera); if (!D.pianta) return; const [x, y] = PX(s.pos); qui.dataset.xy = `${x} ${y}`;
     q('.giro-stanze').querySelectorAll('g').forEach((e) => e.classList.toggle('su', e.dataset.s === k));
   }
-  let quiT = ''; const vista = (yaw: number) => { const t = `translate(${qui.dataset.xy}) rotate(${yaw.toFixed(1)})`; if (t !== quiT) qui.setAttribute('transform', quiT = t); };
+  let quiT = ''; const vista = (yaw: number) => { if (!D.pianta) return; const t = `translate(${qui.dataset.xy}) rotate(${yaw.toFixed(1)})`; if (t !== quiT) qui.setAttribute('transform', quiT = t); };
   // scarica in anticipo le stanze collegate, quando il browser è libero
   const viste = new Set<string>(); const anticipa = (k: string) => { const f = () => { for (const p of D.stanze[k].passi) { const u = url(D.stanze[p.a].giorno); if (!viste.has(u)) { viste.add(u); fetch(u, { priority: 'low' } as RequestInit).then((r) => r.blob()).catch(() => viste.delete(u)); } } }; if (!(navigator as any).connection?.saveData) setTimeout(f, 900); };
   const coppia = async (k: string) => { const s = D.stanze[k]; return Promise.all([V!.carica(url(s.giorno)), +ora.value > 0 && s.sera ? V!.carica(url(s.sera)) : null]); };
@@ -64,6 +64,7 @@ const P = data.pianta;
     try { const [[a, b]] = await Promise.all([coppia(k), V.versoPorta(verso(da, soglia))]); intesta(k); const s = D.stanze[k]; const v = verso(soglia, s.pos), d = Math.abs((((s.yaw - v) % 360) + 540) % 360 - 180); const e = segni(k); segniEl.classList.add('via'); await V.arriva(a, b, s.gira || d < 100 ? s.yaw : v, s.fov, e); segniEl.classList.remove('via'); anticipa(k); } catch { occupato = false; return entra(S); } occupato = false;
   }
   function stanze() {
+    if (!D.pianta) return;
     const G = q('.giro-stanze'); for (const [k, s] of Object.entries(D.stanze)) { const [x, y] = PX(s.pos), e = document.createElementNS('http://www.w3.org/2000/svg', 'g'); e.dataset.s = k; e.setAttribute('role', 'button'); e.setAttribute('tabindex', '0'); e.setAttribute('aria-label', s.n); e.innerHTML = `<circle cx="${x}" cy="${y}" r="52" fill="transparent"/><circle class="p" cx="${x}" cy="${y}" r="15"/>`; const f = () => { if (!occupato && k !== S) entra(k); }; e.addEventListener('click', f); e.addEventListener('keydown', (ev) => { if ((ev as KeyboardEvent).key === 'Enter') f(); }); G.append(e); }
   }
   ora.addEventListener('input', async () => { V?.notte(+ora.value / 100); g.style.setProperty('--n', String(+ora.value / 100)); const s = D.stanze[S]; if (V && !V.haSera() && s.sera && +ora.value > 0 && caricoSera === 0) { caricoSera = 1; const k = S; try { const t = await V.carica(url(s.sera)); if (k === S) V.sera(t); else V.via(t); } finally { caricoSera = 0; } } });

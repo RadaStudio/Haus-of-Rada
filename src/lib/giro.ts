@@ -2,13 +2,13 @@
 // Miscela giorno e sera, passa da una stanza all'altra e posiziona i pulsanti sulle porte e sugli oggetti.
 const VS = '#version 300 es\nin vec2 p;out vec2 q;void main(){q=p;gl_Position=vec4(p,0.,1.);}';
 const FS = `#version 300 es
-precision highp float;in vec2 q;out vec4 o;uniform sampler2D a,b,c;uniform float n,m,t,r,y,x,z;
-vec2 dove(float t){vec3 d=normalize(vec3(q.x*t*r,q.y*t,1.));float s=sin(x),k=cos(x);d=vec3(d.x,d.y*k+d.z*s,d.z*k-d.y*s);
+precision highp float;in vec2 q;out vec4 o;uniform sampler2D a,b,c;uniform float n,m,t,r,y,x,z,h;
+vec2 dove(float t){vec3 d=normalize(vec3(q.x*t*r,q.y*t+h,1.));float s=sin(x),k=cos(x);d=vec3(d.x,d.y*k+d.z*s,d.z*k-d.y*s);
 float s2=sin(y),k2=cos(y);d=vec3(d.x*k2+d.z*s2,d.y,d.z*k2-d.x*s2);
 return vec2(.5+atan(d.x,d.z)/6.2831853,.5-asin(clamp(d.y,-1.,1.))/3.1415927);}
 void main(){vec2 u=dove(t);
 vec3 g=texture(a,u).rgb;if(n>0.)g=mix(g,texture(b,u).rgb,n);if(m<1.)g=mix(texture(c,dove(z)).rgb,g,m);o=vec4(g,1.);}`;
-const R = Math.PI / 180;
+const R = Math.PI / 180, GIU = -.07;  // inquadratura un poco più bassa senza inclinare la camera: le verticali restano dritte
 export type Segno = { el: HTMLElement; yaw: number; alt: number; ok?: boolean };
 
 export function creaGiro(cv: HTMLCanvasElement, onVista: (yaw: number) => void) {
@@ -18,11 +18,11 @@ export function creaGiro(cv: HTMLCanvasElement, onVista: (yaw: number) => void) 
   const pr = gl.createProgram()!; gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const lp = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
-  const U = Object.fromEntries('abcnmtryxz'.split('').map((k) => [k, gl.getUniformLocation(pr, k)]));
+  const U = Object.fromEntries('abcnmtryxzh'.split('').map((k) => [k, gl.getUniformLocation(pr, k)]));
   gl.uniform1i(U.a, 0); gl.uniform1i(U.b, 1); gl.uniform1i(U.c, 2);
   const MAX = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
   const vuota = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, vuota); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([28, 24, 18]));
-  let A = vuota, B = vuota, C = vuota, notte = 0, misto = 1, yaw = 0, alt = 0, fov = 78, fovC = 78, vy = 0, va = 0, mira = 0, miraA = 0, attivo = false, sporco = true;
+  let A = vuota, B = vuota, C = vuota, notte = 0, misto = 1, yaw = 0, alt = 0, fov = 78, fovC = 78, vy = 0, va = 0, mira = 0, miraA = 0, attivo = false, sporco = true, dritto: null | { t: number; h: number } = null;
   let segni: Segno[] = [], anim: null | { t0: number; d: number; f: (e: number) => void; fine?: () => void } = null;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // se la scheda grafica non tiene il passo la definizione scende un po' durante il movimento e torna piena da fermi
@@ -64,12 +64,12 @@ export function creaGiro(cv: HTMLCanvasElement, onVista: (yaw: number) => void) 
     if (!sporco || !w) return; sporco = false;
     gl!.viewport(0, 0, w, h);
     [A, B, C].forEach((t, i) => { gl!.activeTexture(gl!.TEXTURE0 + i); gl!.bindTexture(gl!.TEXTURE_2D, t); });
-    const t = Math.tan(vfov(fov) * R / 2), r = w / h; gl!.uniform1f(U.z, misto < 1 ? Math.tan(vfov(fovC) * R / 2) : t);
+    const sposta = dritto ? dritto.h : GIU, t = dritto ? dritto.t : Math.tan(vfov(fov) * R / 2), r = w / h; gl!.uniform1f(U.h, sposta); gl!.uniform1f(U.z, misto < 1 ? Math.tan(vfov(fovC) * R / 2) : t);
     gl!.uniform1f(U.n, B === vuota ? 0 : notte); gl!.uniform1f(U.m, misto); gl!.uniform1f(U.t, t); gl!.uniform1f(U.r, r); gl!.uniform1f(U.y, yaw * R); gl!.uniform1f(U.x, alt * R);
     gl!.drawArrays(gl!.TRIANGLES, 0, 3);
     for (const s of segni) {
       const a = (s.yaw - yaw) * R, e = s.alt * R, X = Math.sin(a) * Math.cos(e), Y0 = Math.sin(e), Z0 = Math.cos(a) * Math.cos(e), p = alt * R;
-      const Z = Z0 * Math.cos(p) + Y0 * Math.sin(p), Y = Y0 * Math.cos(p) - Z0 * Math.sin(p), px = X / Z / t / r, py = Y / Z / t, ok = Z > .05 && Math.abs(px) < 1.05 && Math.abs(py) < 1.05;
+      const Z = Z0 * Math.cos(p) + Y0 * Math.sin(p), Y = Y0 * Math.cos(p) - Z0 * Math.sin(p), px = X / Z / t / r, py = (Y / Z - sposta) / t, ok = Z > .05 && Math.abs(px) < 1.05 && Math.abs(py) < 1.05;
       if (s.ok !== ok) { s.ok = ok; s.el.classList.toggle('fuori', !ok); } if (ok) s.el.style.transform = `translate3d(${((px * .5 + .5) * L).toFixed(2)}px,${((.5 - py * .5) * H).toFixed(2)}px,0) translate(-50%,-50%)`;
     }
     onVista(yaw);
@@ -91,10 +91,10 @@ export function creaGiro(cv: HTMLCanvasElement, onVista: (yaw: number) => void) 
     carica, via,
     avvia() { if (!attivo) { attivo = true; sporco = true; prima = performance.now(); misura(); requestAnimationFrame(disegna); } }, ferma() { attivo = false; },
     // entra direttamente in una stanza
-    entra(t: WebGLTexture, tb: WebGLTexture | null, y: number, f: number, s: Segno[]) { via(A); via(B); A = t; B = tb ?? vuota; misto = 1; yaw = y; alt = -4; fov = fovM = f; segni = s; vy = va = 0; sporco = true; const f0 = f + 14; return anima(1100, (e) => { fov = f0 + (f - f0) * arrivo(e); }); },
+    entra(t: WebGLTexture, tb: WebGLTexture | null, y: number, f: number, s: Segno[]) { via(A); via(B); A = t; B = tb ?? vuota; misto = 1; yaw = y; alt = 0; fov = fovM = f; segni = s; vy = va = 0; sporco = true; const f0 = f + 14; return anima(1100, (e) => { fov = f0 + (f - f0) * arrivo(e); }); },
     // cammina: gira verso la porta e avanza; se la stanza dopo non è ancora pronta continua ad avvicinarsi piano
     versoPorta(y: number) { const y0 = yaw, y1 = giro(yaw, y), a0 = alt, f0 = fov, D = 760; segni = []; vy = va = 0; let ok!: () => void; const p = new Promise<void>((q) => (ok = q));
-      anim = { t0: performance.now(), d: calm ? 1 : D * 12, f: (w) => { const u = w * 12, e = calm ? 1 : Math.min(1, u); const z = dolce(e); yaw = y0 + (y1 - y0) * z; alt = a0 * (1 - z) - 4 * z; fov = f0 * (1 - .34 * e * e - (u > 1 ? .16 * (1 - Math.exp(-(u - 1) * .9)) : 0)); if (u >= 1 || calm) ok(); } }; return p; },
+      anim = { t0: performance.now(), d: calm ? 1 : D * 12, f: (w) => { const u = w * 12, e = calm ? 1 : Math.min(1, u); const z = dolce(e); yaw = y0 + (y1 - y0) * z; alt = a0 * (1 - z); fov = f0 * (1 - .34 * e * e - (u > 1 ? .16 * (1 - Math.exp(-(u - 1) * .9)) : 0)); if (u >= 1 || calm) ok(); } }; return p; },
     // arriva: la stanza di prima continua a venire incontro mentre sfuma, quella nuova si apre nello stesso verso
     arriva(t: WebGLTexture, tb: WebGLTexture | null, y: number, f: number, s: Segno[]) {
       via(C); C = B !== vuota && notte > .5 ? B : A; if (C === B) via(A); else via(B); A = t; B = tb ?? vuota; misto = 0; fovC = fov; fovM = f; const y0 = yaw, y1 = giro(yaw, y), f0 = fov, f1 = Math.min(104, f + 18); fov = f1;
@@ -102,7 +102,10 @@ export function creaGiro(cv: HTMLCanvasElement, onVista: (yaw: number) => void) 
     },
     sera(t: WebGLTexture | null) { via(B); B = t ?? vuota; sporco = true; }, haSera: () => B !== vuota,
     // sguardo guidato da fuori (apertura che segue lo scorrimento)
-    guarda(y: number, a: number, f: number) { yaw = y; alt = a; fov = fovM = f; vy = va = 0; anim = null; sporco = true; },
+    guarda(y: number, a: number, f: number) { yaw = y; alt = a + 4; fov = fovM = f; vy = va = 0; anim = null; sporco = true; },
+    // come sopra, ma con la camera in piano e l'inquadratura decentrata: le verticali restano dritte. t = mezza altezza, h = spostamento
+    inquadra(y: number, t: number, h: number) { yaw = y; alt = 0; dritto = { t, h }; vy = va = 0; anim = null; sporco = true; },
+    mezza: (f: number) => Math.tan(vfov(f) * R / 2),
     notte(v: number) { notte = v; sporco = true; },
     ridisegna() { sporco = true; },
   };
