@@ -1,4 +1,7 @@
 ---
+import PJ from '../lib/pacchi.json';
+import type { Pacchi } from '../lib/sequenza';
+const PACCHI = PJ as unknown as Record<string, Pacchi>;
 // Storia di un oggetto (Journal, serie Oggetti). L'oggetto vive in una stanza: scorrendo cala la sera e si accende la luce;
 // poi si smonta pezzo per pezzo, si racconta, cambia colore e si trova dove comprarlo.
 import sharp from 'sharp';
@@ -9,7 +12,7 @@ interface Props { o: Oggetto }
 const { o } = Astro.props;
 const next = OGGETTI[(OGGETTI.findIndex((x) => x.slug === o.slug) + 1) % OGGETTI.length];
 const ext = (u: string) => /^https?:/.test(u), S = `/img/oggetti/scene/${o.slug}`, D3 = `/img/oggetti/3d/${o.slug}/`;
-const frames = o.seq ? Array.from({ length: o.seq }, (_, k) => `/img/oggetti/smonta/${o.slug}/${String(k).padStart(3, '0')}.webp`) : [];
+const frames = o.seq ? PACCHI[o.slug] : null, SB = `/img/oggetti/smonta/${o.slug}/`, vert = PACCHI[`${o.slug}-v`] ?? null;
 const ratio = async (src: string) => { try { const m = await sharp(`public${src}`).metadata(); return m.width! / m.height!; } catch { return 1.4; } };
 const foto = await Promise.all((o.foto ?? []).map(async (f) => ({ ...f, r: await ratio(f.src) })));
 const fascia = foto[0], resto = foto.slice(1), frase = o.manifesto?.t.replace(/\s*\[\d\]/g, '').replace(/\s+([,:.])/g, '$1');
@@ -29,10 +32,10 @@ const fascia = foto[0], resto = foto.slice(1), frase = o.manifesto?.t.replace(/\
     <dl>{o.scheda.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
   </section>
 
-  {frames.length > 0 ? (
-    <section class="sq" aria-label={o.anatomia.titolo} data-frames={JSON.stringify(frames)} data-soglie={JSON.stringify(o.anatomia.soglie ?? [])}>
+  {frames ? (
+    <section class="sq" aria-label={o.anatomia.titolo} data-frames={JSON.stringify(frames)} data-vert={vert ? JSON.stringify(vert) : undefined} data-base={SB} data-soglie={JSON.stringify(o.anatomia.soglie ?? [])}>
       <div class="sq-in">
-        <canvas class="sq-cv" aria-hidden="true"></canvas><img class="sq-first" src={frames[0]} alt="" loading="lazy" />
+        <canvas class="sq-cv" aria-hidden="true"></canvas><img class="sq-first" src={`${SB}prima.webp`} alt="" loading="lazy" />
         <div class="sq-txt"><h2 class:list={[o.anatomia.titolo.length > 24 && 'lungo']}>{o.anatomia.titolo}</h2><p>{o.anatomia.testo}</p></div>
         <ol class="sq-parti">{o.anatomia.parti.map((p) => <li>{p}</li>)}</ol>
       </div>
@@ -83,6 +86,7 @@ const fascia = foto[0], resto = foto.slice(1), frase = o.manifesto?.t.replace(/\
 </article>
 
 <script>
+  import { sequenza, vicina, type Pacchi } from '../lib/sequenza';
   import { molla } from '../lib/molla';
   import { creaLuce } from '../lib/luce';
   const C = (x: number) => Math.max(0, Math.min(1, x)), L = (x: number, a: number, b: number) => { const t = C((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -95,10 +99,10 @@ const fascia = foto[0], resto = foto.slice(1), frase = o.manifesto?.t.replace(/\
   // anatomia: fotogrammi su canvas
   const sq = so.querySelector<HTMLElement>('.sq'); let anat = () => {};
   if (sq) {
-    const U: string[] = JSON.parse(sq.dataset.frames!), T: number[] = JSON.parse(sq.dataset.soglie!), cv = sq.querySelector<HTMLCanvasElement>('.sq-cv')!, x = cv.getContext('2d')!, im: HTMLImageElement[] = [], voci = [...sq.querySelectorAll('li')]; let last = -1, via = false;
-    const carica = () => { if (via) return; via = true; U.forEach((u, k) => { const i = new Image(); i.decoding = 'async'; i.src = u; i.onload = () => i.decode().catch(() => {}).then(() => { last = -1; vai(); }); im[k] = i; }); }; new IntersectionObserver((e) => e.some((z) => z.isIntersecting) && carica(), { rootMargin: '150% 0px' }).observe(sq);
-    anat = () => { const r = sq.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return; const p = fermo ? .5 : prog(sq), k = Math.round(p * (U.length - 1)), n = voci.length, a = T.length === n ? T.filter((z) => p >= z).length - 1 : Math.min(n - 1, Math.floor(C((p - .06) / .62) * n)); voci.forEach((v, i) => { v.classList.toggle('on', p > .05 && i <= a); v.classList.toggle('cur', p > .05 && p < .8 && i === a); });
-      const d = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; last = -1; } if (k === last) return; let f: HTMLImageElement | null = null; for (let s = 0; s < U.length && !f; s++) for (const j of [k - s, k + s]) if (im[j]?.complete && im[j].naturalWidth) { f = im[j]; break; } if (!f) return; last = k; sq.classList.add('ready'); const s = Math.max(w / f.naturalWidth, h / f.naturalHeight), fw = f.naturalWidth * s, fh = f.naturalHeight * s; x.clearRect(0, 0, w, h); x.drawImage(f, (w - fw) / 2, (h - fh) / 2, fw, fh); };
+    const V = sq.dataset.vert && matchMedia('(max-width: 860px) and (orientation: portrait)').matches, U: Pacchi = JSON.parse((V ? sq.dataset.vert : sq.dataset.frames)!), T: number[] = JSON.parse(sq.dataset.soglie!), cv = sq.querySelector<HTMLCanvasElement>('.sq-cv')!, x = cv.getContext('2d')!, voci = [...sq.querySelectorAll('li')]; let im: HTMLImageElement[] = [], last = -1, via = false;
+    const carica = () => { if (via) return; via = true; im = sequenza(sq.dataset.base! + (V ? 'v' : ''), U, () => { last = -1; vai(); }); }; new IntersectionObserver((e) => e.some((z) => z.isIntersecting) && carica(), { rootMargin: '150% 0px' }).observe(sq);
+    anat = () => { const r = sq.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return; const p = fermo ? .5 : prog(sq), k = Math.round(p * (U.n - 1)), n = voci.length, a = T.length === n ? T.filter((z) => p >= z).length - 1 : Math.min(n - 1, Math.floor(C((p - .06) / .62) * n)); voci.forEach((v, i) => { v.classList.toggle('on', p > .05 && i <= a); v.classList.toggle('cur', p > .05 && p < .8 && i === a); });
+      const d = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; last = -1; } if (k === last) return; const f = vicina(im, k, U.n); if (!f) return; last = k; sq.classList.add('ready'); const s = Math.max(w / f.naturalWidth, h / f.naturalHeight), fw = f.naturalWidth * s, fh = f.naturalHeight * s; x.clearRect(0, 0, w, h); x.drawImage(f, (w - fw) / 2, (h - fh) / 2, fw, fh); };
   }
   // colori
   const va = so.querySelector<HTMLElement>('.va:not(.va-solo)'); if (va) { const B = [...va.querySelectorAll<HTMLButtonElement>('button')], I = [...va.querySelectorAll('img')], n = va.querySelector('.va-nome')!; B.forEach((b, k) => b.addEventListener('click', () => { B.forEach((z, j) => z.setAttribute('aria-pressed', String(j === k))); I.forEach((z, j) => z.classList.toggle('on', j === k)); n.textContent = b.dataset.n!; va.style.setProperty('--c', b.dataset.c!); })); }

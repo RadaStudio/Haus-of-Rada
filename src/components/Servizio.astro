@@ -16,12 +16,12 @@ const src = (k: string) => `${B}${F[k].f}.webp`, set = (k: string) => `${B}m_${F
 
   {s.luoghi.map((l, n) => (
     <section class:list={['lu', { 'lu-b': n % 2 }]} id={l.id} style={`--f:${l.fondo};--i:${l.inchiostro};--c:${l.accento}`} aria-label={l.nome}>
-      <figure class="lu-apre"><img src={src(l.apre)} srcset={set(l.apre)} sizes="100vw" alt={F[l.apre].alt} loading="lazy" /><figcaption><h2>{l.idea}</h2></figcaption></figure>
+      <figure class="lu-apre"><img src={src(l.apre)} srcset={set(l.apre)} sizes="(max-width: 860px) 82vw, 100vw" alt={F[l.apre].alt} loading="lazy" /><figcaption><h2>{l.idea}</h2></figcaption></figure>
       <div class="lu-corpo">
         <dl class="lu-dati"><div><dt>{l.tipo}</dt><dd>{l.nome}</dd></div><div><dt>Dove</dt><dd>{l.dove}</dd></div><div><dt>Quando</dt><dd>{l.anno}</dd></div><div><dt>Chi</dt><dd>{l.chi}</dd></div></dl>
         <div class="lu-testo">{l.testo.map((t) => <p>{t}</p>)}</div>
       </div>
-      <div class="lu-foto">{l.foto.map((k) => <figure style={`--r:${F[k].w / F[k].h}`}><img src={src(k)} srcset={set(k)} sizes="(max-width: 860px) 100vw, 60vw" width={F[k].w} height={F[k].h} alt={F[k].alt} loading="lazy" /><figcaption>{F[k].alt}</figcaption></figure>)}</div>
+      <div class="lu-foto">{l.foto.map((k) => <figure style={`--r:${F[k].w / F[k].h}`}><img src={src(k)} srcset={set(k)} sizes="(max-width: 860px) 82vw, 60vw" width={F[k].w} height={F[k].h} alt={F[k].alt} loading="lazy" /><figcaption>{F[k].alt}</figcaption></figure>)}</div>
       <div class="lu-fine">
         <div class="lu-guarda"><h3>Da guardare</h3><ul>{l.guarda.map(([a, b]) => <li><b>{a}</b><span>{b}</span></li>)}</ul></div>
         <div class="lu-porta"><p>{l.porta}</p>
