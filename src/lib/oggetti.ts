@@ -296,7 +296,7 @@ export const OGGETTI: Oggetto[] = [
       { src: '/img/oggetti/foto/wassily/25.jpg', alt: 'In cuoio naturale, al museo', credito: 'Tim Evanson', url: 'https://commons.wikimedia.org/wiki/File:B3_chair_-_Marcel_Breuer_(27986822589).jpg', licenza: 'CC BY-SA 2.0' },
       { src: '/img/oggetti/foto/wassily/20.jpg', alt: 'Due Wassily al Museo Numantino di Soria', credito: 'MiguelAlanCS', url: 'https://commons.wikimedia.org/wiki/File:Sillas_Wassily_20211201_180743.jpg', licenza: 'CC BY-SA 4.0' },
     ],
-    inCasa: { img: G + 'wassily-in-green-life.jpg', didascalia: 'Pelle nera nell’angolo del living, accanto allo USM', progetto: 'Green Life, Monza', url: GL },
+    inCasa: { img: G + 'wassily-in-green-life.jpg', didascalia: 'Pelle nera nell’angolo del living, accanto alla madia di USM Haller', progetto: 'Green Life, Monza', url: GL },
     attacco: 'Nel 1925 Marcel Breuer ha ventitré anni, dirige la falegnameria del Bauhaus e ha appena comprato una bicicletta. Guarda il manubrio: se il tubo d’acciaio si può piegare così, si può piegare anche in una poltrona.',
     scheda: [['Designer', 'Marcel Breuer'], ['Produttore', 'Knoll (dal 1968)'], ['Anno', '1925'], ['Nome originale', 'Modello B3'], ['Misure', 'L 79 · P 69 · H 73 cm'], ['Materiali', 'Tubo d’acciaio cromato, cinghie in pelle']],
     capitoli: [
@@ -371,7 +371,7 @@ export const OGGETTI: Oggetto[] = [
       { n: 'Bronzo satinato', hex: '#8A6A45', img: '/img/oggetti/3d/atollo/var/bronzo-satinato.webp' },
       { n: 'Oro satinato', hex: '#C9A464', img: '/img/oggetti/3d/atollo/var/oro-satinato.webp' },
     ],
-    inCasa: { img: G + 'atollo-in-green-life.jpg', didascalia: 'Nera lucida sullo USM verde, accanto alla TV', progetto: 'Green Life, Monza', url: GL },
+    inCasa: { img: G + 'atollo-in-green-life.jpg', didascalia: 'Nera lucida sulla madia verde di USM Haller, accanto alla TV', progetto: 'Green Life, Monza', url: GL },
     attacco: 'Un cilindro, un cono e una semisfera, messi uno sopra l’altro come in un esercizio di geometria. Vico Magistretti li ha montati nel 1977 e ha ridisegnato l’idea stessa di lampada da tavolo.',
     scheda: [['Designer', 'Vico Magistretti'], ['Produttore', 'Oluce, Milano'], ['Anno', '1977'], ['Premio', 'Compasso d’Oro 1979'], ['Misure', '238: Ø 25 · H 35 cm · 239: Ø 38 · H 50 cm · 233: Ø 50 · H 70 cm'], ['Luce', '2 lampadine E27 sotto la cupola'], ['Materiali', 'Alluminio verniciato']],
     capitoli: [
