@@ -1,15 +1,15 @@
 ---
+import PJ from '../../lib/pacchi.json';
 import { VERTICALE } from '../../lib/telefono';
 // Borgo Villa Arconati: la pagina è una serata a teatro. Il sipario (sequenza 3D) si apre scorrendo,
 // cala la sera (due render con la stessa inquadratura, miscelati in WebGL: prima si accendono i lumi), le sale sono gli atti.
 interface Props { titolo: string; linea: string; concept: string[]; natura: { k: string; t: string }[]; luogo: string; anno?: string; tipo: string }
 const { titolo, linea, concept, natura, luogo, anno, tipo } = Astro.props;
 const B = '/img/progetti/borgo-villa-arconati/teatro/', i = (n: string) => `${B}${n}.webp`, m = (n: string) => `${B}m_${n}.webp`, v = (n: string) => `${B}t_${n}.webp`;
-const FOTO = 72;
 const PROGRAMMA: [string, string, string][] = [['Prologo', 'La hall, sotto le volte', 'prologo'], ['Atto primo', 'Il lounge bar, al tramonto', 'atto-primo'], ['Atto secondo', 'La cena, con il pianoforte', 'atto-secondo'], ['Intervallo', 'Al banco dello chef', 'intervallo'], ['Atto terzo', 'Lo spettacolo, sui gradoni', 'atto-terzo'], ['Dopo teatro', 'L’enoteca e la sala degustazione', 'dopo-teatro']];
 const srcset = (n: string) => `${m(n)} 1100w, ${i(n)} 2000w`;
 ---
-<div class="te" data-base={B} data-foto={FOTO}>
+<div class="te" data-base={B} data-sipario={JSON.stringify((PJ as any).sipario)}>
   <section class="te-apre te-scena" data-scena="apertura" style="--h:430" aria-label={titolo}>
     <div class="te-fermo">
       <picture><source media={VERTICALE} srcset={v('02')} /><img class="te-riserva" src={i('02')} alt="Il ristorante-teatro: tavoli sui gradoni tra pilastri in mattone e sipari in velluto bordeaux" /></picture>
@@ -78,6 +78,7 @@ const srcset = (n: string) => `${m(n)} 1100w, ${i(n)} 2000w`;
 
 <script>
   import { molla } from '../../lib/molla';
+  import { sequenza, vicina, type Pacchi } from '../../lib/sequenza';
   import { creaLuce } from '../../lib/luce';
   import { VERTICALE } from '../../lib/telefono';
   const fermo = matchMedia('(prefers-reduced-motion: reduce)').matches, C = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), S = (x: number, a: number, b: number) => { const t = C((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -86,10 +87,9 @@ const srcset = (n: string) => `${m(n)} 1100w, ${i(n)} 2000w`;
   addEventListener('scroll', barra, { passive: true }); barra();
   if (fermo) te.classList.add('te-quieto'); else {
     // il sipario: una sola sequenza per apertura e chiusura
-    const passo = piccolo ? 2 : 1, N = Math.ceil(+te.dataset.foto! / passo), foto: HTMLImageElement[] = [], u = (k: number) => `${te.dataset.base}s/${String(k * passo).padStart(3, '0')}.webp`;
-    const carica = (k: number) => { const im = new Image(); im.decoding = 'async'; im.src = u(k); im.onload = () => im.decode().catch(() => {}).then(() => { ridai = true; vai(); }); foto[k] = im; };
-    carica(0); addEventListener('load', () => { const ord = [...Array(N).keys()].slice(1).sort((a, b) => (a % 6 ? 1 : 0) - (b % 6 ? 1 : 0)); ord.forEach(carica); });
-    const pronta = (k: number) => { for (let s = 0; s < N; s++) for (const j of [k - s, k + s]) if (foto[j]?.complete && foto[j].naturalWidth) return foto[j]; return null; };
+    // su telefono bastano i primi due pacchetti, cioè un fotogramma sì e uno no
+    const I: Pacchi = JSON.parse(te.dataset.sipario!), passo = piccolo ? 2 : 1, N = Math.ceil(I.n / passo); if (piccolo) I.p = I.p.slice(0, 2).map((g) => g.map(([k, l]) => [k / 2, l] as [number, number]));
+    const foto = sequenza(`${te.dataset.base}s/`, I, () => { ridai = true; vai(); }), pronta = (k: number) => vicina(foto, k, N);
     const teli = [...te.querySelectorAll<HTMLCanvasElement>('.te-sipario')].map((c) => ({ c, x: c.getContext('2d')!, k: -1 }));
     const tela = (t: (typeof teli)[0], p: number) => { const k = Math.round(C(p) * (N - 1)); if (k === t.k && !ridai) return; const im = pronta(k); if (!im) return; t.k = k; const { c, x } = t, s = Math.max(c.width / im.naturalWidth, c.height / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s; x.clearRect(0, 0, c.width, c.height); x.drawImage(im, (c.width - w) / 2, (c.height - h) / 2, w, h); };
     // giorno e sera: prima si accende ciò che di sera è più luminoso
