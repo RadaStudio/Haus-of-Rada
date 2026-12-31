@@ -30,7 +30,7 @@ export type Oggetto = {
   fonti: Link[];
   // nuovo racconto: oggetto 3D, manifesto con immagini, foto con licenza libera, varianti di colore
   hero?: string;                                   // immagine d'apertura scontornata (render 3D)
-  seq?: number;                                    // fotogrammi della sequenza 3D in /img/oggetti/3d/<slug>/
+  seq?: number;                                    // fotogrammi della sequenza in /img/oggetti/smonta/<slug>/
   manifesto?: { t: string; img: string[] };       // frase con segnaposto [0], [1]… per le immagini
   foto?: { src: string; alt: string; credito: string; url?: string; licenza?: string }[];  // 0-1: fasce a tutta pagina, poi galleria
   varianti?: { n: string; hex: string; img: string }[];
@@ -54,7 +54,7 @@ export const OGGETTI: Oggetto[] = [
     fondo: '#F3E6D8',
     inchiostro: '#2A1A12',
     img: '/img/progetti/green-life/pezzi/ph5.webp',
-    seq: 60,
+    seq: 40,
     hero: '/img/oggetti/3d/ph-5/var/hues-of-orange-hero.webp',
     manifesto: { t: 'Una tazza, una ciotola e un piattino impilati, perché la luce arrivi sul tavolo e mai negli occhi.', img: [] },
     foto: [
@@ -100,7 +100,7 @@ export const OGGETTI: Oggetto[] = [
       { a: '2017', t: 'PH 5 Mini, Ø 30 cm' },
       { a: '2018', t: 'Le nuove sfumature per i 60 anni' },
     ],
-    anatomia: { titolo: 'Come funziona: la luce rimbalza, non abbaglia', testo: 'Scorri: i paralumi si separano e mostrano il percorso della luce. Nessun punto di vista lascia vedere la lampadina.', parti: ['Calotta superiore', 'Paralume grande', 'Paralume inferiore', 'Anelli riflettenti interni', 'Disco antiabbagliamento colorato', 'Lampadina, sempre nascosta'] },
+    anatomia: { titolo: 'Come funziona: la luce rimbalza, non abbaglia', testo: 'Scorri: i paralumi si separano e mostrano il percorso della luce. Nessun punto di vista lascia vedere la lampadina.', parti: ['Calotta superiore', 'Paralume grande', 'Paralume inferiore', 'Anelli riflettenti interni', 'Disco antiabbagliamento colorato', 'Lampadina, sempre nascosta'], soglie: [0.05, 0.12, 0.19, 0.26, 0.33, 0.41] },
     doveLoTrovi: [
       { k: 'MoMA, New York', t: 'La PH 5 del 1958 è nella collezione di architettura e design, dono del produttore.', url: 'https://www.moma.org/collection/works/3219' },
       { k: 'Le case danesi', t: 'In Danimarca è così diffusa da essere considerata la lampada di casa per eccellenza sopra il tavolo da pranzo.', url: 'https://www.finnishdesignshop.com/design-stories/classic/poul-henningsen-master-of-soft-light' },
@@ -138,7 +138,7 @@ export const OGGETTI: Oggetto[] = [
     fondo: '#E6E8DC',
     inchiostro: '#1E2416',
     img: '/img/progetti/green-life/pezzi/usm.webp',
-    seq: 48,
+    seq: 34,
     hero: '/img/oggetti/3d/usm-haller/var/verde-oliva-hero.webp',
     manifesto: { t: 'Una sfera, un tubo, un pannello: dal 1965, con tre pezzi si costruisce tutto, dagli uffici di una banca parigina al soggiorno di casa.', img: [] },
     varianti: [
@@ -170,7 +170,7 @@ export const OGGETTI: Oggetto[] = [
       { a: '1969', t: '600 postazioni per la banca Rothschild' },
       { a: '1988', t: 'Riconosciuto opera d’arte applicata' },
     ],
-    anatomia: { titolo: 'Tre elementi, nessuna vite a vista', testo: 'Scorri: la sfera, i tubi e i pannelli si avvicinano fino a diventare la madia di Green Life.', parti: ['Sfera cromata, il nodo', 'Tubi in acciaio cromato', 'Pannelli in lamiera verniciata', 'Ante a ribalta con serratura', 'Piedini regolabili'] },
+    anatomia: { titolo: 'Tre elementi, nessuna vite a vista', testo: 'Scorri: escono le ante, poi i pannelli, e resta il telaio di tubi e sfere. Alla fine si rimonta.', parti: ['Ante a ribalta con serratura', 'Pannelli in lamiera verniciata', 'Tubi in acciaio cromato', 'Sfera cromata, il nodo', 'Piedini regolabili'], soglie: [0.05, 0.16, 0.30, 0.36, 0.42] },
     doveLoTrovi: [
       { k: 'MoMA, New York', t: 'Il sistema è nella collezione del museo.', url: 'https://usm.com/en/stories/creative-since-1965' },
       { k: 'Bibliothèque nationale de France, Parigi', t: 'Gli uffici della biblioteca di Dominique Perrault sono arredati con USM.', url: 'https://www.usm.com/en-uk/about/our-story' },
@@ -207,7 +207,7 @@ export const OGGETTI: Oggetto[] = [
     fondo: '#EEE7DC',
     inchiostro: '#151413',
     img: '/img/progetti/green-life/pezzi/tucroma.webp',
-    seq: 48,
+    seq: 34,
     hero: '/img/oggetti/3d/tucroma/var/pelle-nera-hero.webp',
     varianti: [
       { n: 'Pelle nera', hex: '#1A1A1A', img: '/img/oggetti/3d/tucroma/var/pelle-nera.webp' },
@@ -274,7 +274,7 @@ export const OGGETTI: Oggetto[] = [
     fondo: '#E8E3DA',
     inchiostro: '#1C1C1B',
     hero: '/img/oggetti/foto/wassily/scontornata.webp',
-    seq: 48,
+    seq: 34,
     varianti: [
       { n: 'Pelle nera', hex: '#151515', img: '/img/oggetti/3d/wassily/var/pelle-nera.webp' },
       { n: 'Pelle bianca', hex: '#EEE9E0', img: '/img/oggetti/3d/wassily/var/pelle-bianca.webp' },
@@ -350,7 +350,7 @@ export const OGGETTI: Oggetto[] = [
     colore: '#A8743A',
     fondo: '#ECE6DC',
     inchiostro: '#141414',
-    seq: 60,
+    seq: 40,
     hero: '/img/oggetti/3d/atollo/var/nero-hero.webp',
     manifesto: { t: 'Un cilindro, un cono, una semisfera: tre solidi che, quando si accendono, diventano un’isola di luce.', img: [] },
     foto: [
