@@ -3,8 +3,6 @@ import { tel, VERTICALE } from '../lib/telefono';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import HeroLuce from '../components/home/HeroLuce.astro';
 import Vetrina from '../components/home/Vetrina.astro';
-import Visita from '../components/home/Visita.astro';
-import Cantiere from '../components/home/Cantiere.astro';
 import Casa from '../components/home/Casa.astro';
 import Servizi from '../components/home/Servizi.astro';
 import Mensola from '../components/Mensola.astro';
@@ -21,11 +19,9 @@ const storie = (await getCollection('journal', ({ data }) => !data.bozza && !dat
 <BaseLayout transparentNav={true}>
   <HeroLuce />
   <Vetrina />
-  <Visita />
   <Casa />
   <Servizi />
   <section class="frase"><img {...tel('/img/home/manifesto.webp', '42vw')} alt="Il divano di Green Life verso il terrazzo" width="1440" height="2560" loading="lazy" decoding="async" /><p set:html={accentDuo(home.manifestoStatement)}></p></section>
-  <Cantiere />
   <Mensola titolo={home.oggettiTitolo} testo={home.oggettiTesto} />
   <section class="jr">
     <div class="jr-testa"><h2>{home.journalHeading}</h2><a href="/journal">{home.journalCta}</a></div>
