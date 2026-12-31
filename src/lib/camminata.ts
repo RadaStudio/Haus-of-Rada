@@ -193,16 +193,16 @@ const LARIO: Casa = {
 };
 const MN = '/img/progetti/attico-manara-59/casa/', mn = (k: string) => `${MN}${k}.webp`;
 const MANARA: Casa = {
-  base: MN, fatti: ['Monza', 'attico mansardato con vetrata ad angolo', 'render e visualizzazione'], pianta: { w: 1000, h: 1391, x: 461.8, y: 843, k: 139, r: 24 },
-  apertura: { foto: '/img/progetti/attico-manara-59/copertina.jpg', fuoco: [55, 50], stanza: 'living', da: { fov: 84, alt: -9 },
-    giri: [[0, 14], [.2, 14], [.36, 64], [.43, 64], [.68, -102], [.78, -108], [.96, 8], [1, 14]],
-    testi: [{ da: .33, a: .47, t: 'Blu scuro e acciaio sotto la falda.' }, { da: .63, a: .77, t: 'Carta da zucchero, juta e rovere.' }, { da: .88, a: .98, t: 'La sera, il verde oltre la vetrata.' }] },
+  base: MN, fatti: ['Monza', 'attico mansardato con terrazzo a pozzo', 'render e visualizzazione'], pianta: { w: 1000, h: 1291, x: 458.4, y: 830, k: 126.8, r: 24 },
+  apertura: { foto: '/img/progetti/attico-manara-59/copertina.jpg', fuoco: [55, 50], stanza: 'living', da: { fov: 90, alt: -11 },
+    giri: [[0, 8], [.2, 8], [.36, 66], [.43, 66], [.68, -114], [.78, -120], [.96, 4], [1, 8]],
+    testi: [{ da: .33, a: .47, t: 'Blu scuro e acciaio sotto la falda.' }, { da: .63, a: .77, t: 'Carta da zucchero, juta e rovere.' }, { da: .88, a: .98, t: 'La sera, il terrazzo dentro il tetto.' }] },
   stanze: {
-    living: { n: 'Soggiorno e cucina', yaw: 14, fov: 92, pos: [0, 0], giorno: 'living_g', sera: 'living_s', passi: [], punti: [], foto: [mn('f01'), mn('f02'), mn('f03'), mn('f04'), mn('f05'), mn('f06'), mn('f07')] },
+    living: { n: 'Soggiorno e cucina', yaw: 8, fov: 92, pos: [0, 0], giorno: 'living_g', sera: 'living_s', passi: [], punti: [], foto: [mn('f01'), mn('f02'), mn('f03'), mn('f04'), mn('f05'), mn('f06'), mn('f07')] },
   },
   alto: [['living', 44.9, 62.7]],
   didascalie: {
-    [mn('f01')]: 'Il pranzo e la vetrata ad angolo', [mn('f02')]: 'La cucina in rovere', [mn('f03')]: 'Il divano ad angolo e la libreria sottile', [mn('f04')]: 'La vetrata sul terrazzo', [mn('f05')]: 'Il pranzo la sera', [mn('f06')]: 'Il divano la sera', [mn('f07')]: 'La madia USM Haller sotto la falda',
+    [mn('f01')]: 'Il pranzo e la vetrata ad angolo', [mn('f02')]: 'La cucina in rovere', [mn('f03')]: 'Il divano ad angolo e la libreria sottile', [mn('f04')]: 'La vetrata sul terrazzo a pozzo', [mn('f05')]: 'Il pranzo la sera', [mn('f06')]: 'Il divano la sera', [mn('f07')]: 'La madia USM Haller sotto la falda',
     [mn('r2')]: 'La camera con la boiserie', [mn('r3')]: 'Il bagno verso il terrazzino', [mn('r5')]: 'La lampada Parentesi a tutta altezza',
   },
   pagina: [[mn('f04'), 12], [mn('f02'), 7], [mn('f03'), 5], [mn('r5'), 6], [mn('f07'), 6], [mn('f05'), 12], [mn('r2'), 6], [mn('r3'), 6]],
