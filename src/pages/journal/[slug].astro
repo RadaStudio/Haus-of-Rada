@@ -3,6 +3,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection, render } from 'astro:content';
 import StoriaOggetto from '../../components/StoriaOggetto.astro';
 import { OGGETTO } from '../../lib/oggetti';
+import Servizio from '../../components/Servizio.astro';
+import { SERVIZI } from '../../lib/servizi';
 
 export async function getStaticPaths() {
   const storie = await getCollection('journal', ({ data }) => !data.bozza);
@@ -31,8 +33,8 @@ const altre = (await getCollection('journal', ({ data }) => !data.bozza)).filter
 const poi = altre[0];
 const TIPO_LABEL = { hotel: 'Hotel', oggetto: 'Oggetto', luogo: 'Luogo', esperienza: 'Esperienza', store: 'Store' };
 ---
-<BaseLayout title={`${post.titolo} — Haus of Rada`} description={post.estratto ?? post.titolo} activeNav="Journal">
-  {post.oggetto && OGGETTO[post.oggetto] ? <StoriaOggetto o={OGGETTO[post.oggetto]} /> : <>
+<BaseLayout title={`${post.titolo} — Haus of Rada`} description={post.estratto ?? post.titolo} activeNav="Journal" transparentNav={!!(post.oggetto && OGGETTO[post.oggetto])}>
+  {post.oggetto && OGGETTO[post.oggetto] ? <StoriaOggetto o={OGGETTO[post.oggetto]} /> : post.servizio && SERVIZI[post.servizio] ? <Servizio s={SERVIZI[post.servizio]} id={post.servizio} titolo={post.titolo} quando={dateStr} poi={poi && { id: poi.id, titolo: poi.data.titolo }} /> : <>
   <div class="backbar">
     <a class="backbtn" href="/journal"><span aria-hidden="true">←</span> Journal</a>
   </div>

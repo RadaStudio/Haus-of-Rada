@@ -5,7 +5,7 @@ interface Props { data: Casa }
 const { data } = Astro.props;
 ---
 <section class="alto" id="dall-alto" aria-label="La casa dall’alto">
-  <div class="alto-testa"><h2>Senza tetto</h2><p>Tocca una stanza per entrarci. Con il cursore fai scendere la sera.</p></div>
+  <div class="alto-testa"><h2>La pianta arredata</h2><p>Gli ambienti visti dall’alto, con gli arredi al loro posto. Scegline uno per entrare; con il cursore scende la sera.</p></div>
   <div class="alto-vista"><div class="alto-piano">
     <img src={`${data.base}alto_g.webp`} alt="L’appartamento visto dall’alto, di giorno" loading="lazy" decoding="async" /><img class="alto-sera" src={`${data.base}alto_s.webp`} alt="" loading="lazy" decoding="async" />
     {data.alto.map(([k, x, y]) => <button type="button" data-stanza={k} style={`left:${x}%;top:${y}%`} aria-label={`Entra: ${data.stanze[k].n}`}><i></i><span>{data.stanze[k].n}</span></button>)}

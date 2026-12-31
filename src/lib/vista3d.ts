@@ -35,9 +35,9 @@ export const VISTA3D: Record<string, Vista3D> = {
     stanze: [
       { n: 'Il terrazzo', p: '34 m² coperti rivolti a sud, il tavolo da sei e la vista su Milano.', x: 57, y: 74, img: GL + 'vista3d/terrazzo.jpg', film: 1,
         h: [68.5, 74.8], pano: P + 'terrazzo.jpg', stati: { L: P + 'terrazzo_L.jpg' }, pos: [1330, 1180], yaw0: 160, vicine: [1, 2] },
-      { n: 'Il soggiorno', p: 'Il divano Lennon, la boiserie in asse con lo USM Haller, il rovere a spina.', x: 61, y: 48, img: GL + 'esplora/c_giorno.jpg', film: 2,
+      { n: 'Il soggiorno', p: 'Il divano modello Lennon di Westwing, la boiserie in asse con la madia di USM Haller, il rovere a spina.', x: 61, y: 48, img: GL + 'esplora/c_giorno.jpg', film: 2,
         h: [61.4, 35.6], pano: P + 'soggiorno.jpg', stati: { L: P + 'soggiorno_L.jpg', T: P + 'soggiorno_T.jpg', LT: P + 'soggiorno_LT.jpg' }, pos: [1560, 640], yaw0: -75, vicine: [2, 0] },
-      { n: 'Cucina e pranzo', p: 'Noce e Calacatta, il tavolo tondo sotto la PH5 arancio.', x: 54, y: 36, img: GL + 'vista3d/pranzo.jpg', film: 3,
+      { n: 'Cucina e pranzo', p: 'Noce e Calacatta, il tavolo tondo sotto la lampada a sospensione PH 5 di Louis Poulsen, arancio.', x: 54, y: 36, img: GL + 'vista3d/pranzo.jpg', film: 3,
         h: [49.7, 22.0], pano: P + 'pranzo.jpg', stati: { L: P + 'pranzo_L.jpg', T: P + 'pranzo_T.jpg', P: P + 'pranzo_P.jpg', LT: P + 'pranzo_LT.jpg', LP: P + 'pranzo_LP.jpg', TP: P + 'pranzo_TP.jpg', LTP: P + 'pranzo_LTP.jpg' }, pos: [1330, 470], yaw0: 110, vicine: [1, 0, 5] },
       { n: 'La camera', p: 'Testata in noce, la panca in velluto bordeaux, luce morbida da ovest.', x: 27, y: 22, img: GL + 'green-life-06.jpg',
         h: [18.2, 28.0], pano: P + 'camera.jpg', stati: { L: P + 'camera_L.jpg', T: P + 'camera_T.jpg', LT: P + 'camera_LT.jpg', P: P + 'camera_P.jpg', LP: P + 'camera_LP.jpg', TP: P + 'camera_TP.jpg', LTP: P + 'camera_LTP.jpg' }, pos: [520, 500], yaw0: -90, vicine: [5, 7] },

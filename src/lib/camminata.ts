@@ -24,8 +24,8 @@ export const GREEN_LIFE = {
   indice,
   tappe: [
     { kf: 3, n: 'Green Life', p: '' },
-    { kf: 7, n: 'Il soggiorno', p: 'Il divano panna guarda lo USM verde oliva. La boiserie è disegnata sulla sua larghezza, 227\u00a0cm.', stanza: 'living' },
-    { kf: 9, n: 'Cucina e pranzo', p: 'Noce scuro e Calacatta. La PH 5 arancio tiene insieme il tavolo tondo e tutta la stanza.', stanza: 'cucina' },
+    { kf: 7, n: 'Il soggiorno', p: 'Il divano panna guarda la madia verde oliva, un sistema USM Haller. La boiserie è disegnata sulla sua larghezza, 227\u00a0cm.', stanza: 'living' },
+    { kf: 9, n: 'Cucina e pranzo', p: 'Noce scuro e Calacatta. La sospensione arancio, modello PH 5 di Louis Poulsen, tiene insieme il tavolo tondo e tutta la stanza.', stanza: 'cucina' },
     { kf: 14, n: 'La camera', p: 'Una parete in noce dietro il letto, un nodo rosso, la panca in velluto dello stesso colore.', stanza: 'camera' },
     { kf: 20, n: 'La cabina armadio', p: 'Ante in vetro fumé e luce dentro gli armadi, tra due finestre sul verde.', stanza: 'cabina' },
     { kf: 25, n: 'Il bagno in marmo', p: 'Un marmo solo, dalle pareti al lavabo. La portafinestra dà sul terrazzo.', stanza: 'marmo' },
@@ -54,8 +54,8 @@ export const GREEN_LIFE = {
   // punti sulle viste dall'alto (in % dell'immagine)
   alto: [['camera', 19, 26], ['pietra', 33.5, 19], ['cucina', 48, 35], ['living', 64, 38], ['cabina', 25, 60], ['marmo', 39, 62], ['terrazzo', 65, 78]] as [string, number, number][],
   didascalie: {
-    [d('l')]: 'Dal corridoio verso il giorno', [d('a')]: 'Il tavolo tondo sotto la PH 5', [d('c')]: 'Calacatta e noce', [d('b')]: 'L’Atollo nera sullo USM verde oliva',
-    [d('d')]: 'Il divano verso il terrazzo', [d('m')]: 'La Wassily accanto alla vetrata', [d('j')]: 'La KD27 rossa sul tavolo del terrazzo', [d('k')]: 'Il pranzo all’aperto, dal salottino',
+    [d('l')]: 'Dal corridoio verso il giorno', [d('a')]: 'Il tavolo tondo sotto la sospensione PH 5 di Louis Poulsen', [d('c')]: 'Calacatta e noce', [d('b')]: 'La lampada Atollo di Oluce sulla madia di USM Haller',
+    [d('d')]: 'Il divano verso il terrazzo', [d('m')]: 'La poltrona Wassily di Knoll accanto alla vetrata', [d('j')]: 'La lampada rossa sul tavolo del terrazzo, modello KD27 di Joe Colombo per Kartell', [d('k')]: 'Il pranzo all’aperto, dal salottino',
     [d('e')]: 'Il comodino tondo e il noce', [d('f')]: 'Scrivania sospesa e specchio', [d('h')]: 'Il lavabo scavato nel marmo', [d('i')]: 'Il bagno in pietra chiara',
     [f('01')]: 'La camera, dalla finestra', [f('02')]: 'Il letto e il nodo rosso', [f('03')]: 'La scrivania davanti al letto', [f('04')]: 'Marmo e luce sotto lo specchio', [f('05')]: 'Dal bagno al terrazzo',
     [f('06')]: 'La doccia a tutta parete', [f('07')]: 'Tutto in un solo tono', [f('08')]: 'Il lavabo a colonna', [f('09')]: 'La finestra in fondo alla cabina', [f('10')]: 'Dalla cabina al bagno',
@@ -72,7 +72,7 @@ const LEUCUM: Casa = {
   base: L, fatti: ['Rione Acquate, Lecco', 'trilocale di circa 73\u00a0m² con un lungo terrazzo coperto', 'in completamento'], pianta: { w: 889, h: 750, x: 688, y: 330, k: 58.4, r: 18 },
   apertura: { foto: '/img/progetti/leucum/leucum-01.jpg', fuoco: [50, 50.3], stanza: 'living',
     giri: [[0, 15], [.26, 15], [.44, 62], [.6, 172], [.78, 238], [.92, 246], [1, 262]],
-    testi: [{ da: .33, a: .5, t: 'Noce, velluto ocra, vetro ambra.' }, { da: .55, a: .69, t: 'Fuori, il terrazzo verso le montagne.' }, { da: .76, a: .95, t: 'La sera si accende la Nessino.' }] },
+    testi: [{ da: .33, a: .5, t: 'Noce, velluto ocra, vetro ambra.' }, { da: .55, a: .69, t: 'Fuori, il terrazzo verso le montagne.' }, { da: .76, a: .95, t: 'La sera si accende la lampada arancio.' }] },
   stanze: {
     living: { n: 'Il soggiorno', yaw: -18, fov: 86, pos: m(1330, 800), giorno: 'living_g', sera: 'living_s', passi: [porta('terrazzo', 1370, 1075), porta('disimpegno', 1165, 531)],
       punti: [{ f: l('f01'), yaw: -103, alt: -20 }, { f: l('r2'), yaw: 21, alt: -9 }, { f: l('f02'), yaw: 78, alt: -13 }], foto: [l('r1'), l('r2'), l('f01'), l('f02'), l('r5')] },
@@ -202,8 +202,8 @@ const MANARA: Casa = {
   },
   alto: [['living', 44.9, 62.7]],
   didascalie: {
-    [mn('f01')]: 'Il pranzo e la vetrata ad angolo', [mn('f02')]: 'La cucina in rovere', [mn('f03')]: 'Il divano ad angolo e la libreria sottile', [mn('f04')]: 'La vetrata sul terrazzo a pozzo', [mn('f05')]: 'Il pranzo la sera', [mn('f06')]: 'Il divano la sera', [mn('f07')]: 'La madia USM Haller sotto la falda',
-    [mn('r2')]: 'La camera con la boiserie', [mn('r3')]: 'Il bagno verso il terrazzino', [mn('r5')]: 'La lampada Parentesi a tutta altezza',
+    [mn('f01')]: 'Il pranzo e la vetrata ad angolo', [mn('f02')]: 'La cucina in rovere', [mn('f03')]: 'Il divano ad angolo e la libreria sottile', [mn('f04')]: 'La vetrata sul terrazzo a pozzo', [mn('f05')]: 'Il pranzo la sera', [mn('f06')]: 'Il divano la sera', [mn('f07')]: 'La madia blu di USM Haller sotto la falda',
+    [mn('r2')]: 'La camera con la boiserie', [mn('r3')]: 'Il bagno verso il terrazzino', [mn('r5')]: 'La lampada Parentesi di Flos, tesa tra pavimento e soffitto',
   },
   pagina: [[mn('f04'), 12], [mn('f02'), 7], [mn('f03'), 5], [mn('r5'), 6], [mn('f07'), 6], [mn('f05'), 12], [mn('r2'), 6], [mn('r3'), 6]],
 };

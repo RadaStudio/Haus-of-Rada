@@ -76,6 +76,8 @@ const journal = defineCollection({
     ordine: z.number().default(99),
     // storia di un oggetto di design: pagina immersiva costruita dai dati in src/lib/oggetti.ts
     oggetto: z.string().optional(),
+    // servizio impaginato come una rivista: contenuti in src/lib/servizi.ts
+    servizio: z.string().optional(),
     // bozza: se true l'articolo NON viene pubblicato sul sito (resta editabile in Keystatic)
     bozza: z.boolean().default(false),
   }),

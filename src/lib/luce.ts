@@ -1,0 +1,13 @@
+// Dal giorno alla sera: due immagini con la stessa inquadratura miscelate in WebGL. La luce del giorno cala, poi si accende per primo ciò che di sera è più luminoso.
+export type Luce = { c: HTMLCanvasElement; pronta: () => boolean; disegna: (t: number, zoom?: number, fuoco?: number, alto?: number) => void };
+export function creaLuce(c: HTMLCanvasElement, giorno: string, sera: string, avvisa: () => void): Luce | null {
+  const g = c.getContext('webgl', { antialias: false, alpha: false }); if (!g) return null;
+  const sh = (t: number, s: string) => { const o = g.createShader(t)!; g.shaderSource(o, s); g.compileShader(o); return o; }, P = g.createProgram()!;
+  g.attachShader(P, sh(g.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;uniform vec4 q;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5)*q.xy+q.zw;gl_Position=vec4(p,0.,1.);}'));
+  g.attachShader(P, sh(g.FRAGMENT_SHADER, 'precision mediump float;varying vec2 v;uniform sampler2D a,b;uniform float t;void main(){vec3 A=texture2D(a,v).rgb,B=texture2D(b,v).rgb;float l=dot(B,vec3(.35,.5,.15));float s=(1.-smoothstep(.12,.8,l))*.62;float k=smoothstep(s,s+.36,t);vec3 D=A*mix(vec3(1.),vec3(.36,.29,.40),smoothstep(0.,.5,t));gl_FragColor=vec4(mix(D,B,k),1.);}'));
+  g.linkProgram(P); g.useProgram(P); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); const lp = g.getAttribLocation(P, 'p'); g.enableVertexAttribArray(lp); g.vertexAttribPointer(lp, 2, g.FLOAT, false, 0, 0);
+  const uq = g.getUniformLocation(P, 'q'), ut = g.getUniformLocation(P, 't'); let n = 0, w = 1, h = 1, via = false;
+  const im = (s: string, k: number) => { const e = new Image(); e.src = s; e.onload = () => { g.activeTexture(g.TEXTURE0 + k); g.bindTexture(g.TEXTURE_2D, g.createTexture()); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR); g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, e); g.uniform1i(g.getUniformLocation(P, 'ab'[k]), k); w = e.naturalWidth; h = e.naturalHeight; n++; avvisa(); }; };
+  new IntersectionObserver((e) => { if (!via && e.some((z) => z.isIntersecting)) { via = true; im(giorno, 0); im(sera, 1); } }, { rootMargin: '120% 0px' }).observe(c);
+  return { c, pronta: () => n > 1, disegna(t, z = 1, f = .5, a = .55) { if (n < 2) return; const rc = c.width / c.height, ri = w / h; let sx = 1, sy = 1; if (rc > ri) sy = ri / rc; else sx = rc / ri; sx /= z; sy /= z; g.viewport(0, 0, c.width, c.height); g.uniform4f(uq, sx, sy, Math.max(0, Math.min(1 - sx, f - sx / 2)), (1 - sy) * a); g.uniform1f(ut, t); g.drawArrays(g.TRIANGLES, 0, 3); c.style.opacity = '1'; } };
+}

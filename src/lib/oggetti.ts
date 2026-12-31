@@ -4,6 +4,8 @@ export type Link = { label: string; url: string };
 export type Offerta = { n: string; nota: string; prezzo: string; url: string; dove: string };
 export type Oggetto = {
   slug: string;
+  cosa: string;        // che cos'è, in parole comuni
+  fuoco: number;       // dove sta l'oggetto nella scena, da 0 a 1 (ritaglio su telefono)
   nome: string;
   sottotitolo: string;
   designer: string;
@@ -40,6 +42,8 @@ const GL = '/progetti/green-life/';
 export const OGGETTI: Oggetto[] = [
   {
     slug: 'ph-5',
+    cosa: 'Lampada a sospensione',
+    fuoco: 0.78,
     nome: 'PH 5',
     sottotitolo: 'La lampada che ha smesso di abbagliare',
     designer: 'Poul Henningsen',
@@ -122,6 +126,8 @@ export const OGGETTI: Oggetto[] = [
   },
   {
     slug: 'usm-haller',
+    cosa: 'Sistema di mobili componibili',
+    fuoco: 0.62,
     nome: 'USM Haller',
     sottotitolo: 'Una sfera d’acciaio che tiene insieme tutto',
     designer: 'Fritz Haller e Paul Schärer',
@@ -189,6 +195,8 @@ export const OGGETTI: Oggetto[] = [
   },
   {
     slug: 'tucroma',
+    cosa: 'Sedia con braccioli',
+    fuoco: 0.72,
     nome: 'Tucroma',
     sottotitolo: 'Un tubo cromato e due cuscini di pelle',
     designer: 'Guido Faleschini',
@@ -254,6 +262,8 @@ export const OGGETTI: Oggetto[] = [
   },
   {
     slug: 'wassily',
+    cosa: 'Poltrona',
+    fuoco: 0.72,
     nome: 'Wassily',
     sottotitolo: 'Il manubrio di una bicicletta diventato poltrona',
     designer: 'Marcel Breuer',
@@ -329,6 +339,8 @@ export const OGGETTI: Oggetto[] = [
   },
   {
     slug: 'atollo',
+    cosa: 'Lampada da tavolo',
+    fuoco: 0.75,
     nome: 'Atollo',
     sottotitolo: 'Tre solidi e un’isola di luce',
     designer: 'Vico Magistretti',

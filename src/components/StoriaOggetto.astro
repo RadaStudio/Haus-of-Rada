@@ -1,519 +1,137 @@
 ---
-// Storia di un oggetto di design (Journal, serie Oggetti).
-// Apertura con l'oggetto che fluttua, manifesto con immagini nel testo, anatomia 3D che si scompone
-// allo scorrimento, capitoli con foto a tutta pagina, galleria orizzontale, varianti di colore,
-// l'oggetto nei nostri progetti, acquisto e fonti.
+// Storia di un oggetto (Journal, serie Oggetti). L'oggetto vive in una stanza: scorrendo cala la sera e si accende la luce;
+// poi si smonta pezzo per pezzo, si racconta, cambia colore e si trova dove comprarlo.
+import sharp from 'sharp';
 import type { Oggetto } from '../lib/oggetti';
 import { OGGETTI } from '../lib/oggetti';
 import AnatomiaSvg from './AnatomiaSvg.astro';
-interface Props { o: Oggetto; }
+interface Props { o: Oggetto }
 const { o } = Astro.props;
-const i = OGGETTI.findIndex((x) => x.slug === o.slug);
-const next = OGGETTI[(i + 1) % OGGETTI.length];
-const ext = (u: string) => /^https?:/.test(u);
-const D3 = `/img/oggetti/3d/${o.slug}/`;
+const next = OGGETTI[(OGGETTI.findIndex((x) => x.slug === o.slug) + 1) % OGGETTI.length];
+const ext = (u: string) => /^https?:/.test(u), S = `/img/oggetti/scene/${o.slug}`, D3 = `/img/oggetti/3d/${o.slug}/`;
 const frames = o.seq ? Array.from({ length: o.seq }, (_, k) => `${D3}${String(k).padStart(3, '0')}.webp`) : [];
-const hero = o.hero ?? o.img ?? o.inCasa.img;
-const heroCut = !!(o.hero || o.img);
-const foto = o.foto ?? [];
-const fasce = [foto[0] ?? { src: o.inCasa.img, alt: o.inCasa.didascalia, credito: 'Render Haus of Rada · Green Life' }, foto[1]].filter(Boolean) as NonNullable<Oggetto['foto']>;
-const LAMPADE = ['atollo', 'ph-5'];
-const lampada = LAMPADE.includes(o.slug);
-const anello = `${o.nome} · ${o.designer} · ${o.anno} · ${o.marchio} · `.toUpperCase();
+const ratio = async (src: string) => { try { const m = await sharp(`public${src}`).metadata(); return m.width! / m.height!; } catch { return 1.4; } };
+const foto = await Promise.all((o.foto ?? []).map(async (f) => ({ ...f, r: await ratio(f.src) })));
+const fascia = foto[0], resto = foto.slice(1), frase = o.manifesto?.t.replace(/\s*\[\d\]/g, '').replace(/\s+([,:.])/g, '$1');
 ---
-<article class="so" style={`--acc:${o.colore};--bg:${o.fondo};--ink:${o.inchiostro}`} data-obj={o.slug}>
-
-  <!-- 1 · apertura -->
-  <header class="h">
-    <div class="h-txt">
-      <a class="so-back" href="/journal">← Journal · Storie di oggetti</a>
-      <p class="h-kick">{o.anno} · {o.luogo}</p>
-      <h1>{o.nome}</h1>
-      <p class="h-sub">{o.sottotitolo}</p>
-      <p class="h-by">{o.designer} <span>per</span> {o.marchio}</p>
-      {lampada && <button type="button" class="h-int" aria-pressed="false"><i aria-hidden="true"></i><span>Accendi</span></button>}
+<article class="so" style={`--acc:${o.colore};--bg:${o.fondo};--sc:${o.inchiostro}`} data-obj={o.slug}>
+  <header class="ap" aria-label={o.nome}>
+    <div class="ap-in">
+      <canvas data-a={`${S}_giorno.webp`} data-b={`${S}_sera.webp`} data-am={`${S}_giorno_m.webp`} data-bm={`${S}_sera_m.webp`} data-f={o.fuoco} aria-hidden="true"></canvas>
+      <img src={`${S}_giorno.webp`} srcset={`${S}_giorno_m.webp 1000w, ${S}_giorno.webp 1840w`} sizes="100vw" alt={`${o.cosa} ${o.nome} in una stanza, con la luce del pomeriggio`} style={`object-position:${o.fuoco * 100}% 55%`} fetchpriority="high" />
+      <div class="ap-tit"><h1 style={`--n:${o.nome.length}`}>{o.nome}</h1><p>{o.cosa} di {o.designer} per {o.marchio}, {o.anno}</p></div>
+      <p class="ap-frase">{o.sottotitolo}.</p>
     </div>
-    <div class="h-stage" data-par="0.10">
-      {lampada && <span class="h-luce" aria-hidden="true"></span>}
-      <img src={hero} alt={o.nome} class:list={['h-obj', { cut: heroCut }]} style={`view-transition-name:ogg-${o.slug}`} fetchpriority="high" />
-      {heroCut && <span class="h-shadow" aria-hidden="true"></span>}
-    </div>
-    <span class="h-scroll" aria-hidden="true">Scorri</span>
   </header>
 
-  <!-- 2 · in una frase -->
-  {o.manifesto && <p class="mf reveal">{o.manifesto.t.replace(/\s*\[\d\]/g, '').replace(/\s+([,:.])/g, '$1')}</p>}
-
-  <!-- 3 · attacco e scheda -->
-  <section class="so-open">
-    <p class="so-lead reveal">{o.attacco}</p>
-    <dl class="so-card reveal">
-      {o.scheda.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
-    </dl>
+  <section class="in">
+    <p class="in-lead">{o.attacco}</p>
+    <dl>{o.scheda.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
   </section>
 
-  <!-- 4 · anatomia -->
   {frames.length > 0 ? (
     <section class="sq" aria-label={o.anatomia.titolo} data-frames={JSON.stringify(frames)} data-soglie={JSON.stringify(o.anatomia.soglie ?? [])}>
       <div class="sq-in">
-        <svg class="sq-ring" viewBox="0 0 1000 1000" aria-hidden="true">
-          <defs><path id={`r-${o.slug}`} d="M500,500 m-430,0 a430,430 0 1,1 860,0 a430,430 0 1,1 -860,0" /></defs>
-          <text><textPath href={`#r-${o.slug}`}>{anello.repeat(2)}</textPath></text>
-        </svg>
-        <canvas class="sq-cv" aria-hidden="true"></canvas>
-        <img class="sq-first" src={frames[0]} alt={o.nome} />
-        <div class="sq-txt">
-          <p class="so-eyebrow">Anatomia</p>
-          <h2>{o.anatomia.titolo}</h2>
-          <p class="sq-lede">{o.anatomia.testo}</p>
-          <ol class="anat-list">{o.anatomia.parti.map((p, k) => <li><b>{String(k + 1).padStart(2, '0')}</b>{p}</li>)}</ol>
-        </div>
-        <p class="sq-count" aria-hidden="true"><b>01</b> / {String(o.anatomia.parti.length).padStart(2, '0')}<span></span></p>
-        <p class="sq-note">Modello 3D Haus of Rada</p>
+        <canvas class="sq-cv" aria-hidden="true"></canvas><img class="sq-first" src={frames[0]} alt="" loading="lazy" />
+        <div class="sq-txt"><h2>{o.anatomia.titolo}</h2><p>{o.anatomia.testo}</p></div>
+        <ol class="sq-parti">{o.anatomia.parti.map((p) => <li>{p}</li>)}</ol>
       </div>
     </section>
   ) : (
-    <section class="anat" aria-label={o.anatomia.titolo}>
-      <div class="anat-in">
-        <div class="anat-txt">
-          <p class="so-eyebrow">Anatomia</p>
-          <h2>{o.anatomia.titolo}</h2>
-          <p>{o.anatomia.testo}</p>
-          <ol class="anat-list">{o.anatomia.parti.map((p, k) => <li><b>{String(k + 1).padStart(2, '0')}</b>{p}</li>)}</ol>
-        </div>
-        <div class="anat-fig"><AnatomiaSvg slug={o.slug} /></div>
-      </div>
-    </section>
+    <section class="anat" aria-label={o.anatomia.titolo}><div class="anat-in"><div><h2>{o.anatomia.titolo}</h2><p>{o.anatomia.testo}</p><ol class="sq-parti">{o.anatomia.parti.map((p) => <li class="on">{p}</li>)}</ol></div><AnatomiaSvg slug={o.slug} /></div></section>
   )}
 
-  <!-- 5 · capitoli, con fasce fotografiche -->
-  <section class="so-chap">
-    {o.capitoli.map((c, k) => (
-      <>
-        <div class="ch reveal">
-          <span class="ch-k">{c.k}</span>
-          <div><h3>{c.titolo}</h3>{c.testo.map((t) => <p>{t}</p>)}</div>
-        </div>
-        {(k === 1 || k === 3 || (k === 2 && foto.length === 2)) && fasce[k === 1 ? 0 : 1] && (() => { const f = fasce[k === 1 ? 0 : 1]; return (
-          <figure class="band">
-            <div class="band-in"><img src={f.src} alt={f.alt} loading="lazy" /></div>
-            <figcaption>{f.alt}{f.credito && <span> · {f.url ? <a href={f.url} target="_blank" rel="noopener">{f.credito}</a> : f.credito}{f.licenza && `, ${f.licenza}`}</span>}</figcaption>
-          </figure>
-        ); })()}
-      </>
-    ))}
-    {o.citazione && (
-      <blockquote class="so-quote reveal"><p>“{o.citazione.t}”</p><cite><a href={o.citazione.url} target="_blank" rel="noopener">{o.citazione.chi}</a></cite></blockquote>
-    )}
+  {frase && <p class="mf">{frase}</p>}
+
+  {fascia && <figure class="fa"><div><img src={fascia.src} alt={fascia.alt} loading="lazy" /></div><figcaption>{fascia.alt}. {fascia.url ? <a href={fascia.url} target="_blank" rel="noopener">{fascia.credito}</a> : fascia.credito}{fascia.licenza && `, ${fascia.licenza}`}</figcaption></figure>}
+
+  <section class="ca">{o.capitoli.map((c) => <div><h3>{c.titolo}</h3><div>{c.testo.map((t) => <p>{t}</p>)}</div></div>)}</section>
+
+  {o.citazione && <blockquote class="ci"><p>“{o.citazione.t}”</p><cite><a href={o.citazione.url} target="_blank" rel="noopener">{o.citazione.chi}</a></cite></blockquote>}
+
+  <section class="tm" aria-label="Linea del tempo">{o.linea.map((l) => <div><b>{l.a}</b><span>{l.t}</span></div>)}</section>
+
+  {o.varianti ? (
+    <section class="va" aria-label="Colori e finiture" style={`--c:${o.varianti[0].hex}`}>
+      <div class="va-palco">{o.varianti.map((v, k) => <img class:list={{ on: k === 0 }} src={v.img} alt={k === 0 ? `${o.nome}, ${v.n}` : ''} loading="lazy" />)}</div>
+      <div class="va-txt"><h2>Che colore gli daresti?</h2><p class="va-nome" aria-live="polite">{o.varianti[0].n}</p>
+        <div class="va-riga" role="group" aria-label="Scegli il colore">{o.varianti.map((v, k) => <button type="button" style={`--k:${v.hex}`} data-n={v.n} data-c={v.hex} aria-pressed={k === 0 ? 'true' : 'false'} aria-label={v.n}><i></i></button>)}</div>
+        <p class="va-nota">Immagini dal nostro modello 3D: i colori sono indicativi, chiedi sempre il campione.</p></div>
+    </section>
+  ) : (
+    <section class="va va-solo"><div class="va-txt"><h2>Colori e finiture</h2><ul class="sw">{o.colori.map(([n, c]) => <li style={`--k:${c}`}><i></i>{n}</li>)}</ul></div></section>
+  )}
+
+  <section class="do" aria-label="Dove lo trovi">
+    <h2>Dove vederlo dal vivo</h2>
+    <ul class="do-lista">{o.doveLoTrovi.map((d) => <li><b>{d.k}</b><span>{d.t}{d.url && <> <a href={d.url} target="_blank" rel="noopener">Vai alla fonte</a></>}</span></li>)}</ul>
+    {resto.length > 0 && <div class="do-foto">{resto.map((f) => <figure style={`--r:${f.r.toFixed(3)}`}><img src={f.src} alt={f.alt} loading="lazy" /><figcaption>{f.alt}. {f.url ? <a href={f.url} target="_blank" rel="noopener">{f.credito}</a> : f.credito}{f.licenza && `, ${f.licenza}`}</figcaption></figure>)}</div>}
   </section>
 
-  <!-- 6 · linea del tempo -->
-  <section class="so-time reveal" aria-label="Linea del tempo">
-    {o.linea.map((l) => <div class="tm"><b>{l.a}</b><span>{l.t}</span></div>)}
+  <section class="ns"><img src={o.inCasa.img} alt={o.inCasa.didascalia} loading="lazy" /><div><h2>In un nostro progetto</h2><p>{o.inCasa.didascalia}, {o.inCasa.progetto}.</p><a class="btn" href={o.inCasa.url}>Guarda il progetto</a></div></section>
+
+  <section class="co" id="acquista">
+    <div class="co-testa"><h2>Portarlo a casa</h2><p>Prezzi indicativi rilevati a dicembre 2026 presso produttori e rivenditori autorizzati. Niente copie: le alternative sono originali in misure diverse, di seconda mano o d’epoca, oppure pezzi diversi nello stesso spirito.</p></div>
+    <div class="co-due">{([['L’originale', o.originale], ['Spendere meno, senza copie', o.alternative]] as const).map(([t, l]) => <div><h3>{t}</h3>{l.map((x) => <a class="of" href={x.url} target={ext(x.url) ? '_blank' : undefined} rel={ext(x.url) ? 'sponsored nofollow noopener' : undefined}>{x.img ? <img src={x.img} alt="" loading="lazy" /> : null}<span class="of-n">{x.n}</span><span class="of-p">{x.prezzo}</span><span class="of-t">{x.nota}</span><span class="of-d">{x.dove}</span></a>)}</div>)}</div>
+    <div class="co-noi"><div><h3>Lo cerchiamo noi, al prezzo giusto</h3><p>Misure, colore, rivenditore e disponibilità: ti diciamo quale versione funziona nella tua casa, cerchiamo l’originale usato o d’epoca e, dove possibile, un prezzo riservato.</p></div><a class="btn" href={`/contatti?oggetto=${encodeURIComponent(o.nome)}`}>Chiedi una consulenza</a></div>
   </section>
 
-  <!-- 7 · galleria orizzontale: dove lo trovi -->
-  <section class="gx" aria-label="Dove lo trovi">
-    <div class="gx-in">
-      <div class="gx-track">
-        <div class="gx-head">
-          <p class="so-eyebrow">Dove lo trovi</p>
-          <h2>Musei, case e luoghi dove vive</h2>
-          <p>Scorri: si va di lato.</p>
-        </div>
-        {foto.slice(2).map((f) => (
-          <figure class="gx-ph"><img src={f.src} alt={f.alt} loading="lazy" /><figcaption>{f.alt}{f.credito && <span>{f.url ? <a href={f.url} target="_blank" rel="noopener">{f.credito}</a> : f.credito}{f.licenza && `, ${f.licenza}`}</span>}</figcaption></figure>
-        ))}
-        {o.doveLoTrovi.map((d, k) => (
-          <div class="gx-card">
-            <span class="gx-n">{String(k + 1).padStart(2, '0')}</span>
-            <h3>{d.k}</h3><p>{d.t}</p>
-            {d.url && <a href={d.url} target="_blank" rel="noopener">Vai alla fonte ↗</a>}
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- 8 · varianti di colore -->
-  <section class="cv" aria-label="Colori e finiture">
-    <div class="cv-head reveal">
-      <p class="so-eyebrow">Colori e finiture</p>
-      <h2>Lo stesso oggetto, un’altra casa</h2>
-      {o.varianti ? <p>Passa sopra un colore per vederlo. Render Haus of Rada dal nostro modello 3D: i colori sono indicativi, chiedi sempre il campione.</p> : <p>Le finiture disponibili presso il produttore. I colori a schermo sono indicativi.</p>}
-    </div>
-    {o.varianti ? (
-      <div class="cv-row">
-        {o.varianti.map((v, k) => (
-          <button class:list={['cv-it', { on: k === 0 }]} style={`--c:${v.hex}`} type="button">
-            <span class="cv-blob" aria-hidden="true"></span>
-            <img src={v.img} alt={`${o.nome}, ${v.n}`} loading="lazy" />
-            <span class="cv-n">{v.n}</span>
-          </button>
-        ))}
-      </div>
-    ) : (
-      <ul class="sw reveal">{o.colori.map(([n, c]) => <li style={`--c:${c}`}><i></i>{n}</li>)}</ul>
-    )}
-  </section>
-
-  <!-- 9 · nei nostri progetti -->
-  <section class="gl">
-    <div class="gl-arch reveal">
-      <img src={o.inCasa.img} alt={o.inCasa.didascalia} loading="lazy" />
-      <svg class="gl-badge" viewBox="0 0 200 200" aria-hidden="true">
-        <defs><path id={`b-${o.slug}`} d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0" /></defs>
-        <text><textPath href={`#b-${o.slug}`}>HAUS OF RADA · NEI NOSTRI PROGETTI · </textPath></text>
-      </svg>
-    </div>
-    <div class="gl-txt reveal">
-      <p class="so-eyebrow">Nei nostri progetti</p>
-      <h2>{o.inCasa.progetto}</h2>
-      <p>{o.inCasa.didascalia}.</p>
-      <a class="so-link" href={o.inCasa.url}>Guarda il progetto →</a>
-    </div>
-  </section>
-
-  <!-- 10 · acquisto -->
-  <section class="so-buy" id="acquista">
-    <div class="buy-head reveal">
-      <p class="so-eyebrow">Portarlo a casa</p>
-      <h2>Originale, varianti e alternative</h2>
-      <p>Prezzi indicativi rilevati a dicembre 2026 presso produttori e rivenditori autorizzati. Niente copie: le alternative sono originali in misure diverse, di seconda mano o d’epoca, oppure pezzi diversi nello stesso spirito.</p>
-    </div>
-    <div class="buy-cols">
-      <div class="reveal">
-        <h3>L’originale</h3>
-        {o.originale.map((x) => (
-          <a class="offer" href={x.url} target={ext(x.url) ? '_blank' : undefined} rel={ext(x.url) ? 'sponsored nofollow noopener' : undefined}>
-            <span class="of-n">{x.n}</span><span class="of-nota">{x.nota}</span>
-            <span class="of-p">{x.prezzo}</span><span class="of-d">{x.dove} {ext(x.url) ? '↗' : '→'}</span>
-          </a>
-        ))}
-      </div>
-      <div class="reveal">
-        <h3>Spendere meno, senza copie</h3>
-        {o.alternative.map((x) => (
-          <a class:list={['offer', { 'has-img': x.img }]} href={x.url} target={ext(x.url) ? '_blank' : undefined} rel={ext(x.url) ? 'sponsored nofollow noopener' : undefined}>
-            {x.img && <img class="of-img" src={x.img} alt={x.n} loading="lazy" />}
-            <span class="of-n">{x.n}</span><span class="of-nota">{x.nota}</span>
-            <span class="of-p">{x.prezzo}</span><span class="of-d">{x.dove} {ext(x.url) ? '↗' : '→'}</span>
-          </a>
-        ))}
-      </div>
-    </div>
-    <div class="consult reveal">
-      <div>
-        <p class="so-eyebrow">Consulenza d’acquisto</p>
-        <h3>Lo cerchiamo noi, al prezzo giusto</h3>
-        <p>Misure, colore, rivenditore e disponibilità: ti diciamo quale versione funziona nella tua casa, cerchiamo l’originale usato o d’epoca e, dove possibile, un codice o un prezzo riservato.</p>
-      </div>
-      <a class="consult-btn" href={`/contatti?oggetto=${encodeURIComponent(o.nome)}`}>Chiedi una consulenza →</a>
-    </div>
-  </section>
-
-  <footer class="so-foot">
-    <div class="src reveal">
-      <p class="so-eyebrow">Fonti</p>
-      <ul>{o.fonti.map((f) => <li><a href={f.url} target="_blank" rel="noopener">{f.label} ↗</a></li>)}</ul>
-      {foto.length > 0 && <p class="src-ph">Foto: {foto.map((f, k) => <>{k > 0 && ' · '}{f.url ? <a href={f.url} target="_blank" rel="noopener">{f.credito}</a> : f.credito}{f.licenza && ` (${f.licenza})`}</>)}</p>}
-    </div>
-    <a class="so-next reveal" href={`/journal/${next.slug}`}><span>Prossima storia</span><b>{next.nome}</b><em>{next.designer} · {next.anno}</em></a>
+  <footer class="pi">
+    <p>Fonti: {o.fonti.map((f, k) => <>{k > 0 && ', '}<a href={f.url} target="_blank" rel="noopener">{f.label}</a></>)}. Scene e sequenze: modelli 3D Haus of Rada.</p>
+    <a class="pi-poi" href={`/journal/${next.slug}`}><img src={`/img/oggetti/scene/${next.slug}_sera_m.webp`} alt="" loading="lazy" style={`object-position:${next.fuoco * 100}% 50%`} /><span>Prossima storia<b>{next.nome}</b>{next.cosa} di {next.designer}</span></a>
   </footer>
 </article>
 
 <script>
   import { molla } from '../lib/molla';
-  const clamp = (x: number) => Math.max(0, Math.min(1, x));
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  document.querySelectorAll<HTMLElement>('.so').forEach((so) => {
-    const vh = () => innerHeight;
-    // lo scorrimento addolcito: le sequenze seguono lui, non i salti della rotella
-    const M = molla(12); M.porta(scrollY);
-    const prog = (el: Element) => { const r = el.getBoundingClientRect(); return clamp((-r.top + (reduce ? 0 : M.x - scrollY)) / Math.max(1, r.height - vh())); };
-    const ups: (() => void)[] = [];
-
-    // le lampade si accendono: la stanza si fa scura e resta l'isola di luce
-    const intr = so.querySelector<HTMLButtonElement>('.h-int');
-    intr?.addEventListener('click', () => {
-      const on = so.classList.toggle('accesa'); intr.setAttribute('aria-pressed', String(on)); intr.querySelector('span')!.textContent = on ? 'Spegni' : 'Accendi';
-    });
-
-    // apertura: parallasse delle forme e dell'oggetto
-    const par = [...so.querySelectorAll<HTMLElement>('.h [data-par]')];
-    ups.push(() => { if (reduce) return; const y = scrollY; par.forEach((p) => (p.style.translate = `0 ${y * +p.dataset.par!}px`)); });
-
-    // anatomia 3D: sequenza di fotogrammi disegnata su canvas
-    const sq = so.querySelector<HTMLElement>('.sq');
-    if (sq) {
-      const urls: string[] = JSON.parse(sq.dataset.frames!);
-      const cv = sq.querySelector('canvas')!; const ctx = cv.getContext('2d')!;
-      const imgs: HTMLImageElement[] = []; let loaded = false; let last = -1;
-      const items = [...sq.querySelectorAll<HTMLElement>('.anat-list li')];
-      const count = sq.querySelector<HTMLElement>('.sq-count b')!;
-      const bar = sq.querySelector<HTMLElement>('.sq-count span')!;
-      const ring = sq.querySelector<SVGElement>('.sq-ring')!;
-      const load = () => {
-        if (loaded) return; loaded = true;
-        urls.forEach((u, k) => { const im = new Image(); im.decoding = 'async'; im.src = u; im.onload = () => { im.decode().catch(() => {}).then(() => { if (k === last || last < 0) draw(true); }); }; imgs[k] = im; });
-      };
-      const size = () => { const r = cv.getBoundingClientRect(); const d = Math.min(2, devicePixelRatio || 1); cv.width = r.width * d; cv.height = r.height * d; last = -1; };
-      const draw = (force = false) => {
-        const p = reduce ? 0.5 : prog(sq);
-        let k = Math.round(p * (urls.length - 1));
-        if (k === last && !force) return;
-        // se il fotogramma non è ancora arrivato, usa il più vicino già caricato
-        let j = k; for (let s = 0; s < urls.length; s++) { const a = imgs[k - s], b = imgs[k + s]; if (a?.complete && a.naturalWidth) { j = k - s; break; } if (b?.complete && b.naturalWidth) { j = k + s; break; } }
-        const im = imgs[j]; if (!im?.complete || !im.naturalWidth) return;
-        last = k; sq.classList.add('ready');
-        const s = Math.min(cv.width / im.naturalWidth, cv.height / im.naturalHeight);
-        const w = im.naturalWidth * s, h = im.naturalHeight * s;
-        ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(im, (cv.width - w) / 2, (cv.height - h) / 2, w, h);
-      };
-      new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && load(), { rootMargin: '150% 0px' }).observe(sq);
-      addEventListener('resize', () => { size(); draw(true); }); size();
-      ups.push(() => {
-        const r = sq.getBoundingClientRect(); if (r.bottom < -vh() || r.top > vh() * 2) return;
-        draw(); const p = prog(sq);
-        const n = items.length; const so2: number[] = JSON.parse(sq.dataset.soglie || '[]');
-        const a = so2.length === n ? Math.max(0, so2.filter((x) => p >= x).length - 1) : Math.min(n - 1, Math.floor(clamp((p - 0.06) / 0.62) * n));
-        items.forEach((li, k) => { li.classList.toggle('on', p > 0.05 && k <= a); li.classList.toggle('cur', p > 0.05 && k === a); });
-        count.textContent = String(a + 1).padStart(2, '0'); bar.style.transform = `scaleX(${p})`;
-        ring.style.transform = `rotate(${p * 140}deg)`;
-      });
-    }
-
-    // fasce fotografiche: leggero zoom all'indietro
-    const bands = [...so.querySelectorAll<HTMLElement>('.band-in img')];
-    ups.push(() => bands.forEach((b) => { const r = b.parentElement!.getBoundingClientRect(); const p = clamp((vh() - r.top) / (vh() + r.height)); b.style.transform = reduce ? '' : `scale(${1.18 - 0.18 * p}) translateY(${(p - 0.5) * -30}px)`; }));
-
-    // galleria orizzontale
-    const gx = so.querySelector<HTMLElement>('.gx'); const tr = gx?.querySelector<HTMLElement>('.gx-track');
-    if (gx && tr) {
-      const fit = () => { const extra = Math.max(0, tr.scrollWidth - innerWidth); gx.style.height = `${vh() + extra}px`; gx.dataset.extra = String(extra); };
-      addEventListener('resize', fit); fit(); addEventListener('load', fit);
-      ups.push(() => { const p = prog(gx); tr.style.transform = `translateX(${-p * +(gx.dataset.extra || 0)}px)`; });
-    }
-
-    // varianti di colore
-    const cvs = [...so.querySelectorAll<HTMLElement>('.cv-it')];
-    cvs.forEach((b) => { const on = () => cvs.forEach((x) => x.classList.toggle('on', x === b)); b.addEventListener('mouseenter', on); b.addEventListener('focus', on); b.addEventListener('click', on); });
-
-    let raf = 0, prima = 0; const tick = (ora = performance.now()) => { raf = 0; const dt = prima ? Math.min(.05, (ora - prima) / 1000) : .016; prima = ora; M.passo(scrollY, dt, .2); ups.forEach((f) => f()); if (!M.ferma) raf = requestAnimationFrame(tick); else prima = 0; };
-    const req = () => { if (!raf) raf = requestAnimationFrame(tick); };
-    addEventListener('scroll', req, { passive: true }); addEventListener('resize', req); tick();
-  });
+  import { creaLuce } from '../lib/luce';
+  const C = (x: number) => Math.max(0, Math.min(1, x)), L = (x: number, a: number, b: number) => { const t = C((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const so = document.querySelector<HTMLElement>('.so')!, fermo = matchMedia('(prefers-reduced-motion: reduce)').matches, nav = document.getElementById('site-nav'), M = molla(12); M.porta(scrollY);
+  const prog = (e: HTMLElement) => { const r = e.getBoundingClientRect(); return C((-r.top + (fermo ? 0 : M.x - scrollY)) / Math.max(1, r.height - innerHeight)); };
+  // apertura: dal pomeriggio alla sera
+  const ap = so.querySelector<HTMLElement>('.ap')!, c = ap.querySelector('canvas')!, tit = ap.querySelector<HTMLElement>('.ap-tit')!, fr = ap.querySelector<HTMLElement>('.ap-frase')!, m = innerWidth * devicePixelRatio < 1000; let ridai = true;
+  if (fermo) so.classList.add('quieto'); const V = fermo ? null : creaLuce(c, (m ? c.dataset.am : c.dataset.a)!, (m ? c.dataset.bm : c.dataset.b)!, () => { ridai = true; vai(); });
+  const apre = () => { const r = ap.getBoundingClientRect(), su = r.bottom > 60, p = prog(ap), t = fermo ? 0 : L(p, .12, .8); nav?.classList.toggle('su-scuro', su && t > .42); nav?.classList.toggle('su-scena', su); if (r.bottom < 0 && !ridai) return; V?.disegna(t, 1.08 - .08 * L(p, 0, 1), +c.dataset.f!, .5); ap.style.setProperty('--t', String(L(t, .25, .6))); if (!fermo) { tit.style.opacity = String(1 - L(p, .34, .5)); fr.style.opacity = String(L(p, .58, .74)); } };
+  // anatomia: fotogrammi su canvas
+  const sq = so.querySelector<HTMLElement>('.sq'); let anat = () => {};
+  if (sq) {
+    const U: string[] = JSON.parse(sq.dataset.frames!), T: number[] = JSON.parse(sq.dataset.soglie!), cv = sq.querySelector<HTMLCanvasElement>('.sq-cv')!, x = cv.getContext('2d')!, im: HTMLImageElement[] = [], voci = [...sq.querySelectorAll('li')]; let last = -1, via = false;
+    const carica = () => { if (via) return; via = true; U.forEach((u, k) => { const i = new Image(); i.decoding = 'async'; i.src = u; i.onload = () => i.decode().catch(() => {}).then(() => { last = -1; vai(); }); im[k] = i; }); }; new IntersectionObserver((e) => e.some((z) => z.isIntersecting) && carica(), { rootMargin: '150% 0px' }).observe(sq);
+    anat = () => { const r = sq.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return; const p = fermo ? .5 : prog(sq), k = Math.round(p * (U.length - 1)), n = voci.length, a = T.length === n ? T.filter((z) => p >= z).length - 1 : Math.min(n - 1, Math.floor(C((p - .06) / .62) * n)); voci.forEach((v, i) => { v.classList.toggle('on', p > .05 && i <= a); v.classList.toggle('cur', p > .05 && p < .8 && i === a); });
+      const d = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; last = -1; } if (k === last) return; let f: HTMLImageElement | null = null; for (let s = 0; s < U.length && !f; s++) for (const j of [k - s, k + s]) if (im[j]?.complete && im[j].naturalWidth) { f = im[j]; break; } if (!f) return; last = k; sq.classList.add('ready'); const s = Math.min(w / f.naturalWidth, h / f.naturalHeight), fw = f.naturalWidth * s, fh = f.naturalHeight * s; x.clearRect(0, 0, w, h); x.drawImage(f, (w - fw) / 2, (h - fh) / 2, fw, fh); };
+  }
+  // colori
+  const va = so.querySelector<HTMLElement>('.va:not(.va-solo)'); if (va) { const B = [...va.querySelectorAll<HTMLButtonElement>('button')], I = [...va.querySelectorAll('img')], n = va.querySelector('.va-nome')!; B.forEach((b, k) => b.addEventListener('click', () => { B.forEach((z, j) => z.setAttribute('aria-pressed', String(j === k))); I.forEach((z, j) => z.classList.toggle('on', j === k)); n.textContent = b.dataset.n!; va.style.setProperty('--c', b.dataset.c!); })); }
+  const misura = () => { const d = Math.min(devicePixelRatio || 1, 1.6); c.width = Math.round(c.clientWidth * d); c.height = Math.round(c.clientHeight * d); ridai = true; vai(); };
+  let raf = 0, prima = 0; const giro = (ora: number) => { raf = 0; const dt = prima ? Math.min(.05, (ora - prima) / 1000) : .016; prima = ora; M.passo(scrollY, dt, .2); apre(); ridai = false; anat(); if (!M.ferma) vai(); else prima = 0; }; function vai() { if (!raf) raf = requestAnimationFrame(giro); }
+  addEventListener('scroll', vai, { passive: true }); addEventListener('resize', misura); misura();
 </script>
 
 <style>
-  .so { --pad2: clamp(20px, 5vw, 72px); overflow-x: clip; }
-  .so-eyebrow { font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--acc); margin: 0 0 10px; }
-  .so h2 { font-family: var(--serif); font-weight: 300; font-size: clamp(30px, 4.4vw, 58px); line-height: 1.02; margin: 0 0 14px; }
-
-  /* 1 · apertura */
-  .h { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; gap: clamp(10px, 3vw, 40px); padding: calc(var(--nav-h, 80px) + 3vh) var(--pad2) 9vh; background: var(--bg); color: var(--ink); overflow: hidden; isolation: isolate; }
-  .so-back { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: inherit; opacity: .65; text-decoration: none; }
-  .so-back:hover { opacity: 1; }
-  .h-kick { margin: 34px 0 6px; font-size: 12px; letter-spacing: .26em; text-transform: uppercase; color: var(--acc); }
-  .h h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(76px, 13.5vw, 214px); line-height: .84; letter-spacing: -.035em; margin: 0; color: inherit; }
-  .h-sub { font-family: var(--serif); font-style: italic; font-size: clamp(20px, 2.4vw, 31px); margin: 20px 0 22px; max-width: 17ch; line-height: 1.15; text-wrap: balance; }
-  .h-by { font-size: 14px; letter-spacing: .06em; margin: 0; }
-  .h-by span { opacity: .55; margin: 0 4px; }
-  .h-txt { position: relative; z-index: 2; }
-  .h-stage { position: relative; display: grid; place-items: center; z-index: 1; }
-  .h-obj { width: min(100%, 760px); max-height: 76svh; object-fit: cover; border-radius: 4px; animation: soin 1.5s cubic-bezier(.2, .7, .2, 1) both; }
-  .h-obj.cut { object-fit: contain; border-radius: 0; animation: soin 1.5s cubic-bezier(.2, .7, .2, 1) both, float 7s ease-in-out 1.5s infinite; filter: drop-shadow(0 30px 30px rgba(0, 0, 0, .16)); }
-  .h-shadow { position: absolute; bottom: 2%; left: 25%; width: 50%; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .18), transparent); animation: shadow 7s ease-in-out 1.5s infinite; }
-  @keyframes soin { from { opacity: 0; transform: translateY(50px) rotate(-6deg) scale(.94); } }
-  @keyframes float { 50% { transform: translateY(-14px) rotate(1.2deg); } }
-  @keyframes shadow { 50% { transform: scaleX(.86); opacity: .7; } }
-  .h-scroll { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); font-size: 10px; letter-spacing: .3em; text-transform: uppercase; opacity: .55; z-index: 2; }
-  .h-scroll::after { content: ''; display: block; width: 1px; height: 34px; background: currentColor; margin: 8px auto 0; animation: sodrop 2s ease-in-out infinite; transform-origin: top; }
-  @keyframes sodrop { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
-
-  .h { transition: background 1.1s var(--ease), color 1.1s var(--ease); }
-  .h-int { margin-top: 26px; display: inline-flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 20px 0 7px; border: 1px solid currentColor; border-radius: 99px; background: none; color: inherit; font-size: 15px; }
-  .h-int i { width: 52px; height: 32px; border-radius: 99px; background: color-mix(in srgb, currentColor 18%, transparent); position: relative; }
-  .h-int i::after { content: ''; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: currentColor; transition: transform .45s var(--ease), background .45s, box-shadow .6s; }
-  .accesa .h-int i::after { transform: translateX(20px); background: #FFD08A; box-shadow: 0 0 22px 6px rgba(255, 200, 120, .65); }
-  .h-luce { position: absolute; z-index: 0; opacity: 0; transition: opacity 1.1s var(--ease); pointer-events: none; mask-image: linear-gradient(transparent, #000 34%); }
-  .accesa .h-luce { opacity: 1; }
-  .so.accesa .h { background: #1d1713; color: #f3e6d0; }
-  .so.accesa .h-obj.cut { filter: brightness(1.12) drop-shadow(0 30px 30px rgba(0, 0, 0, .4)); animation-play-state: paused; }
-  .so.accesa .h-shadow { opacity: 0; }
-  .so[data-obj='atollo'] .h-luce { width: 170%; aspect-ratio: 1.5; top: 34%; background: radial-gradient(48% 62% at 50% 14%, rgba(255, 196, 112, .95), rgba(255, 170, 80, .42) 45%, rgba(255, 160, 70, 0) 100%); }
-  .so[data-obj='ph-5'] .h-luce { width: 170%; aspect-ratio: 1.25; top: 46%; background: radial-gradient(50% 90% at 50% 0, rgba(255, 200, 122, .9), rgba(255, 172, 86, .34) 48%, rgba(255, 160, 70, 0) 100%); }
-
-  /* 2 · in una frase */
-  .mf { max-width: 1100px; margin: 0 auto; padding: clamp(80px, 14vh, 150px) var(--pad2) clamp(40px, 7vh, 80px); font-family: var(--serif); font-weight: 300; font-size: clamp(28px, 3.8vw, 52px); line-height: 1.14; letter-spacing: -.01em; text-align: center; }
-
-  /* 3 · attacco */
-  .so-open { max-width: 1240px; margin: 0 auto; padding: clamp(30px, 5vh, 60px) var(--pad2) clamp(60px, 12vh, 140px); display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(30px, 6vw, 90px); align-items: start; }
-  .so-lead { font-family: var(--serif); font-size: clamp(22px, 2.4vw, 33px); line-height: 1.32; margin: 0; }
-  .so-card { margin: 0; border-top: 2px solid var(--acc); }
-  .so-card div { display: grid; grid-template-columns: 110px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-  .so-card dt { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); }
-  .so-card dd { margin: 0; font-size: 14.5px; }
-
-  /* 4 · anatomia 3D */
-  .sq { height: 420vh; position: relative; background: var(--bg); color: var(--ink); }
-  .sq-in { position: sticky; top: 0; height: 100svh; overflow: hidden; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); align-items: center; padding: var(--nav-h, 80px) var(--pad2) 4vh; }
-  .sq-ring { position: absolute; width: min(110vh, 92vw); aspect-ratio: 1; left: 62%; top: 52%; translate: -50% -50%; fill: color-mix(in srgb, var(--ink) 16%, transparent); font-family: var(--serif); font-size: 46px; letter-spacing: .32em; pointer-events: none; }
-  .sq-cv, .sq-first { position: absolute; left: 62%; top: 55%; translate: -50% -50%; width: min(80svh, 56vw); aspect-ratio: 1; }
-  .sq-first { object-fit: contain; transition: opacity .3s; }
-  .sq.ready .sq-first { opacity: 0; }
-  .sq-txt { position: relative; z-index: 2; max-width: 400px; }
-  .sq-lede { color: var(--ink-soft); max-width: 40ch; }
-  .sq-count { position: absolute; right: var(--pad2); bottom: 5vh; margin: 0; font-size: 12px; letter-spacing: .2em; color: var(--ink-soft); min-width: 140px; text-align: right; }
-  .sq-count b { font-family: var(--serif); font-weight: 300; font-size: 44px; color: var(--ink); letter-spacing: 0; }
-  .sq-count span { display: block; height: 1px; background: var(--ink); margin-top: 10px; transform: scaleX(0); transform-origin: left; }
-  .sq-note { position: absolute; left: var(--pad2); bottom: 5vh; margin: 0; font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-soft); }
-  .anat-list { list-style: none; padding: 0; margin: 26px 0 0; display: grid; gap: 10px; }
-  .anat-list li { display: flex; gap: 14px; align-items: baseline; font-size: 15px; opacity: .28; transform: translateX(-8px); transition: opacity .5s, transform .5s; }
-  .anat-list li.on { opacity: 1; transform: none; }
-  .anat-list li.cur { font-weight: 500; }
-  .anat-list b { font-size: 11px; color: var(--acc); letter-spacing: .1em; min-width: 22px; font-weight: 500; }
-
-  /* anatomia vettoriale (oggetti senza modello 3D) */
-  .anat { height: 300vh; position: relative; background: #12110f; color: #efe9df; }
-  .anat-in { position: sticky; top: 0; height: 100svh; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr); align-items: center; gap: clamp(20px, 4vw, 60px); padding: var(--nav-h, 80px) var(--pad2) 4vh; max-width: 1400px; margin: 0 auto; }
-  .anat-txt h2 { color: #f5efe4; }
-  .anat-txt > p:not(.so-eyebrow) { color: rgba(239, 233, 223, .72); max-width: 42ch; }
-  .anat .anat-list b { color: #d8c9a8; }
-  .anat-fig :global(svg) { width: 100%; max-height: 78svh; display: block; overflow: visible; }
-  .anat-fig :global(g) { transition: transform .08s linear; }
-  .anat-fig :global(.svg-note) { fill: #cfd3d6; font-size: 15px; }
-  .anat-fig :global(.ray), .anat-fig :global(.zoom) { opacity: 0; }
-
-  /* 5 · capitoli */
-  .so-chap { max-width: 1000px; margin: 0 auto; padding: clamp(80px, 14vh, 160px) var(--pad2) 30px; display: grid; gap: clamp(44px, 8vh, 90px); }
-  .ch { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 20px; }
-  .ch-k { font-family: var(--serif); font-size: 46px; line-height: 1; color: var(--acc); }
-  .ch h3 { font-family: var(--serif); font-weight: 400; font-size: clamp(24px, 2.6vw, 32px); margin: 4px 0 12px; }
-  .ch p { font-size: 17px; line-height: 1.7; margin: 0 0 12px; color: var(--ink-soft); max-width: 62ch; }
-  .band { margin: 0 calc(50% - 50vw); }
-  .band-in { height: min(86svh, 62vw); overflow: hidden; }
-  .band-in img { width: 100%; height: 100%; object-fit: cover; transform-origin: center; will-change: transform; }
-  .band figcaption { max-width: 1240px; margin: 12px auto 0; padding: 0 var(--pad2); font-size: 12.5px; color: var(--ink-soft); }
-  .band figcaption a, .gx-ph a, .src-ph a { color: inherit; }
-  .so-quote { margin: 10px 0 0; padding: clamp(30px, 6vh, 60px) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: center; }
-  .so-quote p { font-family: var(--serif); font-style: italic; font-size: clamp(28px, 4vw, 52px); line-height: 1.12; margin: 0 0 14px; }
-  .so-quote cite { font-style: normal; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
-  .so-quote a { color: var(--ink-soft); }
-
-  /* 6 · linea del tempo */
-  .so-time { max-width: 1240px; margin: clamp(40px, 8vh, 90px) auto 0; padding: 0 var(--pad2); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); overflow-x: auto; scrollbar-width: none; }
-  .so-time::-webkit-scrollbar { display: none; }
-  .tm { border-top: 2px solid var(--acc); padding: 16px 18px 0 0; position: relative; }
-  .tm::before { content: ''; position: absolute; top: -7px; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--acc); }
-  .tm b { display: block; font-family: var(--serif); font-weight: 400; font-size: 30px; margin-bottom: 6px; }
-  .tm span { font-size: 13.5px; color: var(--ink-soft); line-height: 1.45; }
-
-  /* 7 · galleria orizzontale */
-  .gx { position: relative; margin-top: clamp(90px, 16vh, 180px); }
-  .gx-in { position: sticky; top: 0; height: 100svh; overflow: hidden; display: flex; align-items: center; }
-  .gx-track { display: flex; gap: clamp(16px, 2.4vw, 34px); padding: var(--nav-h, 80px) var(--pad2) 0; align-items: stretch; will-change: transform; }
-  .gx-head { flex: 0 0 min(400px, 78vw); align-self: center; }
-  .gx-head p:last-child { color: var(--ink-soft); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
-  .gx-ph { flex: 0 0 auto; margin: 0; height: min(62svh, 560px); display: flex; flex-direction: column; }
-  .gx-ph img { height: 100%; width: auto; max-width: 80vw; object-fit: cover; }
-  .gx-ph figcaption { font-size: 12px; color: var(--ink-soft); margin-top: 8px; max-width: 46ch; }
-  .gx-ph figcaption span { display: block; opacity: .8; }
-  .gx-card { flex: 0 0 min(340px, 74vw); height: min(62svh, 560px); background: var(--bg); color: var(--ink); padding: clamp(22px, 2.4vw, 34px); display: flex; flex-direction: column; justify-content: flex-end; position: relative; }
-  .gx-n { position: absolute; top: 22px; left: clamp(22px, 2.4vw, 34px); font-family: var(--serif); font-size: 64px; line-height: 1; color: var(--acc); }
-  .gx-card h3 { font-family: var(--serif); font-weight: 400; font-size: 26px; margin: 0 0 10px; line-height: 1.1; }
-  .gx-card p { margin: 0 0 14px; font-size: 14.5px; line-height: 1.6; opacity: .8; }
-  .gx-card a { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: inherit; }
-
-  /* 8 · varianti */
-  .cv { max-width: 1320px; margin: clamp(90px, 16vh, 180px) auto 0; padding: 0 var(--pad2); }
-  .cv-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 40px; align-items: end; margin-bottom: 30px; }
-  .cv-head .so-eyebrow { grid-column: 1 / -1; }
-  .cv-head p:last-child { color: var(--ink-soft); font-size: 14.5px; margin: 0 0 14px; }
-  .cv-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
-  .cv-it { position: relative; border: 0; background: none; padding: 0 0 40px; cursor: pointer; font: inherit; color: var(--ink); isolation: isolate; }
-  .cv-it img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
-  .cv-blob { position: absolute; inset: 8% 8% 26%; z-index: -1; background: color-mix(in srgb, var(--c) 45%, var(--bg)); border-radius: 46% 54% 42% 58% / 55% 45% 55% 45%; transform: scale(.3) rotate(-20deg); opacity: 0; transition: transform .7s cubic-bezier(.2, .8, .2, 1), opacity .4s; }
-  .cv-it.on .cv-blob { transform: scale(1) rotate(0); opacity: .9; }
-  .cv-it.on img { transform: translateY(-8px) scale(1.05); }
-  .cv-n { position: absolute; left: 0; right: 0; bottom: 8px; font-size: 12.5px; letter-spacing: .06em; text-align: center; opacity: .55; transition: opacity .3s; }
-  .cv-it.on .cv-n { opacity: 1; }
-  .sw { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 26px 34px; }
-  .sw li { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 13px; }
-  .sw i { width: 86px; height: 86px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 60%, white), var(--c) 60%, color-mix(in srgb, var(--c) 70%, black)); box-shadow: 0 16px 26px -12px rgba(0, 0, 0, .35); }
-
-  /* 9 · nei nostri progetti */
-  .gl { max-width: 1240px; margin: clamp(90px, 16vh, 180px) auto 0; padding: 0 var(--pad2); display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 80px); align-items: center; }
-  .gl-arch { position: relative; border-radius: 999px 999px 0 0; overflow: visible; }
-  .gl-arch img { width: 100%; aspect-ratio: 4 / 4.6; object-fit: cover; display: block; border-radius: 999px 999px 0 0; }
-  .gl-badge { position: absolute; width: 150px; right: -40px; top: 12%; fill: var(--ink); font-size: 15.5px; letter-spacing: .22em; background: var(--acc); border-radius: 50%; animation: spin 22s linear infinite; }
-  .so[data-obj='atollo'] .gl-badge, .so[data-obj='tucroma'] .gl-badge, .so[data-obj='wassily'] .gl-badge { fill: #fff; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .gl-txt p { color: var(--ink-soft); }
-  .so-link { display: inline-block; margin-top: 6px; color: var(--ink); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 3px; }
-
-  /* 10 · acquisto */
-  .so-buy { margin-top: clamp(90px, 16vh, 180px); background: var(--bg); color: var(--ink); padding: clamp(60px, 10vh, 120px) var(--pad2); }
-  .buy-head { max-width: 1240px; margin: 0 auto 40px; }
-  .buy-head p:last-child { max-width: 64ch; opacity: .75; }
-  .buy-cols { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 70px); }
-  .buy-cols h3 { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; margin: 0 0 14px; font-weight: 500; }
-  .offer.has-img { grid-template-columns: 76px minmax(0, 1fr) auto; }
-  .offer.has-img .of-img { grid-row: span 2; width: 76px; height: 76px; object-fit: contain; align-self: center; }
-  .offer.has-img .of-n { grid-column: 2; grid-row: 1; }
-  .offer.has-img .of-nota { grid-column: 2; grid-row: 2; }
-  .offer.has-img .of-p { grid-column: 3; }
-  .offer.has-img .of-d { grid-column: 3; }
-  .offer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 20px; padding: 16px 0; border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); color: inherit; text-decoration: none; transition: padding .3s; }
-  .offer:hover { padding-left: 8px; }
-  .of-n { font-family: var(--serif); font-size: 20px; }
-  .of-p { grid-column: 2; grid-row: 1; font-size: 15px; font-weight: 500; text-align: right; }
-  .of-nota { font-size: 13.5px; opacity: .7; }
-  .of-d { grid-column: 2; grid-row: 2; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; text-align: right; }
-  .consult { max-width: 1240px; margin: clamp(40px, 7vh, 70px) auto 0; display: flex; align-items: center; justify-content: space-between; gap: 24px 40px; flex-wrap: wrap; padding: clamp(24px, 4vw, 40px); background: var(--ink); color: var(--bg); }
-  .consult .so-eyebrow { color: inherit; opacity: .7; }
-  .consult h3 { font-family: var(--serif); font-weight: 400; font-size: clamp(24px, 3vw, 34px); margin: 0 0 8px; }
-  .consult p:last-child { margin: 0; max-width: 60ch; opacity: .8; font-size: 15px; }
-  .consult-btn { flex: none; background: var(--bg); color: var(--ink); text-decoration: none; padding: 16px 24px; border-radius: 999px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; }
-
-  /* piede */
-  .so-foot { max-width: 1240px; margin: 0 auto; padding: clamp(60px, 10vh, 110px) var(--pad2); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: end; }
-  .src ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-  .src a { font-size: 13.5px; color: var(--ink-soft); }
-  .src-ph { font-size: 12px; color: var(--ink-soft); margin-top: 18px; }
-  .so-next { justify-self: end; text-align: right; text-decoration: none; color: var(--ink); }
-  .so-next span { display: block; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-soft); }
-  .so-next b { display: block; font-family: var(--serif); font-weight: 300; font-size: clamp(48px, 8vw, 110px); line-height: .9; margin: 8px 0; }
-  .so-next em { font-style: normal; font-size: 13px; color: var(--ink-soft); }
-
-  @media (max-width: 860px) {
-    .h { grid-template-columns: 1fr; padding-top: calc(var(--nav-h, 70px) + 2vh); gap: 0; align-content: start; }
-    .h-stage { order: -1; }
-    .h-obj { max-height: 44svh; }
-    .h-kick { margin-top: 10px; }
-    .h-scroll { display: none; }
-    .so-open, .gl, .buy-cols, .so-foot, .cv-head { grid-template-columns: 1fr; }
-    .sq-in { grid-template-columns: 1fr; align-content: start; align-items: start; padding-top: calc(var(--nav-h, 70px) + 10px); }
-    .sq-lede { display: none; }
-    .sq-txt h2 { font-size: 26px; margin-bottom: 4px; }
-    .sq-txt .anat-list { grid-template-columns: 1fr 1fr; gap: 4px 12px; margin-top: 8px; }
-    .sq-txt .anat-list li { font-size: 12.5px; }
-    .sq-cv, .sq-first, .sq-ring { left: 50%; top: 64%; width: min(96vw, 56svh); }
-    .sq-ring { width: min(120vw, 70svh); }
-    .sq-note { display: none; }
-    .anat-in { grid-template-columns: 1fr; align-content: start; gap: 6px; padding-top: calc(var(--nav-h, 70px) + 8px); }
-    .anat-txt > p:not(.so-eyebrow) { display: none; }
-    .ch { grid-template-columns: 1fr; gap: 4px; }
-    .gl-badge { width: 110px; right: -6px; }
-    .so-next { justify-self: start; text-align: left; }
-    .offer { grid-template-columns: 1fr; }
-    .offer.has-img { grid-template-columns: 64px 1fr; }
-    .offer.has-img .of-img { width: 64px; height: 64px; grid-row: span 4; }
-    .offer.has-img .of-n, .offer.has-img .of-nota, .offer.has-img .of-p, .offer.has-img .of-d { grid-column: 2; grid-row: auto; }
-    .of-p, .of-d { grid-column: 1; grid-row: auto; text-align: left; }
-    .of-p { margin-top: 4px; }
-    .cv-row { grid-template-columns: repeat(3, 1fr); }
-  }
-  @media (prefers-reduced-motion: reduce) { .h-obj, .h-shadow, .h-scroll::after, .gl-badge { animation: none !important; } }
+  .so { --lato: var(--pad); overflow-x: clip; } .so h1, .so h2, .so h3, .in-lead, .mf, .ap-frase, .ci p { font-family: var(--serif); font-weight: 300; letter-spacing: -.028em; text-wrap: balance; } .so h2 { font-size: clamp(38px, 5.4vw, 96px); line-height: .96; } .so a:focus-visible, .so button:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
+  .ap { --t: 0; position: relative; height: 270svh; background: var(--bg); color: color-mix(in srgb, #f6ead8 calc(var(--t) * 100%), var(--sc)); } .quieto .ap { height: 100svh; } .ap-in { position: sticky; top: 0; height: 100svh; overflow: hidden; } .ap canvas, .ap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .ap canvas { opacity: 0; z-index: 1; }
+  .ap-tit { position: absolute; z-index: 2; left: var(--lato); right: var(--lato); bottom: clamp(34px, 7vh, 80px); } .ap h1 { font-size: min(clamp(84px, 19vw, 340px), calc(150vw / var(--n))); line-height: .82; letter-spacing: -.05em; margin-left: -.04em; } .ap-tit p { font-size: clamp(16px, 1.3vw, 20px); margin-top: clamp(16px, 3vh, 30px); max-width: 34ch; }
+  .ap-frase { position: absolute; z-index: 2; left: var(--lato); bottom: clamp(40px, 9vh, 100px); font-size: clamp(34px, 5vw, 88px); line-height: 1; max-width: 11ch; opacity: 0; color: #f6ead8; }
+  :global(#site-nav.su-scena), :global(#site-nav.su-scena.scrolled) { background: none !important; backdrop-filter: none !important; box-shadow: none !important; } :global(#site-nav.su-scena:not(.su-scuro)), :global(#site-nav.su-scena:not(.su-scuro) .nav-links:not(.open) a), :global(#site-nav.su-scena:not(.su-scuro) .nav-menu-btn) { color: var(--ink) !important; } :global(#site-nav.su-scena.su-scuro) { color: var(--ivory) !important; }
+  .in { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(36px, 7vw, 130px); align-items: end; padding: clamp(80px, 15vh, 180px) var(--lato); } .in-lead { font-size: clamp(25px, 2.9vw, 48px); line-height: 1.2; letter-spacing: -.02em; text-wrap: pretty; } .in dl { margin: 0; } .in dl div { display: grid; grid-template-columns: 7.4em 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); } .in dt { color: var(--ink-soft); font-size: 15px; } .in dd { margin: 0; }
+  .sq { height: 420vh; background: var(--bg); color: var(--sc); } .quieto .sq { height: 100svh; } .sq-in { position: sticky; top: 0; height: 100svh; overflow: hidden; } .sq-cv, .sq-first { position: absolute; left: 50%; top: 52%; translate: -50% -50%; width: min(94svh, 92vw); aspect-ratio: 1; } .sq-first { object-fit: contain; } .sq.ready .sq-first { opacity: 0; }
+  .sq-txt { position: absolute; left: var(--lato); top: calc(var(--nav-h) + 6vh); max-width: min(30ch, 32vw); } .sq-txt p { margin-top: 18px; } .sq-parti { list-style: none; } .sq .sq-parti { position: absolute; right: var(--lato); bottom: 8vh; width: min(24ch, 26vw); } .sq-parti li { padding: 9px 0; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); opacity: .3; transition: opacity .45s, padding-left .45s var(--ease); line-height: 1.3; } .sq-parti li.on { opacity: 1; } .sq-parti li.cur { padding-left: 14px; font-weight: 600; color: var(--acc); }
+  .anat { background: var(--bg); color: var(--sc); padding: clamp(80px, 14vh, 160px) var(--lato); } .anat-in { display: grid; grid-template-columns: 1fr 1.4fr; gap: 60px; align-items: center; }
+  .mf { padding: clamp(100px, 19vh, 230px) var(--lato); font-size: clamp(34px, 5.6vw, 104px); line-height: 1; max-width: 19ch; box-sizing: content-box; }
+  .fa div { height: min(100svh, 66vw); overflow: hidden; } .fa img { width: 100%; height: 114%; object-fit: cover; } figcaption { font-size: 14px; line-height: 1.45; color: var(--ink-soft); padding: 9px 2px; } .fa figcaption { padding: 12px var(--lato); } figcaption a { text-decoration: underline; text-underline-offset: 3px; }
+  .ca { padding: clamp(80px, 15vh, 180px) var(--lato) 0; } .ca > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px clamp(36px, 7vw, 130px); padding: clamp(28px, 5vh, 58px) 0; border-top: 1px solid var(--line); } .ca h3 { font-size: clamp(29px, 3.3vw, 56px); line-height: 1.02; } .ca p { font-size: clamp(17px, 1.25vw, 19px); line-height: 1.7; max-width: 38em; } .ca p + p { margin-top: 1em; }
+  .ci { margin: clamp(70px, 13vh, 150px) var(--lato) 0; } .ci p { font-size: clamp(36px, 6vw, 110px); line-height: 1; color: var(--acc); max-width: 16ch; } .ci cite { display: block; margin-top: 24px; font-style: normal; } .ci a { text-decoration: underline; text-underline-offset: 4px; }
+  .tm { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 0 26px; overflow-x: auto; scrollbar-width: none; padding: clamp(80px, 15vh, 170px) var(--lato) 0; } .tm div { border-top: 1px solid var(--ink); padding-top: 14px; } .tm b { display: block; font-family: var(--serif); font-weight: 300; font-size: clamp(34px, 3.4vw, 58px); letter-spacing: -.03em; line-height: 1; margin-bottom: 10px; } .tm span { color: var(--ink-soft); font-size: 15px; line-height: 1.45; }
+  .va { --c: #ccc; margin-top: clamp(90px, 17vh, 200px); display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; background: color-mix(in srgb, var(--c) 34%, #efe7da); transition: background .8s var(--ease); min-height: min(100svh, 900px); } .va-palco { position: relative; height: 100%; min-height: min(86vw, 640px); } .va-palco img { position: absolute; inset: 6% 0; width: 100%; height: 88%; object-fit: contain; opacity: 0; transform: translateY(18px); transition: opacity .55s, transform .8s var(--ease); } .va-palco img.on { opacity: 1; transform: none; }
+  .va-txt { padding: clamp(40px, 8vh, 90px) var(--lato) clamp(40px, 8vh, 90px) 0; } .va-nome { font-size: 21px; margin: 24px 0 14px; } .va-riga { display: flex; flex-wrap: wrap; gap: 4px; margin-left: -5px; } .va-riga button { width: 54px; height: 54px; padding: 5px; border: 0; background: none; cursor: pointer; } .va-riga i { display: block; width: 100%; height: 100%; background: var(--k); border-radius: 50%; box-shadow: 0 0 0 1px rgba(30, 20, 10, .22); transition: box-shadow .25s; } .va-riga button[aria-pressed='true'] i { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 34%, #efe7da), 0 0 0 5px var(--ink); } .va-nota { margin-top: 22px; font-size: 15px; color: var(--ink-soft); max-width: 40ch; }
+  .va-solo { display: block; min-height: 0; background: var(--bg); } .va-solo .va-txt { padding-left: var(--lato); } .sw { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 24px 8px; margin-top: 36px; } .sw i { display: block; height: clamp(80px, 14vh, 150px); background: var(--k); margin-bottom: 10px; }
+  .do { padding: clamp(90px, 17vh, 200px) var(--lato) 0; } .do-lista { list-style: none; margin-top: clamp(26px, 5vh, 54px); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 clamp(30px, 5vw, 90px); } .do-lista li { border-top: 1px solid var(--line); padding: 16px 0 22px; } .do-lista b { display: block; font-family: var(--serif); font-weight: 400; font-size: 24px; letter-spacing: -.015em; margin-bottom: 5px; } .do-lista span { color: var(--ink-soft); line-height: 1.55; } .do-lista a { text-decoration: underline; text-underline-offset: 3px; color: var(--ink); }
+  .do-foto { display: flex; flex-wrap: wrap; gap: clamp(8px, 1vw, 16px); margin: clamp(40px, 7vh, 80px) calc(var(--lato) * -1 + clamp(8px, 1vw, 16px)) 0; } .do-foto figure { flex: var(--r) 1 calc(var(--r) * clamp(210px, 27vw, 420px)); min-width: 0; } .do-foto img { display: block; width: 100%; aspect-ratio: var(--r); object-fit: cover; }
+  .ns { position: relative; margin-top: clamp(90px, 17vh, 200px); height: min(100svh, 960px); color: #f6ead8; } .ns img { width: 100%; height: 100%; object-fit: cover; } .ns div { position: absolute; inset: auto 0 0; padding: 34vh var(--lato) clamp(30px, 6vh, 70px); background: linear-gradient(transparent, rgba(16, 11, 7, .82)); } .ns p { margin: 16px 0 22px; max-width: 46ch; font-size: 18px; }
+  .co { background: var(--bg); color: var(--sc); padding: clamp(80px, 15vh, 180px) var(--lato); } .co-testa { display: grid; grid-template-columns: 1fr 1fr; gap: 20px clamp(36px, 7vw, 130px); align-items: end; } .co-testa p { max-width: 58ch; } .co-due { display: grid; grid-template-columns: 1fr 1fr; gap: 50px clamp(36px, 6vw, 110px); margin-top: clamp(44px, 8vh, 90px); } .co h3 { font-size: 28px; margin-bottom: 16px; }
+  .of { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 20px; padding: 17px 0; border-top: 1px solid color-mix(in srgb, currentColor 24%, transparent); transition: padding-left .35s var(--ease); } .of:hover { padding-left: 10px; } .of:has(img) { grid-template-columns: 76px minmax(0, 1fr) auto; } .of img { width: 76px; height: 76px; object-fit: contain; grid-row: span 2; } .of-n { font-size: 18px; font-weight: 600; } .of-p { font-size: 18px; text-align: right; } .of-t, .of-d { font-size: 15px; opacity: .82; } .of-d { text-align: right; text-decoration: underline; text-underline-offset: 3px; }
+  .co-noi { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px 60px; margin-top: clamp(60px, 11vh, 120px); padding-top: 30px; border-top: 1px solid currentColor; } .co-noi h3 { font-size: clamp(29px, 3.3vw, 56px); line-height: 1.02; } .co-noi p { max-width: 58ch; }
+  .pi > p { padding: 34px var(--lato); font-size: 14px; line-height: 1.6; color: var(--ink-soft); max-width: 110ch; box-sizing: content-box; } .pi > p a { text-decoration: underline; text-underline-offset: 3px; } .pi-poi { position: relative; display: block; height: 72svh; overflow: hidden; color: #f6ead8; } .pi-poi img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.4s var(--ease); } .pi-poi:hover img { transform: scale(1.04); } .pi-poi span { position: absolute; left: var(--lato); bottom: clamp(26px, 5vh, 60px); } .pi-poi b { display: block; font-family: var(--serif); font-weight: 300; font-size: clamp(64px, 12vw, 210px); line-height: .9; letter-spacing: -.045em; margin: 6px 0 14px -.03em; }
+  @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) { .fa img { animation: so-scorre linear both; animation-timeline: view(); } } } @keyframes so-scorre { from { transform: translateY(-12%); } to { transform: none; } }
+  @media (max-width: 860px) { .in, .ca > div, .co-testa, .co-due, .va, .anat-in { grid-template-columns: minmax(0, 1fr); } .sq-txt { max-width: none; right: var(--lato); top: calc(var(--nav-h) + 3vh); } .sq-txt p { display: none; } .sq .sq-parti { left: var(--lato); right: var(--lato); width: auto; bottom: 3vh; display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; } .sq-parti li { font-size: 14px; padding: 7px 0; } .sq-cv, .sq-first { top: 46%; width: min(100vw, 62svh); } .va-txt { padding: 0 var(--lato) 50px; } .va-palco { min-height: 96vw; } .va { min-height: 0; } .fa div { height: 90vw; } .do-foto figure { flex-basis: 100%; } .ap-frase { max-width: 9ch; } .ns { height: 88svh; } }
 </style>

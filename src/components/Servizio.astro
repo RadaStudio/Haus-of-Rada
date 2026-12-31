@@ -1,0 +1,65 @@
+---
+// Un servizio del Journal impaginato come una rivista: tre luoghi, tre colori di pagina, una tesi.
+import type { Servizio } from '../lib/servizi';
+interface Props { s: Servizio; id: string; titolo: string; quando: string; poi?: { id: string; titolo: string } }
+const { s, id, titolo, quando, poi } = Astro.props;
+const B = `/img/journal/${id}/`, F = s.foto, usate = s.luoghi.flatMap((l) => [l.apre, ...l.foto]);
+const src = (k: string) => `${B}${F[k].f}.webp`, set = (k: string) => `${B}m_${F[k].f}.webp 900w, ${B}${F[k].f}.webp ${F[k].w}w`;
+---
+<article class="sv">
+  <header class="sv-testa">
+    <a class="sv-via" href="/journal">Torna al Journal</a>
+    <h1>{titolo}</h1>
+    <div class="sv-strisce">{s.luoghi.map((l) => <a href={`#${l.id}`} style={`--c:${l.accento}`}><img src={src(l.apre)} srcset={set(l.apre)} sizes="(max-width: 860px) 60vw, 50vw" alt={F[l.apre].alt} fetchpriority="high" /><span><b>{l.nome}</b>{l.tipo}</span></a>)}</div>
+    <div class="sv-intro"><p>{quando}</p><p class="sv-lead">{s.intro}</p></div>
+  </header>
+
+  {s.luoghi.map((l, n) => (
+    <section class:list={['lu', { 'lu-b': n % 2 }]} id={l.id} style={`--f:${l.fondo};--i:${l.inchiostro};--c:${l.accento}`} aria-label={l.nome}>
+      <figure class="lu-apre"><img src={src(l.apre)} srcset={set(l.apre)} sizes="100vw" alt={F[l.apre].alt} loading="lazy" /><figcaption><h2>{l.idea}</h2></figcaption></figure>
+      <div class="lu-corpo">
+        <dl class="lu-dati"><div><dt>{l.tipo}</dt><dd>{l.nome}</dd></div><div><dt>Dove</dt><dd>{l.dove}</dd></div><div><dt>Quando</dt><dd>{l.anno}</dd></div><div><dt>Chi</dt><dd>{l.chi}</dd></div></dl>
+        <div class="lu-testo">{l.testo.map((t) => <p>{t}</p>)}</div>
+      </div>
+      <div class="lu-foto">{l.foto.map((k) => <figure style={`--r:${F[k].w / F[k].h}`}><img src={src(k)} srcset={set(k)} sizes="(max-width: 860px) 100vw, 60vw" width={F[k].w} height={F[k].h} alt={F[k].alt} loading="lazy" /><figcaption>{F[k].alt}</figcaption></figure>)}</div>
+      <div class="lu-fine">
+        <div class="lu-guarda"><h3>Da guardare</h3><ul>{l.guarda.map(([a, b]) => <li><b>{a}</b><span>{b}</span></li>)}</ul></div>
+        <div class="lu-porta"><p>{l.porta}</p>
+          <ul class="lu-colori" aria-label="I colori">{l.colori.map(([a, c]) => <li style={`--k:${c}`}><i></i>{a}</li>)}</ul>
+          <p class="lu-link">{l.link.map(([a, u]) => <a href={u} target="_blank" rel="noopener">{a}</a>)}</p></div>
+      </div>
+    </section>
+  ))}
+
+  <section class="sv-fine">
+    <h2>{s.fine.titolo}</h2>
+    <div>{s.fine.testo.map((t) => <p>{t}</p>)}<p class="sv-cta"><a class="btn" href="/progetti/borgo-villa-arconati">Un locale che ho pensato così</a></p></div>
+  </section>
+  <footer class="sv-piede">
+    <p class="sv-crediti">Foto: {usate.map((k, i) => <>{i > 0 && ', '}<a href={F[k].url} target="_blank" rel="noopener">{F[k].alt.split(':')[0]}</a> di {F[k].chi} ({F[k].lic})</>)}. Ridimensionate, da Wikimedia Commons.</p>
+    {poi && <a class="sv-poi" href={`/journal/${poi.id}`}><span>Prossima storia</span><b>{poi.titolo}</b></a>}
+  </footer>
+</article>
+
+<style>
+  .sv { color: var(--ink); } .sv h1, .sv h2, .sv h3, .sv-lead, .lu-porta > p:first-child { font-family: var(--serif); font-weight: 300; letter-spacing: -.03em; text-wrap: balance; } .sv a:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+  .sv-testa { padding: calc(var(--nav-h) + 4vh) 0 clamp(80px, 14vh, 160px); } .sv-via { display: inline-flex; align-items: center; min-height: 44px; margin-left: var(--pad); text-decoration: underline; text-underline-offset: 5px; }
+  .sv h1 { font-size: clamp(50px, 9.6vw, 176px); line-height: .9; padding: 0 var(--pad); margin: clamp(18px, 4vh, 44px) 0 clamp(34px, 6vh, 70px); max-width: 13ch; box-sizing: content-box; }
+  .sv-strisce { display: flex; gap: clamp(4px, .5vw, 8px); height: clamp(340px, 66vh, 760px); } .sv-strisce a { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; background: var(--c); transition: flex-grow .9s var(--ease); } .sv-strisce img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease); }
+  .sv-strisce span { position: absolute; left: 0; right: 0; bottom: 0; padding: 60px clamp(12px, 1.6vw, 26px) clamp(14px, 2vh, 24px); color: #fff; background: linear-gradient(transparent, rgba(15, 10, 8, .72)); font-size: 15px; } .sv-strisce b { display: block; font-family: var(--serif); font-weight: 400; font-size: clamp(18px, 2vw, 32px); line-height: 1.08; letter-spacing: -.02em; }
+  @media (hover: hover) { .sv-strisce a:hover, .sv-strisce a:focus-visible { flex-grow: 2.1; } }
+  .sv-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: 20px clamp(30px, 6vw, 100px); padding: clamp(40px, 8vh, 90px) var(--pad) 0; color: var(--ink-soft); } .sv-lead { font-size: clamp(24px, 2.7vw, 44px); line-height: 1.22; color: var(--ink); letter-spacing: -.02em; text-wrap: pretty; }
+  .lu { background: var(--f); color: var(--i); scroll-margin-top: 0; padding-bottom: clamp(80px, 15vh, 180px); } .lu-apre { position: relative; height: 100svh; overflow: hidden; } .lu-apre img { width: 100%; height: 116%; object-fit: cover; } .lu-apre figcaption { position: absolute; inset: auto 0 0; padding: 30vh var(--pad) clamp(26px, 5vh, 60px); background: linear-gradient(transparent, rgba(12, 8, 6, .7)); color: #fff; } .lu-apre h2 { font-size: clamp(56px, 11vw, 200px); line-height: .88; }
+  .lu-corpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: clamp(36px, 7vw, 130px); padding: clamp(60px, 11vh, 130px) var(--pad); } .lu-b .lu-corpo { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } .lu-b .lu-dati { order: 2; }
+  .lu-dati { align-self: start; } .lu-dati div { display: grid; grid-template-columns: 6.4em 1fr; gap: 12px; padding: 13px 0; border-top: 1px solid color-mix(in srgb, var(--i) 24%, transparent); } .lu-dati dt { opacity: .72; font-size: 15px; } .lu-dati dd { margin: 0; }
+  .lu-testo { font-size: clamp(17px, 1.3vw, 20px); line-height: 1.68; max-width: 38em; } .lu-testo p + p { margin-top: 1.15em; } .lu-testo p:first-child { font-family: var(--serif); font-size: 1.36em; line-height: 1.38; letter-spacing: -.012em; }
+  .lu-foto { display: flex; gap: clamp(8px, 1.2vw, 20px); padding: 0 clamp(8px, 1.2vw, 20px); align-items: flex-start; } .lu-foto figure { flex: var(--r) 1 0; min-width: 0; } .lu-foto img { width: 100%; height: auto; aspect-ratio: var(--r); object-fit: cover; } .lu-foto figure:nth-child(1) { --r: 1.25 !important; } .lu-foto figure:nth-child(2) { --r: .8 !important; } .lu-foto figure:nth-child(3) { --r: 1 !important; } .lu-foto figcaption { font-size: 14px; line-height: 1.4; padding: 9px 2px; opacity: .8; max-width: 44ch; }
+  .lu-fine { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: clamp(40px, 7vw, 130px); padding: clamp(60px, 11vh, 130px) var(--pad) 0; } .lu-guarda h3 { font-size: 28px; margin-bottom: 18px; } .lu-guarda ul { list-style: none; } .lu-guarda li { padding: 13px 0; border-top: 1px solid color-mix(in srgb, var(--i) 24%, transparent); } .lu-guarda b { display: block; font-weight: 600; } .lu-guarda span { opacity: .85; }
+  .lu-porta > p:first-child { font-size: clamp(32px, 4.3vw, 78px); line-height: 1.02; color: var(--c); } .lu-colori { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); margin-top: clamp(28px, 5vh, 54px); font-size: 14px; } .lu-colori i { display: block; height: clamp(56px, 8vh, 96px); background: var(--k); margin-bottom: 9px; } .lu-colori li { padding-right: 6px; }
+  .lu-link { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 4px 26px; } .lu-link a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: 5px; }
+  .sv-fine { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 30px clamp(36px, 7vw, 130px); padding: clamp(90px, 17vh, 200px) var(--pad); } .sv-fine h2 { font-size: clamp(46px, 7vw, 128px); line-height: .92; } .sv-fine p { font-size: clamp(17px, 1.3vw, 20px); line-height: 1.68; } .sv-fine p + p { margin-top: 1.1em; } .sv-cta { padding-top: 12px; }
+  .sv-piede { padding: 0 var(--pad) clamp(60px, 10vh, 110px); } .sv-crediti { font-size: 14px; line-height: 1.6; color: var(--ink-soft); max-width: 110ch; } .sv-crediti a { text-decoration: underline; text-underline-offset: 3px; } .sv-poi { display: block; border-top: 1px solid var(--line); margin-top: 50px; padding-top: 28px; } .sv-poi span { color: var(--ink-soft); } .sv-poi b { display: block; font-family: var(--serif); font-weight: 300; font-size: clamp(30px, 4.6vw, 72px); line-height: 1.02; letter-spacing: -.025em; max-width: 18ch; margin-top: 8px; }
+  @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) { .lu-apre img { animation: lu-scorre linear both; animation-timeline: view(); } .lu-foto figure:nth-child(2) { animation: lu-sale linear both; animation-timeline: view(); } } }
+  @keyframes lu-scorre { from { transform: translateY(-13%); } to { transform: translateY(0); } } @keyframes lu-sale { from { transform: translateY(70px); } to { transform: translateY(-50px); } }
+  @media (max-width: 860px) { .sv-intro, .lu-corpo, .lu-b .lu-corpo, .lu-fine, .sv-fine { grid-template-columns: minmax(0, 1fr); } .lu-b .lu-dati { order: 0; } .lu-foto { flex-wrap: wrap; } .lu-foto figure { flex: 1 1 100%; } .lu-foto figure:nth-child(n + 2) { flex: 1 1 calc(50% - 8px); animation: none; } .lu-colori { grid-template-columns: 1fr 1fr; gap: 14px 6px; } .sv-strisce { height: 58svh; } .sv-strisce span { font-size: 13px; padding: 60px 9px 12px; } .sv-strisce b { font-size: 17px; } }
+</style>
