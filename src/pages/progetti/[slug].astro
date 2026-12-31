@@ -15,6 +15,7 @@ import Camminata from '../../components/casa/Camminata.astro';
 import Giro from '../../components/casa/Giro.astro';
 import Dentro from '../../components/casa/Dentro.astro';
 import Apertura from '../../components/casa/Apertura.astro';
+import PrimaDopo from '../../components/casa/PrimaDopo.astro';
 import Teatro from '../../components/casa/Teatro.astro';
 import { ARCONATI, CAMMINATA, CASE } from '../../lib/camminata';
 import { getCollection } from 'astro:content';
@@ -33,10 +34,11 @@ const cine = !!film;  // pagina cinematografica: film in testa, sezioni organizz
 const casa = CASE[entry.id];  // progetto da visitare: 360°, vista dall'alto e foto
 const cammina = CAMMINATA[entry.id];  // dove c'è, la camminata in apertura
 const teatro = entry.id === 'borgo-villa-arconati';  // la pagina è una serata a teatro
+const primaDopo = entry.id === 'casa-durini';  // confronto tra la foto vera e la stanza rifatta
 const passi = PROCESSO[entry.id] ?? [];
 ---
-<BaseLayout title={`${p.titolo} — Haus of Rada`} description={p.linea} activeNav="Portfolio" transparentNav={!!casa || teatro}>
-  {teatro ? <Fragment><Teatro titolo={p.titolo} linea={p.linea} concept={p.concept} natura={p.natura} luogo={p.luogo} anno={p.anno} tipo={p.tipo} /><Giro data={ARCONATI} /></Fragment> : casa ? (
+<BaseLayout title={`${p.titolo} — Haus of Rada`} description={p.linea} activeNav="Portfolio" transparentNav={!!casa || teatro || primaDopo}>
+  {primaDopo ? <PrimaDopo titolo={p.titolo} linea={p.linea} concept={p.concept} /> : teatro ? <Fragment><Teatro titolo={p.titolo} linea={p.linea} concept={p.concept} natura={p.natura} luogo={p.luogo} anno={p.anno} tipo={p.tipo} /><Giro data={ARCONATI} /></Fragment> : casa ? (
   <article class="casa">
     {cammina ? <Camminata data={cammina} titolo={p.titolo} fatti={casa.fatti} /> : <Apertura data={casa} titolo={p.titolo} />}
     <div class="c-dire" id="progetto">

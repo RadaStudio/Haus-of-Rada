@@ -1,0 +1,49 @@
+---
+// Prima e dopo: la foto vera e la stessa stanza rifatta, dallo stesso punto. Scorrendo si passa dal prima al dopo e poi alla sera.
+interface Props { titolo: string; linea: string; concept: string[] }
+const { titolo, linea, concept } = Astro.props;
+const I = '/img/progetti/casa-durini/';
+const PEZZI = [['Tavolino', 'Modello Tarsel di Kave Home, 140 × 60 cm: piano in vetro, tubo d’acciaio curvo, due vassoi in noce.'], ['Madia', 'Sistema USM Haller, due moduli verde oliva, sotto la scala.'], ['Lampada', 'Modello Atollo di Oluce, nera, disegnata da Vico Magistretti.'], ['Divano', 'Due sedute crema, basso: la vista arriva fino alla vetrata.'], ['Tende', 'Lino bianco al posto del marrone: la luce entra, il terrazzo si intravede.'], ['Resta', 'Il mobile in rovere, lo specchio, la scala in ferro, il pavimento e le travi.']];
+---
+  <article class="pd">
+    <section class="pd-apre" aria-label="Prima e dopo">
+      <div class="pd-fermo">
+        <div class="pd-txt"><h1>{titolo}</h1><p class="a">Monza, soggiorno con scala in ferro e terrazzo</p>
+          <div class="pd-frasi"><p>Com’era.</p><p>Com’è, con le stesse mura.</p><p>E la sera.</p></div></div>
+        <div class="pd-cor"><img src={`${I}dopo_g.webp`} alt="Il soggiorno dopo: divano crema, tavolino in vetro e noce, tende di lino" /><img class="s" src={`${I}dopo_s.webp`} alt="" /><img class="p" src={`${I}prima.webp`} alt="Il soggiorno prima: divano grigio, tende marroni, scatole" fetchpriority="high" /><i aria-hidden="true"></i><input type="range" min="0" max="100" step=".1" value="100" aria-label="Confronta prima e dopo" /></div>
+      </div>
+    </section>
+    <section class="pd-dire"><h2>{linea}</h2><div>{concept.map((c) => <p>{c}</p>)}</div></section>
+    <section class="pd-largo"><div class="pd-lf"><img src={`${I}largo_g.webp`} alt="Il soggiorno intero: scala, madia verde, colonna di libri" /><img class="s" src={`${I}largo_s.webp`} alt="" /></div></section>
+    <section class="pd-pz"><h2>Pezzo per pezzo</h2><dl>{PEZZI.map(([a, b]) => <div><dt>{a}</dt><dd>{b}</dd></div>)}</dl></section>
+    <section class="pd-cta"><h2>Hai una stanza che non ti somiglia?</h2><a class="btn" href="/contatti">Mandami una foto</a></section>
+  </article>
+<script>
+  import { molla } from '../../lib/molla';
+  const q = <T extends Element>(s: string) => document.querySelector<T>(s)!, C = (v: number) => Math.max(0, Math.min(1, v)), S = (v: number, a: number, b: number) => { const t = C((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const sez = q<HTMLElement>('.pd-apre'), cor = q<HTMLElement>('.pd-cor'), r = q<HTMLInputElement>('.pd-cor input'), sera = q<HTMLElement>('.pd-cor .s'), lar = q<HTMLElement>('.pd-largo'), ls = q<HTMLElement>('.pd-largo .s'), fr = [...document.querySelectorAll<HTMLElement>('.pd-frasi p')], nav = document.getElementById('site-nav');
+  const fermo = matchMedia('(prefers-reduced-motion: reduce)').matches; let mano = false, raf = 0, ora0 = 0; const A = molla(14), B = molla(14);
+  const quota = (e: HTMLElement) => { const b = e.getBoundingClientRect(); return C(-b.top / Math.max(1, b.height - innerHeight)); };
+  const metti = (x: number) => cor.style.setProperty('--x', `${x.toFixed(2)}%`);
+  r.addEventListener('input', () => { mano = true; metti(+r.value); });
+  cor.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons) return; const b = cor.getBoundingClientRect(); mano = true; r.value = String(C((e.clientX - b.left) / b.width) * 100); metti(+r.value); });
+  const giro = (t: number) => { raf = 0; const dt = ora0 ? Math.min(.05, (t - ora0) / 1000) : .016; ora0 = t; const p = A.passo(quota(sez), dt, 1e-4), l = B.passo(quota(lar), dt, 1e-4);
+    if (!mano) { const x = 100 - 100 * S(p, .10, .52); r.value = String(x); metti(x); } sera.style.opacity = String(S(p, .66, .9)); ls.style.opacity = String(S(l, .25, .75));
+    const f = p < .3 ? 0 : p < .68 ? 1 : 2; fr.forEach((e, i) => e.classList.toggle('su', i === f)); if (!A.ferma || !B.ferma) vai(); else ora0 = 0; };
+  const vai = () => { if (!raf) raf = requestAnimationFrame(giro); }; addEventListener('scroll', () => { if (mano && quota(sez) > .02) mano = false; vai(); }, { passive: true }); addEventListener('resize', vai); if (fermo) { metti(50); fr[1].classList.add('su'); } else vai();
+  const barra = () => { const v = q('.pd-apre').getBoundingClientRect().bottom > 70; nav?.classList.toggle('su-scuro', v); nav?.classList.toggle('sulla-camminata', v); }; addEventListener('scroll', barra, { passive: true }); barra();
+</script>
+<style>
+  .pd h1, .pd h2, .pd-frasi p, .pd dt { font-family: var(--serif); font-weight: 300; letter-spacing: -.03em; line-height: 1; text-wrap: balance; }
+  .pd-apre { height: 420svh; background: #333f26; color: #f6efe0; } .pd-fermo { position: sticky; top: 0; height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) auto; overflow: hidden; }
+  .pd-txt { padding: calc(var(--nav-h) + 6vh) var(--pad) 8vh; display: flex; flex-direction: column; } .pd-txt h1 { font-size: clamp(60px, 8.6vw, 168px); line-height: .88; } .pd-txt .a { margin-top: 26px; max-width: 30ch; }
+  .pd-frasi { margin-top: auto; position: relative; height: 2.2em; font-size: clamp(30px, 3.4vw, 64px); } .pd-frasi p { position: absolute; bottom: 0; left: 0; opacity: 0; transition: opacity .5s; max-width: 12ch; } .pd-frasi p.su { opacity: 1; }
+  .pd-cor { --x: 100%; position: relative; height: 100svh; aspect-ratio: 3 / 4; max-width: 62vw; overflow: hidden; touch-action: pan-y; cursor: ew-resize; user-select: none; } .pd-cor img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; } .pd-cor .s, .pd-largo .s { opacity: 0; } .pd-cor .p { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
+  .pd-cor i { position: absolute; top: 0; bottom: 0; left: var(--x); width: 2px; margin-left: -1px; background: #fff; } .pd-cor input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: ew-resize; touch-action: pan-y; } .pd-cor:focus-within i { width: 5px; background: var(--glow); }
+  .pd-dire { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: clamp(30px, 7vw, 130px); align-items: end; padding: clamp(90px, 18vh, 210px) var(--pad); } .pd-dire h2 { font-size: clamp(40px, 5.6vw, 104px); }   .pd-dire p + p { margin-top: 1em; } .pd-dire p { line-height: 1.7; max-width: 46ch; }
+  .pd-largo { height: 240svh; background: #1c1812; } .pd-lf { position: sticky; top: 0; height: 100svh; overflow: hidden; } .pd-lf img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 70%; }
+  .pd-pz { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 34px clamp(30px, 7vw, 130px); padding: clamp(90px, 16vh, 190px) var(--pad); } .pd-pz h2 { font-size: clamp(38px, 4.6vw, 84px); } .pd-pz dl { margin: 0; border-bottom: 1px solid var(--line); } .pd-pz dl div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 20px; padding: 18px 0; border-top: 1px solid var(--line); } .pd-pz dt { font-size: 24px; } .pd-pz dd { margin: 0; line-height: 1.55; }
+  .pd-cta { background: #333f26; color: #f6efe0; padding: clamp(90px, 18vh, 200px) var(--pad); } .pd-cta h2 { font-size: clamp(42px, 6.4vw, 120px); max-width: 13ch; margin-bottom: 36px; } .pd-cta .btn { background: #f6efe0; color: #26301b; border-color: #f6efe0; }
+  @media (max-width: 860px) { .pd-fermo { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); } .pd-txt { padding: calc(var(--nav-h) + 14px) var(--pad) 14px; } .pd-txt h1 { font-size: 15vw; } .pd-txt .a { margin-top: 10px; font-size: 15px; } .pd-frasi { height: 1.5em; margin-top: 14px; font-size: 25px; } .pd-frasi p { max-width: none; } .pd-cor { width: 100%; max-width: none; height: auto; aspect-ratio: auto; } .pd-dire, .pd-pz { grid-template-columns: minmax(0, 1fr); } .pd-pz dl div { grid-template-columns: minmax(0, 1fr); gap: 5px; } }
+  :global(#site-nav.sulla-camminata), :global(#site-nav.sulla-camminata.scrolled) { background: none !important; backdrop-filter: none !important; box-shadow: none !important; color: #f6efe0; }
+</style>
